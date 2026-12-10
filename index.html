@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두리피싱 업무게시판</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light;--bg:#f4f5f2;--panel:#fff;--ink:#16191d;--sub:#5b636d;--line:#dfe2dc;--brand:#0b5d63;--brand2:#e7f1f1;--warn:#b4372f;--warn2:#fbeceb;--ok:#2d7a3e;--side:#10282b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--brand)}
+.hide{display:none!important}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:#b9beb6}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.danger{color:var(--warn);border-color:#ecc4c0}
+.btn.sm{padding:4px 10px;min-height:30px;font-size:13px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:100%;font-size:16px}
+textarea{min-height:240px;resize:vertical;line-height:1.6}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:6px 0}
+.chk input{width:18px;height:18px}
+
+/* 로그인 */
+#auth{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--side)}
+#auth .card{background:#fff;border-radius:14px;padding:28px;width:min(400px,100%)}
+#auth h1{margin:0 0 4px;font-size:22px}
+#auth p{margin:0 0 16px;color:var(--sub);font-size:14px}
+
+/* 레이아웃 */
+#app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+#side{background:var(--side);color:#dfeceb;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+#side .logo{font-weight:800;font-size:17px;padding:0 8px 14px;color:#fff}
+#side .grp{font-size:12px;color:#8fb0ad;margin:16px 8px 6px;display:flex;justify-content:space-between;align-items:center}
+#side .grp button{background:none;border:0;color:#bfe0dc;font-size:18px;line-height:1;padding:0 4px}
+#side a.nav{display:flex;justify-content:space-between;gap:6px;color:#dfeceb;text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
+#side a.nav:hover{background:#1b3a3e}
+#side a.nav.on{background:#23514f;color:#fff;font-weight:600}
+#side a.nav small{color:#8fb0ad}
+#side .me .btn{color:var(--ink)}
+#side .me{margin-top:20px;padding:10px;border-top:1px solid #23413f;font-size:13px;color:#a9c6c3}
+main{padding:20px clamp(14px,3vw,36px) 60px;max-width:1100px;width:100%}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.top h2{margin:0;font-size:22px;flex:1 1 auto}
+.top .desc{width:100%;color:var(--sub);font-size:14px;margin-top:-6px}
+#menuBtn{display:none}
+.gsearch{display:flex;gap:6px;margin-bottom:16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters select,.filters input{width:auto;min-width:130px;font-size:14px;padding:6px 8px}
+
+/* 목록 */
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 16px;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.row:first-child{border-top:0}
+.row:hover{background:#fafbf8}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{grid-column:1/-1;font-size:13px;color:var(--sub);display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+.row .d{font-size:13px;color:var(--sub);white-space:nowrap}
+.row.pin{background:#f6faf9}
+.empty{padding:40px 16px;text-align:center;color:var(--sub)}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:#eef0ec;color:#3d444c;white-space:nowrap}
+.tag.sku{background:var(--brand2);color:var(--brand);font-family:ui-monospace,Consolas,monospace}
+.tag.ch{background:#eef0fb;color:#33408f}
+.tag.vd{background:#f6efe4;color:#7a4b12}
+.st-todo{background:#fff2d6;color:#7a5600}.st-doing{background:#dcecff;color:#164b8c}.st-done{background:#e3f3e5;color:var(--ok)}.st-hold{background:#eee;color:#555}
+.more{display:block;margin:12px auto 0}
+
+/* 글 보기 */
+.post{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px clamp(14px,3vw,28px)}
+.post h3{margin:0 0 8px;font-size:21px;line-height:1.35}
+.post .meta{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:13px;color:var(--sub);padding-bottom:14px;border-bottom:1px solid var(--line)}
+.post .body{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 0;min-height:80px}
+.files{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.files button{background:none;border:0;color:var(--brand);text-align:left;padding:4px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--line)}
+.cmts{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px clamp(14px,3vw,28px)}
+.cmt{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.cmt:first-of-type{border-top:0}
+.cmt .h{display:flex;gap:8px;color:var(--sub);font-size:12px;align-items:center}
+.cmt .h button{margin-left:auto;background:none;border:0;color:var(--sub);font-size:12px}
+.cmt .b{white-space:pre-wrap;overflow-wrap:anywhere}
+.cmtform{display:flex;gap:8px;margin-top:10px}
+.cmtform textarea{min-height:44px;height:44px}
+
+/* 폼 */
+.form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px clamp(14px,3vw,28px) 20px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.skubox{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff}
+.skubox input{border:0;flex:1 1 140px;padding:4px;width:auto}
+.skubox .tag button{border:0;background:none;color:inherit;padding:0 0 0 4px}
+.hint{font-size:12px;color:var(--sub);margin-top:4px}
+
+/* 표 */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+th{background:#f7f8f5;font-weight:600;color:var(--sub);font-size:13px;border-top:0}
+td select{width:auto;padding:4px 6px;font-size:14px}
+
+/* 모달 / 토스트 */
+#modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:16px;z-index:50}
+#modal .box{background:#fff;border-radius:14px;padding:20px 22px;width:min(520px,100%);max-height:90vh;overflow:auto}
+#modal h3{margin:0 0 6px}
+#modal .acts{border:0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#16191d;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;max-width:90vw}
+.err{color:var(--warn);font-size:13px;margin-top:8px}
+
+@media(max-width:800px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  #side{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:40;transform:translateX(-100%);transition:transform .2s}
+  #side.open{transform:none;box-shadow:0 0 0 100vmax #0006}
+  #menuBtn{display:inline-block}
+  table.stack thead{display:none}
+  table.stack tr{display:grid;padding:8px 0;border-top:1px solid var(--line)}
+  table.stack td{border:0;padding:3px 12px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<section id="auth" class="hide">
+  <div class="card">
+    <h1>두리피싱 업무게시판</h1>
+    <p id="authMsg">직원 계정으로 로그인하세요.</p>
+    <form id="authForm">
+      <div id="nameWrap" class="hide"><label for="aName">이름</label><input id="aName" autocomplete="name"></div>
+      <label for="aEmail">이메일</label><input id="aEmail" type="email" required autocomplete="email">
+      <label for="aPw">비밀번호</label><input id="aPw" type="password" required minlength="6" autocomplete="current-password">
+      <div id="authErr" class="err"></div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn pri" id="authSubmit" type="submit" style="flex:1">로그인</button>
+        <button class="btn" id="authToggle" type="button">가입하기</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- 승인 대기 -->
+<section id="pending" class="hide" style="min-height:100%;display:grid;place-items:center;padding:24px">
+  <div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;max-width:420px;text-align:center">
+    <h2 style="margin-top:0">승인 대기 중</h2>
+    <p style="color:var(--sub)">관리자가 계정을 승인하면 게시판을 쓸 수 있습니다.</p>
+    <button class="btn" data-act="logout">로그아웃</button>
+  </div>
+</section>
+
+<!-- 본 화면 -->
+<div id="app" class="hide">
+  <nav id="side">
+    <div class="logo">두리피싱 업무</div>
+    <a class="nav" href="#home">전체 최근 글</a>
+    <a class="nav" href="#mine">내가 쓴 글</a>
+    <div class="grp">게시판 <button type="button" data-act="newBoard" title="새 게시판" aria-label="새 게시판">+</button></div>
+    <div id="boardNav"></div>
+    <div class="grp">기초정보</div>
+    <a class="nav" href="#vendors">거래처</a>
+    <a class="nav" href="#channels">판매채널</a>
+    <div id="adminNav" class="hide">
+      <div class="grp">관리자</div>
+      <a class="nav" href="#staff">직원 관리</a>
+      <a class="nav" href="#trash">휴지통</a>
+    </div>
+    <div class="me"><div id="meName"></div><button class="btn sm" style="margin-top:8px" data-act="logout">로그아웃</button></div>
+  </nav>
+  <main>
+    <div class="gsearch">
+      <button class="btn" id="menuBtn" type="button" aria-label="메뉴">☰</button>
+      <input id="gq" placeholder="전체 검색 — 제목·내용·SKU (예: KLSG-10)" aria-label="전체 검색">
+      <button class="btn" type="button" data-act="gsearch">검색</button>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="modal" class="hide" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+<div id="toast" class="hide" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+// ── 연결 설정 ──
+const SUPABASE_URL = 'https://pfefraablqlbwrolifta.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmZWZyYWFibHFsYndyb2xpZnRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2MTk1ODEsImV4cCI6MjExMDE5NTU4MX0.UYV9s77pEwBx1HBp4N5VevxbPhznXnapvPicbUFH_6c';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const BUCKET = 'board-files';
+const PAGE = 40;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const view = $('#view');
+const STATUS = {todo:'할 일', doing:'진행 중', done:'완료', hold:'보류'};
+const VKIND = {supplier:'공급처', maker:'제작/가공', logistics:'물류', customer:'고객/B2B', etc:'기타'};
+const S = {me:null, boards:[], channels:[], vendors:[]};
+
+// ── 공통 ──
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hide');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hide'),2600)}
+function fail(e){console.error(e);toast('오류: '+(e?.message||e))}
+function fmt(d){if(!d)return'';const x=new Date(d),n=new Date();const p=v=>String(v).padStart(2,'0');
+  return x.toDateString()===n.toDateString()?`${p(x.getHours())}:${p(x.getMinutes())}`:`${x.getFullYear()%100}.${p(x.getMonth()+1)}.${p(x.getDate())}`}
+function fmtFull(d){const x=new Date(d),p=v=>String(v).padStart(2,'0');return `${x.getFullYear()}.${p(x.getMonth()+1)}.${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`}
+function today(){const d=new Date(),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+const isAdmin = () => S.me?.role==='admin';
+const board = id => S.boards.find(b=>b.id==id);
+const clean = q => q.replace(/[,()%*\\]/g,' ').trim();
+function modal(html){$('#modalBox').innerHTML=html;$('#modal').classList.remove('hide');const f=$('#modalBox input,#modalBox textarea');f&&f.focus()}
+function closeModal(){$('#modal').classList.add('hide');$('#modalBox').innerHTML=''}
+function confirmBox(msg, okText='확인'){return new Promise(res=>{
+  modal(`<h3>${esc(msg)}</h3><div class="acts"><button class="btn" id="cNo">취소</button><button class="btn pri" id="cYes">${esc(okText)}</button></div>`);
+  $('#cNo').onclick=()=>{closeModal();res(false)};$('#cYes').onclick=()=>{closeModal();res(true)};})}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+// ── 로그인 ──
+let signUp=false;
+$('#authToggle').onclick=()=>{signUp=!signUp;$('#nameWrap').classList.toggle('hide',!signUp);
+  $('#authSubmit').textContent=signUp?'가입 신청':'로그인';$('#authToggle').textContent=signUp?'로그인으로':'가입하기';
+  $('#authMsg').textContent=signUp?'가입 후 관리자 승인을 받으면 사용할 수 있습니다.':'직원 계정으로 로그인하세요.';$('#authErr').textContent=''};
+$('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').textContent='';
+  const email=$('#aEmail').value.trim(),password=$('#aPw').value;
+  try{
+    if(signUp){const {data,error}=await sb.auth.signUp({email,password,options:{data:{name:$('#aName').value.trim()}}});if(error)throw error;
+      if(!data.session){$('#authMsg').textContent='확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.';$('#authToggle').click();return}}
+    else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+    await boot();
+  }catch(err){$('#authErr').textContent=err.message==='Invalid login credentials'?'이메일 또는 비밀번호가 맞지 않습니다.':err.message}};
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  for(const id of ['#auth','#pending','#app'])$(id).classList.add('hide');
+  if(!session){$('#auth').classList.remove('hide');return}
+  const {data:me,error}=await sb.from('members').select('*').eq('user_id',session.user.id).maybeSingle();
+  if(error){fail(error);return}
+  if(!me||!me.approved){$('#pending').classList.remove('hide');return}
+  S.me={...me,id:me.user_id,name:me.name||me.email};$('#meName').textContent=`${S.me.name} · ${me.role==='admin'?'관리자':'직원'}`;
+  $('#adminNav').classList.toggle('hide',!isAdmin());
+  $('#app').classList.remove('hide');
+  await loadMasters();route();
+}
+async function loadMasters(){
+  const [b,c,v]=await Promise.all([
+    sb.from('boards').select('*').is('deleted_at',null).order('sort_order').order('id'),
+    sb.from('channels').select('*').order('sort_order'),
+    sb.from('vendors').select('*').order('name')]);
+  if(b.error||c.error||v.error)return fail(b.error||c.error||v.error);
+  S.boards=b.data;S.channels=c.data;S.vendors=v.data;renderNav();
+}
+function renderNav(){
+  $('#boardNav').innerHTML=S.boards.map(b=>`<a class="nav" data-b="${b.id}" href="#b-${b.id}"><span>${esc(b.name)}</span></a>`).join('')||'<div style="padding:8px 10px;color:#8fb0ad;font-size:13px">게시판이 없습니다</div>';
+  markNav();
+}
+function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})}
+
+// ── 라우팅 (#b-3, #p-12, #w-3 새글, #e-12 수정) ──
+const cur={boardId:null};
+async function route(){
+  $('#side').classList.remove('open');
+  const h=location.hash.slice(1)||'home';const [k,id]=h.split('-');
+  try{
+    if(k==='b')await showBoard(+id);
+    else if(k==='p')await showPost(+id);
+    else if(k==='w')await editPost(null,+id);
+    else if(k==='e')await editPost(+id);
+    else if(k==='vendors')await showVendors();
+    else if(k==='channels')showChannels();
+    else if(k==='staff'&&isAdmin())await showStaff();
+    else if(k==='trash'&&isAdmin())await showTrash();
+    else if(k==='mine')await showList({title:'내가 쓴 글',mine:true});
+    else if(k==='search')await showList({title:'검색 결과',q:decodeURIComponent(sessionStorage.getItem('gq')||'')});
+    else await showList({title:'전체 최근 글'});
+  }catch(e){fail(e)}
+  markNav();window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+// ── 글 목록 ──
+const POST_SEL='id,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
+function rowHtml(p,showBoard){
+  const b=board(p.board_id);const cc=p.comments?.[0]?.count||0,fc=p.attachments?.[0]?.count||0;
+  return `<a class="row${p.is_pinned?' pin':''}" href="#p-${p.id}">
+    <span class="t">${p.is_pinned?'📌 ':''}${esc(p.title)}${cc?` <small style="color:var(--brand)">[${cc}]</small>`:''}${fc?' <small title="첨부">📎</small>':''}</span>
+    <span class="d">${fmt(p.created_at)}</span>
+    <span class="m">${showBoard&&b?`<span class="tag">${esc(b.name)}</span>`:''}
+      ${p.status?`<span class="tag st-${p.status}">${STATUS[p.status]}</span>`:''}
+      ${p.due_date?`<span>기한 ${esc(p.due_date.slice(5).replace('-','/'))}${p.status!=='done'&&p.due_date<today()?' <b style="color:var(--warn)">지남</b>':''}</span>`:''}
+      ${p.vendor?`<span class="tag vd">${esc(p.vendor.name)}</span>`:''}
+      ${p.channel?`<span class="tag ch">${esc(p.channel.name)}</span>`:''}
+      ${(p.post_skus||[]).slice(0,4).map(s=>`<span class="tag sku">${esc(s.sku_code)}</span>`).join('')}${(p.post_skus||[]).length>4?'…':''}
+      <span>${esc(p.author?.name||p.author?.email||'')}</span></span></a>`}
+
+async function skuPostIds(q){const {data}=await sb.from('post_skus').select('post_id').ilike('sku_code',`%${q}%`).limit(500);return [...new Set((data||[]).map(r=>r.post_id))]}
+
+async function fetchPosts(o,offset){
+  let qy=sb.from('posts').select(POST_SEL).is('deleted_at',null);
+  if(o.boardId)qy=qy.eq('board_id',o.boardId).order('is_pinned',{ascending:false});
+  else qy=qy.in('board_id',S.boards.map(b=>b.id).concat(0));
+  if(o.mine)qy=qy.eq('author_id',S.me.id);
+  if(o.vendor)qy=qy.eq('vendor_id',o.vendor);
+  if(o.channel)qy=qy.eq('channel_id',o.channel);
+  if(o.status==='open')qy=qy.in('status',['todo','doing','hold']);else if(o.status)qy=qy.eq('status',o.status);
+  const q=clean(o.q||'');
+  if(q){const ids=await skuPostIds(q);qy=qy.or(`title.ilike.%${q}%,body.ilike.%${q}%`+(ids.length?`,id.in.(${ids.join(',')})`:''))}
+  const {data,error}=await qy.order('created_at',{ascending:false}).range(offset,offset+PAGE-1);
+  if(error)throw error;return data;
+}
+async function showList(o){
+  cur.boardId=o.boardId||null;const b=o.boardId&&board(o.boardId);
+  view.innerHTML=`<div class="top"><h2>${esc(o.title)}</h2>
+    ${b?`<button class="btn" data-act="boardSet" data-id="${b.id}">게시판 설정</button><a class="btn pri" href="#w-${b.id}" style="text-decoration:none">글쓰기</a>`:''}
+    ${b&&b.description?`<div class="desc">${esc(b.description)}</div>`:''}</div>
+    ${b?`<div class="filters">
+      <input id="fq" placeholder="이 게시판에서 검색" value="${esc(o.q||'')}">
+      ${b.use_vendor?`<select id="fv"><option value="">거래처 전체</option>${S.vendors.map(v=>`<option value="${v.id}"${o.vendor==v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}
+      ${b.use_channel?`<select id="fc"><option value="">채널 전체</option>${S.channels.map(c=>`<option value="${c.id}"${o.channel==c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}
+      ${b.use_status?`<select id="fs"><option value="">상태 전체</option><option value="open"${o.status==='open'?' selected':''}>미완료</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>`:''}
+    </div>`:''}
+    <div class="list" id="plist"><div class="empty">불러오는 중…</div></div>
+    <button class="btn more hide" id="moreBtn">더 보기</button>`;
+  let offset=0;
+  const load=async(reset)=>{if(reset)offset=0;const rows=await fetchPosts(o,offset);
+    const html=rows.map(p=>rowHtml(p,!o.boardId)).join('');
+    if(reset)$('#plist').innerHTML=html||`<div class="empty">${o.q?'검색 결과가 없습니다.':'아직 글이 없습니다.'}</div>`;
+    else $('#plist').insertAdjacentHTML('beforeend',html);
+    offset+=rows.length;$('#moreBtn').classList.toggle('hide',rows.length<PAGE)};
+  $('#moreBtn').onclick=()=>load(false).catch(fail);
+  if(b){let t;const upd=()=>{o.q=$('#fq').value;o.vendor=$('#fv')?.value||'';o.channel=$('#fc')?.value||'';o.status=$('#fs')?.value||'';load(true).catch(fail)};
+    $('#fq').oninput=()=>{clearTimeout(t);t=setTimeout(upd,350)};['#fv','#fc','#fs'].forEach(s=>{const el=$(s);if(el)el.onchange=upd})}
+  await load(true);
+}
+async function showBoard(id){const b=board(id);if(!b){view.innerHTML='<div class="empty">없거나 삭제된 게시판입니다.</div>';return}
+  await showList({title:b.name,boardId:id})}
+
+// ── 글 보기 ──
+async function showPost(id){
+  const {data:p,error}=await sb.from('posts').select('*,author:members(name,email),vendor:vendors(id,name,phone,contact_name),channel:channels(name),post_skus(sku_code),attachments(id,path,filename,size_bytes),comments(id,body,created_at,author_id,author:members(name,email))').eq('id',id).maybeSingle();
+  if(error)throw error;
+  if(!p||p.deleted_at){view.innerHTML='<div class="empty">없거나 삭제된 글입니다.</div>';return}
+  cur.boardId=p.board_id;const b=board(p.board_id);
+  const mine=p.author_id===S.me.id||isAdmin();
+  p.comments.sort((a,c)=>a.created_at.localeCompare(c.created_at));
+  view.innerHTML=`<div class="top"><a href="#b-${p.board_id}" class="btn" style="text-decoration:none">← ${esc(b?.name||'목록')}</a></div>
+  <article class="post">
+    <h3>${p.is_pinned?'📌 ':''}${esc(p.title)}</h3>
+    <div class="meta"><span>${esc(p.author?.name||p.author?.email)}</span><span>${fmtFull(p.created_at)}</span>${p.updated_at.slice(0,16)!==p.created_at.slice(0,16)?`<span>(수정 ${fmtFull(p.updated_at)})</span>`:''}
+      ${p.status?`<span class="tag st-${p.status}">${STATUS[p.status]}</span>`:''}${p.due_date?`<span>기한 ${esc(p.due_date)}</span>`:''}
+      ${p.vendor?`<span class="tag vd">${esc(p.vendor.name)}${p.vendor.phone?' · '+esc(p.vendor.phone):''}</span>`:''}
+      ${p.channel?`<span class="tag ch">${esc(p.channel.name)}</span>`:''}</div>
+    ${p.post_skus.length?`<div style="padding-top:12px;display:flex;gap:6px;flex-wrap:wrap">${p.post_skus.map(s=>`<button class="tag sku" style="border:0" data-act="skuFind" data-sku="${esc(s.sku_code)}" title="이 SKU 관련 글 모두 보기">${esc(s.sku_code)}</button>`).join('')}</div>`:''}
+    <div class="body">${esc(p.body).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>
+    ${p.attachments.length?`<div class="files">${p.attachments.map(a=>`<button data-act="dl" data-path="${esc(a.path)}" data-name="${esc(a.filename)}">📎 ${esc(a.filename)} <small style="color:var(--sub)">${a.size_bytes?Math.ceil(a.size_bytes/1024).toLocaleString()+'KB':''}</small></button>`).join('')}</div>`:''}
+    ${mine?`<div class="acts">
+      ${p.status&&p.status!=='done'?`<button class="btn" data-act="done" data-id="${p.id}">완료 처리</button>`:''}
+      ${isAdmin()?`<button class="btn" data-act="pin" data-id="${p.id}" data-v="${p.is_pinned?0:1}">${p.is_pinned?'고정 해제':'상단 고정'}</button>`:''}
+      <a class="btn" href="#e-${p.id}" style="text-decoration:none">수정</a><button class="btn danger" data-act="delPost" data-id="${p.id}">삭제</button></div>`:''}
+  </article>
+  <section class="cmts"><b>댓글 ${p.comments.length}</b>
+    ${p.comments.map(c=>`<div class="cmt"><div class="h"><b style="color:var(--ink)">${esc(c.author?.name||c.author?.email)}</b><span>${fmtFull(c.created_at)}</span>${c.author_id===S.me.id||isAdmin()?`<button data-act="delCmt" data-id="${c.id}">삭제</button>`:''}</div><div class="b">${esc(c.body)}</div></div>`).join('')}
+    <form class="cmtform" id="cmtForm"><textarea id="cmtBody" placeholder="댓글 입력" required></textarea><button class="btn pri">등록</button></form>
+  </section>`;
+  $('#cmtForm').onsubmit=async e=>{e.preventDefault();const body=$('#cmtBody').value.trim();if(!body)return;
+    const {error}=await sb.from('comments').insert({post_id:id,body});if(error)return fail(error);showPost(id)};
+}
+
+// ── 글쓰기 / 수정 ──
+async function editPost(id,boardId){
+  let p={title:'',body:'',vendor_id:null,channel_id:null,status:null,due_date:null,post_skus:[],attachments:[]};
+  if(id){const r=await sb.from('posts').select('*,post_skus(sku_code),attachments(id,path,filename)').eq('id',id).single();if(r.error)throw r.error;p=r.data;boardId=p.board_id}
+  const b=board(boardId);if(!b){view.innerHTML='<div class="empty">게시판을 찾을 수 없습니다.</div>';return}
+  cur.boardId=boardId;
+  let skus=p.post_skus.map(s=>s.sku_code);let removeFiles=[];
+  view.innerHTML=`<div class="top"><h2>${id?'글 수정':'새 글'} · ${esc(b.name)}</h2></div>
+  <form class="form" id="pf">
+    <label for="pt">제목</label><input id="pt" required maxlength="200" value="${esc(p.title)}">
+    <div class="g2">
+      ${b.use_vendor?`<div><label for="pv">거래처</label><div style="display:flex;gap:6px"><select id="pv"><option value="">선택 안 함</option>${S.vendors.filter(v=>v.is_active||v.id===p.vendor_id).map(v=>`<option value="${v.id}"${p.vendor_id===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select><button type="button" class="btn" data-act="quickVendor" title="거래처 추가">+</button></div></div>`:''}
+      ${b.use_channel?`<div><label for="pc">판매채널</label><select id="pc"><option value="">선택 안 함</option>${S.channels.filter(c=>c.is_active).map(c=>`<option value="${c.id}"${p.channel_id===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`:''}
+      ${b.use_status?`<div><label for="ps">상태</label><select id="ps">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(p.status||'todo')===k?' selected':''}>${v}</option>`).join('')}</select></div>
+      <div><label for="pd">기한</label><input id="pd" type="date" value="${esc(p.due_date||'')}"></div>`:''}
+    </div>
+    ${b.use_sku?`<label for="skuIn">관련 SKU</label><div class="skubox" id="skuBox"></div><div class="hint">SKU 코드를 입력하고 Enter 또는 쉼표. 여러 개 가능. SKU 마스터에 등록된 코드는 자동완성됩니다.</div>`:''}
+    <label for="pb">내용</label><textarea id="pb">${esc(p.body)}</textarea>
+    <label for="pfiles">첨부파일 (파일당 50MB까지)</label><input id="pfiles" type="file" multiple>
+    ${p.attachments.length?`<div id="oldFiles" style="margin-top:6px">${p.attachments.map(a=>`<div class="chk"><input type="checkbox" checked data-path="${esc(a.path)}" data-aid="${a.id}" id="af${a.id}"><label for="af${a.id}" style="margin:0;color:var(--ink)">${esc(a.filename)}</label></div>`).join('')}<div class="hint">체크를 풀면 저장할 때 삭제됩니다.</div></div>`:''}
+    <div id="pErr" class="err"></div>
+    <div class="acts" style="border:0;margin-top:12px"><a class="btn" href="${id?'#p-'+id:'#b-'+boardId}" style="text-decoration:none">취소</a><button class="btn pri" id="pSave">저장</button></div>
+  </form>`;
+  const drawSku=()=>{if(!b.use_sku)return;const o=$('#skuIn');if(o)o.onblur=null;$('#skuBox').innerHTML=skus.map((s,i)=>`<span class="tag sku">${esc(s)}<button type="button" data-i="${i}" aria-label="${esc(s)} 빼기">×</button></span>`).join('')+'<input id="skuIn" list="skuList" placeholder="예: KLSG-10-TI-BK" autocomplete="off">';
+    const inp=$('#skuIn');inp.onkeydown=e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();addSku(inp.value)}else if(e.key==='Backspace'&&!inp.value&&skus.length){skus.pop();drawSku();$('#skuIn').focus()}};
+    inp.onblur=()=>{if(inp.value.trim())addSku(inp.value,true)};
+    $('#skuBox').querySelectorAll('button').forEach(x=>x.onclick=()=>{skus.splice(+x.dataset.i,1);drawSku()})};
+  const addSku=(v,noFocus)=>{v.split(/[,\s]+/).map(s=>s.trim().toUpperCase()).filter(s=>s&&s.length<=64&&!skus.includes(s)).forEach(s=>skus.push(s));drawSku();if(!noFocus)$('#skuIn').focus()};
+  drawSku();
+  if(b.use_sku)sb.from('skus').select('sku,name_ko').order('sku').limit(5000).then(({data})=>{if(!data?.length)return;
+    $('#pf').insertAdjacentHTML('beforeend',`<datalist id="skuList">${data.map(r=>`<option value="${esc(r.sku)}">${esc(r.name_ko)}</option>`).join('')}</datalist>`)});
+  $('#pf').onsubmit=async e=>{e.preventDefault();const btn=$('#pSave');btn.disabled=true;btn.textContent='저장 중…';$('#pErr').textContent='';
+    try{
+      if(b.use_sku&&$('#skuIn').value.trim())addSku($('#skuIn').value,true);
+      const row={title:$('#pt').value.trim(),body:$('#pb').value,
+        vendor_id:b.use_vendor?(+$('#pv').value||null):p.vendor_id,
+        channel_id:b.use_channel?(+$('#pc').value||null):p.channel_id,
+        status:b.use_status?$('#ps').value:p.status,
+        due_date:b.use_status?($('#pd').value||null):p.due_date};
+      let pid=id;
+      if(id){const {error}=await sb.from('posts').update(row).eq('id',id);if(error)throw error}
+      else{const {data,error}=await sb.from('posts').insert({...row,board_id:boardId}).select('id').single();if(error)throw error;pid=data.id}
+      // SKU 동기화
+      const old=p.post_skus.map(s=>s.sku_code);
+      const del=old.filter(s=>!skus.includes(s)),add=skus.filter(s=>!old.includes(s));
+      if(del.length){const {error}=await sb.from('post_skus').delete().eq('post_id',pid).in('sku_code',del);if(error)throw error}
+      if(add.length){const {error}=await sb.from('post_skus').insert(add.map(s=>({post_id:pid,sku_code:s})));if(error)throw error}
+      // 첨부 삭제
+      for(const c of document.querySelectorAll('#oldFiles input[type=checkbox]:not(:checked)')){
+        await sb.storage.from(BUCKET).remove([c.dataset.path]);await sb.from('attachments').delete().eq('id',c.dataset.aid)}
+      // 첨부 업로드
+      const files=[...$('#pfiles').files];
+      for(const [i,f] of files.entries()){
+        btn.textContent=`업로드 ${i+1}/${files.length}…`;
+        const ext=(f.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase();
+        const path=`${pid}/${crypto.randomUUID()}${ext}`;
+        const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined});if(up.error)throw up.error;
+        const {error}=await sb.from('attachments').insert({post_id:pid,path,filename:f.name,size_bytes:f.size});if(error)throw error}
+      location.hash=`#p-${pid}`;toast('저장했습니다');
+    }catch(err){$('#pErr').textContent=err.message;btn.disabled=false;btn.textContent='저장'}};
+}
+
+// ── 게시판 만들기/설정/삭제 ──
+function boardForm(b){
+  b=b||{name:'',description:'',use_vendor:false,use_channel:false,use_status:false,use_sku:true,sort_order:100};
+  const ck=(k,t,h)=>`<div class="chk"><input type="checkbox" id="bf_${k}"${b[k]?' checked':''}><label for="bf_${k}" style="margin:0;color:var(--ink)">${t} <small style="color:var(--sub)">${h}</small></label></div>`;
+  modal(`<h3>${b.id?'게시판 설정':'새 게시판'}</h3>
+    <label for="bf_name">게시판 이름</label><input id="bf_name" maxlength="40" value="${esc(b.name)}">
+    <label for="bf_desc">설명</label><input id="bf_desc" maxlength="200" value="${esc(b.description)}">
+    <label>쓸 항목</label>
+    ${ck('use_vendor','거래처','발주·입고 메모에')}${ck('use_channel','판매채널','채널별 이슈에')}${ck('use_status','진행상태·기한','할 일처럼 관리')}${ck('use_sku','SKU 태그','글에 SKU 연결')}
+    <label for="bf_sort">순서 (작을수록 위)</label><input id="bf_sort" type="number" value="${b.sort_order}">
+    <div id="bfErr" class="err"></div>
+    <div class="acts" style="margin-top:14px">${b.id&&(isAdmin()||b.created_by===S.me.id)?'<button class="btn danger" id="bfDel" style="margin-right:auto">게시판 삭제</button>':''}<button class="btn" id="bfNo">취소</button><button class="btn pri" id="bfOk">저장</button></div>`);
+  $('#bfNo').onclick=closeModal;
+  $('#bfOk').onclick=async()=>{const row={name:$('#bf_name').value.trim(),description:$('#bf_desc').value.trim(),sort_order:+$('#bf_sort').value||100};
+    ['use_vendor','use_channel','use_status','use_sku'].forEach(k=>row[k]=$('#bf_'+k).checked);
+    if(!row.name){$('#bfErr').textContent='이름을 입력하세요.';return}
+    const r=b.id?await sb.from('boards').update(row).eq('id',b.id).select('id').single():await sb.from('boards').insert({...row,created_by:S.me.id}).select('id').single();
+    if(r.error){$('#bfErr').textContent=r.error.message;return}
+    closeModal();await loadMasters();location.hash=`#b-${r.data.id}`;route();toast('저장했습니다')};
+  const del=$('#bfDel');if(del)del.onclick=async()=>{closeModal();
+    if(!await confirmBox(`'${b.name}' 게시판을 휴지통으로 옮길까요? 글도 함께 숨겨지며, 관리자가 휴지통에서 복구할 수 있습니다.`,'삭제'))return;
+    const {error}=await sb.from('boards').update({deleted_at:new Date().toISOString()}).eq('id',b.id);if(error)return fail(error);
+    await loadMasters();location.hash='#home';toast('휴지통으로 옮겼습니다')};
+}
+
+// ── 거래처 ──
+function vendorForm(v,after){
+  v=v||{name:'',kind:'supplier',contact_name:'',phone:'',email:'',country:'KR',memo:'',is_active:true};
+  modal(`<h3>${v.id?'거래처 수정':'거래처 추가'}</h3>
+    <label for="vf_name">상호</label><input id="vf_name" value="${esc(v.name)}">
+    <div class="g2"><div><label for="vf_kind">구분</label><select id="vf_kind">${Object.entries(VKIND).map(([k,t])=>`<option value="${k}"${v.kind===k?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label for="vf_country">국가</label><input id="vf_country" value="${esc(v.country||'')}"></div>
+    <div><label for="vf_cn">담당자</label><input id="vf_cn" value="${esc(v.contact_name||'')}"></div>
+    <div><label for="vf_ph">연락처</label><input id="vf_ph" value="${esc(v.phone||'')}"></div></div>
+    <label for="vf_em">이메일</label><input id="vf_em" value="${esc(v.email||'')}">
+    <label for="vf_memo">메모</label><input id="vf_memo" value="${esc(v.memo||'')}">
+    ${v.id?`<div class="chk" style="margin-top:10px"><input type="checkbox" id="vf_act"${v.is_active?' checked':''}><label for="vf_act" style="margin:0;color:var(--ink)">거래 중</label></div>`:''}
+    <div id="vfErr" class="err"></div>
+    <div class="acts" style="margin-top:14px"><button class="btn" id="vfNo">취소</button><button class="btn pri" id="vfOk">저장</button></div>`);
+  $('#vfNo').onclick=closeModal;
+  $('#vfOk').onclick=async()=>{const row={name:$('#vf_name').value.trim(),kind:$('#vf_kind').value,country:$('#vf_country').value.trim(),contact_name:$('#vf_cn').value.trim(),phone:$('#vf_ph').value.trim(),email:$('#vf_em').value.trim(),memo:$('#vf_memo').value.trim()};
+    if(v.id)row.is_active=$('#vf_act').checked;
+    if(!row.name){$('#vfErr').textContent='상호를 입력하세요.';return}
+    const r=v.id?await sb.from('vendors').update(row).eq('id',v.id).select().single():await sb.from('vendors').insert(row).select().single();
+    if(r.error){$('#vfErr').textContent=r.error.message;return}
+    closeModal();await loadMasters();after&&after(r.data);toast('저장했습니다')};
+}
+async function showVendors(){cur.boardId=null;
+  view.innerHTML=`<div class="top"><h2>거래처</h2><button class="btn pri" data-act="newVendor">거래처 추가</button></div>
+  <table class="stack"><thead><tr><th>상호</th><th>구분</th><th>담당자 / 연락처</th><th>메모</th><th></th></tr></thead><tbody>
+  ${S.vendors.map(v=>`<tr${v.is_active?'':' style="opacity:.55"'}><td><b>${esc(v.name)}</b>${v.is_active?'':' (거래 중지)'}</td><td>${esc(VKIND[v.kind]||v.kind)} · ${esc(v.country||'')}</td><td>${esc(v.contact_name||'')} ${esc(v.phone||'')}<br><small>${esc(v.email||'')}</small></td><td>${esc(v.memo||'')}</td>
+  <td style="white-space:nowrap"><button class="btn sm" data-act="vendorPosts" data-id="${v.id}">관련 글</button> <button class="btn sm" data-act="editVendor" data-id="${v.id}">수정</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">등록된 거래처가 없습니다.</td></tr>'}
+  </tbody></table>`}
+function showChannels(){cur.boardId=null;
+  view.innerHTML=`<div class="top"><h2>판매채널</h2></div>
+  <table><thead><tr><th>코드</th><th>채널</th><th>지역</th></tr></thead><tbody>
+  ${S.channels.map(c=>`<tr><td><code>${esc(c.code)}</code></td><td>${esc(c.name)}</td><td>${c.region==='KR'?'국내':'해외'}</td></tr>`).join('')}</tbody></table>
+  <p class="hint">채널 코드는 SKU 채널 매핑과 재고 연동에서 기준으로 쓰입니다.</p>`}
+
+// ── 직원 관리 ──
+async function showStaff(){cur.boardId=null;
+  const {data,error}=await sb.from('members').select('*').order('created_at');if(error)throw error;
+  view.innerHTML=`<div class="top"><h2>직원 관리</h2></div>
+  <table class="stack"><thead><tr><th>이름</th><th>이메일</th><th>권한</th><th>상태</th></tr></thead><tbody>
+  ${data.map(u=>`<tr><td><b>${esc(u.name||'(이름 없음)')}</b></td><td>${esc(u.email)}</td>
+  <td><select data-act="role" data-id="${u.user_id}"${u.user_id===S.me.id?' disabled':''}><option value="staff"${u.role==='staff'?' selected':''}>직원</option><option value="admin"${u.role==='admin'?' selected':''}>관리자</option></select></td>
+  <td>${u.user_id===S.me.id?'사용 중 (본인)':`<button class="btn sm${u.approved?' danger':' pri'}" data-act="activate" data-id="${u.user_id}" data-v="${u.approved?0:1}">${u.approved?'사용 중지':'승인'}</button>`}</td></tr>`).join('')}
+  </tbody></table><p class="hint">새 직원은 로그인 화면에서 '가입하기'로 신청하고, 여기서 승인하면 쓸 수 있습니다.</p>`}
+
+// ── 휴지통 ──
+async function showTrash(){cur.boardId=null;
+  const [b,p]=await Promise.all([sb.from('boards').select('id,name,deleted_at').not('deleted_at','is',null).order('deleted_at',{ascending:false}),
+    sb.from('posts').select('id,title,board_id,deleted_at,author:members(name,email)').not('deleted_at','is',null).order('deleted_at',{ascending:false}).limit(200)]);
+  if(b.error||p.error)throw b.error||p.error;
+  view.innerHTML=`<div class="top"><h2>휴지통</h2></div>
+  <h3 style="font-size:16px">삭제한 게시판</h3>
+  <table class="stack"><tbody>${b.data.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${fmtFull(x.deleted_at)} 삭제</td><td style="white-space:nowrap"><button class="btn sm" data-act="restoreBoard" data-id="${x.id}">복구</button> <button class="btn sm danger" data-act="purgeBoard" data-id="${x.id}" data-name="${esc(x.name)}">영구 삭제</button></td></tr>`).join('')||'<tr><td class="empty">없음</td></tr>'}</tbody></table>
+  <h3 style="font-size:16px;margin-top:24px">삭제한 글</h3>
+  <table class="stack"><tbody>${p.data.map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.author?.name||x.author?.email)} · ${fmtFull(x.deleted_at)} 삭제</td><td style="white-space:nowrap"><button class="btn sm" data-act="restorePost" data-id="${x.id}">복구</button> <button class="btn sm danger" data-act="purgePost" data-id="${x.id}">영구 삭제</button></td></tr>`).join('')||'<tr><td class="empty">없음</td></tr>'}</tbody></table>`}
+async function purgeFiles(postIds){if(!postIds.length)return;const {data}=await sb.from('attachments').select('path').in('post_id',postIds);
+  if(data?.length)await sb.storage.from(BUCKET).remove(data.map(a=>a.path))}
+
+// ── 버튼 동작 ──
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  if(el.tagName==='SELECT')return;
+  try{
+  if(a==='logout'){await sb.auth.signOut();location.hash='';boot()}
+  else if(a==='newBoard')boardForm();
+  else if(a==='boardSet')boardForm(board(id));
+  else if(a==='gsearch')gsearch();
+  else if(a==='skuFind'){$('#gq').value=el.dataset.sku;gsearch()}
+  else if(a==='newVendor')vendorForm(null,()=>showVendors());
+  else if(a==='editVendor')vendorForm(S.vendors.find(v=>v.id==id),()=>showVendors());
+  else if(a==='vendorPosts'){cur.boardId=null;await showList({title:`거래처: ${S.vendors.find(v=>v.id==id)?.name}`,vendor:+id})}
+  else if(a==='quickVendor')vendorForm(null,v=>{const s=$('#pv');if(s){s.insertAdjacentHTML('beforeend',`<option value="${v.id}">${esc(v.name)}</option>`);s.value=v.id}});
+  else if(a==='dl'){const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(el.dataset.path,120,{download:el.dataset.name});if(error)throw error;location.href=data.signedUrl}
+  else if(a==='done'){const {error}=await sb.from('posts').update({status:'done'}).eq('id',id);if(error)throw error;showPost(+id)}
+  else if(a==='pin'){const {error}=await sb.from('posts').update({is_pinned:el.dataset.v==='1'}).eq('id',id);if(error)throw error;showPost(+id)}
+  else if(a==='delPost'){if(!await confirmBox('이 글을 삭제할까요? 관리자가 휴지통에서 복구할 수 있습니다.','삭제'))return;
+    const {error}=await sb.from('posts').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;
+    location.hash=`#b-${cur.boardId}`;toast('삭제했습니다')}
+  else if(a==='delCmt'){if(!await confirmBox('댓글을 삭제할까요?','삭제'))return;const {error}=await sb.from('comments').delete().eq('id',id);if(error)throw error;route()}
+  else if(a==='activate'){const {error}=await sb.from('members').update({approved:el.dataset.v==='1'}).eq('user_id',id);if(error)throw error;showStaff()}
+  else if(a==='restoreBoard'){const {error}=await sb.from('boards').update({deleted_at:null}).eq('id',id);if(error)throw error;await loadMasters();showTrash()}
+  else if(a==='restorePost'){const {error}=await sb.from('posts').update({deleted_at:null}).eq('id',id);if(error)throw error;showTrash()}
+  else if(a==='purgePost'){if(!await confirmBox('글과 첨부파일을 영구 삭제합니다. 되돌릴 수 없습니다.','영구 삭제'))return;
+    await purgeFiles([+id]);const {error}=await sb.from('posts').delete().eq('id',id);if(error)throw error;showTrash()}
+  else if(a==='purgeBoard'){if(!await confirmBox(`'${el.dataset.name}' 게시판과 그 안의 모든 글·첨부를 영구 삭제합니다. 되돌릴 수 없습니다.`,'영구 삭제'))return;
+    const {data}=await sb.from('posts').select('id').eq('board_id',id);await purgeFiles((data||[]).map(r=>r.id));
+    const {error}=await sb.from('boards').delete().eq('id',id);if(error)throw error;showTrash()}
+  }catch(err){fail(err)}
+});
+document.addEventListener('change',async e=>{const el=e.target;if(el.dataset.act!=='role')return;
+  const {error}=await sb.from('members').update({role:el.value}).eq('user_id',el.dataset.id);if(error)fail(error);else toast('권한을 바꿨습니다')});
+function gsearch(){const q=$('#gq').value.trim();if(!q)return;sessionStorage.setItem('gq',q);
+  if(location.hash==='#search')route();else location.hash='#search'}
+$('#gq').addEventListener('keydown',e=>{if(e.key==='Enter')gsearch()});
+$('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
+$('#side').addEventListener('click',e=>{if(e.target.id==='side'&&innerWidth<=800)$('#side').classList.remove('open')});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')boot()});
+
+boot();
+}
+</script>
+</body>
+</html>
