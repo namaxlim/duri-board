@@ -568,7 +568,7 @@ const skuById=id=>SK.rows.find(s=>s.id==id);
 const mById=id=>SK.masters.find(m=>m.id==id);
 const slavesOf=m=>SK.rows.filter(s=>s.master_id===m.id);
 const isLow=s=>s.status==='active'&&stk(s).total<=(s.safety_stock||0);
-const colorGrp=m=>m.brand==='fuji'?'fuji':m.category==='reel_seat'?'reelseat':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
+const colorGrp=m=>m.category==='reel_seat'?'reelseat':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
 const colorName=(m,c)=>{if(!c)return '';const r=SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.code===c);return r?`${c} ${r.name_ko}`:c};
 const kindTag=k=>`<span class="tag mk-${k}">${MKIND[k]||k}</span>`;
 const id3=v=>v===null||v===undefined||v===''?'':String(Math.round(Number(v)*10)).padStart(3,'0');
@@ -640,7 +640,8 @@ const fin=(id,label,val,type='text',cls='',extra='')=>`<div class="${cls}"><labe
 const colorSelect=(id,m,val)=>{const list=SK.colors.filter(c=>c.grp===colorGrp(m));const has=!val||list.some(c=>c.code===val);
   return `<select id="${id}"><option value="">${m.category==='grip'&&m.kind==='part'?'없음 (블랙)':'없음'}</option>${list.map(c=>`<option value="${esc(c.code)}"${c.code===val?' selected':''}>${esc(c.code)} ${esc(c.name_ko)}</option>`).join('')}${has?'':`<option value="${esc(val)}" selected>${esc(val)}</option>`}</select>`};
 function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpperCase().replace(/\s+/g,'');
-  if(['guide','reel_seat','blank','thread'].includes(m.category))return m.code+sz+col;
+  if(m.category==='reel_seat')return m.code+sz+col+(o.useDia&&o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'');
+  if(['guide','blank','thread'].includes(m.category))return m.code+sz+col;
   return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col}
 
 // MASTER 화면
@@ -684,6 +685,7 @@ async function showMaster(id){cur.boardId=null;
       ${fin('n_sku','SKU 코드 (자동 제안, 고칠 수 있음)','','text','w2',' style="text-transform:uppercase" autocomplete="off"')}
       <div><button type="button" class="btn pri" id="nAdd" style="width:100%">추가</button></div>
     </div>
+    ${m.category==='reel_seat'?'<label for="n_usedia" style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="n_usedia" style="width:auto;margin:0">코드에 내경 넣기 (내경이 여러 가지인 제품만)</label>':''}
     <p class="hint">${m.kind==='set'?'세트는 SLAVE를 만든 뒤 그 화면에서 구성품을 넣습니다. 세트 재고는 구성품 재고로 자동 계산됩니다.':m.kind==='assembly'?'제작품은 SLAVE를 만든 뒤 그 화면에서 구성품을 넣고, 조립할 때 ‘조립’으로 기록합니다.':'옵션이 없는 상품도 SLAVE를 하나 만들어 재고·주문을 붙입니다.'}</p>
     <div id="nErr" class="err"></div>
   </section>`}`;
@@ -702,8 +704,8 @@ async function showMaster(id){cur.boardId=null;
     if(r.error){$('#mErr').textContent=r.error.code==='23505'?'이미 있는 MASTER 코드입니다.':r.error.message;$('#mSave').disabled=false;return}
     await loadSkus();toast(isNew?'등록했습니다':'저장했습니다');if(isNew)location.hash='#m-'+r.data.id;else showMaster(m.id)};
   if(!isNew){
-    const sug=()=>{const el=$('#n_sku');if(el.dataset.touched)return;el.value=suggestCode(m,{color:$('#n_color').value,dia:$('#n_dia').value,size:$('#n_size').value})};
-    ['#n_color','#n_dia','#n_size'].forEach(s=>$(s).addEventListener('input',sug));sug();
+    const sug=()=>{const el=$('#n_sku');if(el.dataset.touched)return;el.value=suggestCode(m,{color:$('#n_color').value,dia:$('#n_dia').value,size:$('#n_size').value,useDia:!!$('#n_usedia')?.checked})};
+    ['#n_color','#n_dia','#n_size','#n_usedia'].forEach(s=>$(s)?.addEventListener('input',sug));sug();
     $('#n_sku').addEventListener('input',e=>e.target.dataset.touched=e.target.value?'1':'');
     $('#nAdd').onclick=async()=>{$('#nErr').textContent='';const code=$('#n_sku').value.trim().toUpperCase().replace(/\s+/g,'');
       if(!code){$('#nErr').textContent='SKU 코드를 입력하세요.';return}
