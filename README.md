@@ -4,7 +4,9 @@
 
 ## 기능
 
-- **제품**: SKU 목록·등록·수정, 6개 채널 등록 정보, 국내창고·FBA US·FBA JP 재고(입출고 기록 합산), CSV 내보내기/가져오기, 입출고 기록 전체 보기
+- **제품(SKU)**: MASTER-SLAVE 2단계. MASTER(같은 모양·모델) 아래 SLAVE(KEY SKU: 내경·색상·사이즈)를 두고 재고·주문·채널 정보는 SLAVE에 붙음
+- **BOM**: 세트(판매 시 구성품 재고 자동 차감, 세트 재고는 구성품으로 자동 계산)와 제작품(조립 기록 시 부품 소모 + 제작품 재고 증가)
+- 국내창고·FBA US·FBA JP 재고, CSV 내보내기/가져오기(구성품 포함), 입출고 기록 전체 보기
 - **게시판**: 게시판을 직접 만들고 삭제(휴지통 복구 가능). 게시판마다 거래처·판매채널·진행상태/기한·SKU 태그 사용 여부를 고름
 - **SKU ↔ 글 연결**: 글에 SKU를 태그하면 SKU 화면의 '관련 글'에 모이고, 글의 SKU 태그를 누르면 SKU 정보·재고로 이동
 - **기초정보**: 거래처, 판매채널
@@ -19,6 +21,12 @@
 | 테이블 | 내용 |
 |---|---|
 | `members` | 직원 계정, 권한(admin/staff), 승인 여부 |
-| `skus`, `sku_channels`, `stock_movements`, `sku_stock`(뷰) | SKU 마스터, 채널 정보, 입출고, 위치별 재고 |
+| `sku_masters` | MASTER (카테고리, 부품/세트/제작품, 브랜드·형번, 공급처, 속성) |
+| `skus` | SLAVE = KEY SKU (색상, 내경, 사이즈, 가격, 안전재고) |
+| `sku_components` | BOM: 세트·제작품의 구성품과 수량 |
+| `sku_channels`, `stock_movements`, `sku_stock`(뷰) | 채널 정보, 입출고(세트·조립 자동 전개), 위치별 재고 |
+| `color_codes` | 색상 코드표 (공통·릴시트·블랭크·카본·후지) |
 | `boards`, `posts`, `post_skus`, `comments`, `attachments` | 게시판, 글, 글-SKU 태그, 댓글, 첨부 |
 | `vendors`, `channels` | 거래처, 판매채널 |
+
+`sql/` 폴더에 DB 변경 기록(마이그레이션)이 있습니다.
