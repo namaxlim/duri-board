@@ -570,12 +570,12 @@ const CH=[{k:'cafe24',n:'카페24',s:'C24',cur:'KRW'},{k:'smartstore',n:'스마�
   {k:'amazon_jp',n:'아마존 JP',s:'AJP',cur:'JPY'},{k:'ebay',n:'이베이',s:'EB',cur:'USD'},{k:'shopify',n:'쇼피파이',s:'SH',cur:'USD'}];
 const SST={active:'판매중',soldout:'품절',discontinued:'단종'};
 const MKIND={part:'부품',set:'세트',assembly:'제작품'};
-const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',seat_part:'릴시트 부속',blank:'블랭크',thread:'래핑사',carbon:'카본 파이프·아버',end_cap:'엔드캡',tool:'공구',etc:'기타'};
+const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',seat_part:'릴시트 부속',blank:'블랭크',thread:'래핑사',carbon:'카본 파이프·아버',end_cap:'엔드캡',supply:'소모품',tool:'공구',etc:'기타'};
 const BRAND={own:'자체',fuji:'후지',gaho:'가호'};
 const brandName=b=>BRAND[b]||b||'';
 const brandKey=v=>{v=(v||'').trim();if(!v)return 'own';return Object.keys(BRAND).find(k=>k===v.toLowerCase()||BRAND[k]===v)||v};
 const CAT_ATTRS={grip:['재질','쓰이는 곳','등급','최대 외경(mm)','길이(mm)'],winding_check:['모양','외경(mm)','쓰이는 곳'],guide:['종류','링 재질','프레임'],
-  reel_seat:['모델','사이즈'],seat_part:['종류','맞는 릴시트','외경(mm)','내경(mm)','길이(mm)'],blank:['시리즈'],thread:['종류','굵기와 길이'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
+  reel_seat:['모델','사이즈'],seat_part:['종류','맞는 릴시트','외경(mm)','내경(mm)','길이(mm)'],blank:['시리즈'],thread:['종류','굵기와 길이'],supply:['종류','규격'],tool:['종류','규격'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
 const KIND={in:'입고',out:'출고',adjust:'재고조정',transfer_out:'이동(보냄)',transfer_in:'이동(받음)',assemble:'조립',consume:'부품 소모'};
 const LOC={domestic:'국내창고',fba_us:'FBA US'};
 const SFIELDS=['sku','name_ko','name_en','color','inner_dia_mm','option_size','spec','barcode','cost_krw','price_krw','weight_g','safety_stock','status','memo'];
@@ -590,7 +590,7 @@ const chAll=s=>[...s.sku_channels,...(s.sku_channel_links||[])];
 const isLow=s=>s.status==='active'&&stk(s).total<=(s.safety_stock||0);
 const isWood=m=>m.category==='winding_check'&&/wood|우드/i.test((m.name_en||'')+' '+(m.name_ko||''));
 const isCarbonGrip=m=>m.category==='grip'&&(m.attrs||{})['재질']==='카본';
-const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
+const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.category==='supply'?'supply':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
 const colorRow=(m,c)=>SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.grp==='common'&&x.code===c)||SK.colors.find(x=>x.code===c);
 const colorName=(m,c)=>{if(!c)return '';const r=colorRow(m,c);if(r)return `${c} ${r.name_ko}`;
   const two=c.split('-').map(x=>colorRow(m,x));return two.length>1&&two.every(Boolean)?`${c} ${two.map(x=>x.name_ko.replace(/ \(.*\)$/,'')).join('+')}`:c};
@@ -662,7 +662,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sku]');
 
 const fin=(id,label,val,type='text',cls='',extra='')=>`<div class="${cls}"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}"${type==='number'?' step="any"':''}${extra}></div>`;
 const colorSelect=(id,m,val)=>{
-  if(m.category==='thread'){const nos=m.id?[...new Set(slavesOf(m).map(s=>s.color).filter(Boolean))].sort():[]; // 래핑사 색상은 번호로 직접 입력
+  if(m.category==='thread'||m.id&&slavesOf(m).some(s=>/^\d+$/.test(s.color||''))){const nos=m.id?[...new Set(slavesOf(m).map(s=>s.color).filter(Boolean))].sort():[]; // 래핑사·로드 마커 색상은 번호로 직접 입력
     return `<input id="${id}" list="${id}_l" value="${esc(val)}" placeholder="번호 (예: 101)" autocomplete="off"><datalist id="${id}_l">${nos.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`}
   const list=SK.colors.filter(c=>c.grp===colorGrp(m)).concat(m.category==='grip'&&!isCarbonGrip(m)?SK.colors.filter(c=>c.grp==='common'):[]);const more=m.id?[...new Set([...slavesOf(m).map(s=>s.color),val])].filter(c=>c&&!list.some(x=>x.code===c)).sort():[];
   return `<select id="${id}"><option value="">${m.category==='grip'&&m.kind==='part'?'없음 (블랙)':'없음'}</option>${list.map(c=>`<option value="${esc(c.code)}"${c.code===val?' selected':''}>${esc(c.code)} ${esc(c.name_ko)}</option>`).join('')}${more.map(c=>`<option value="${esc(c)}"${c===val?' selected':''}>${esc(colorName(m,c))}</option>`).join('')}</select>`};
@@ -673,6 +673,8 @@ function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpp
   if(m.category==='guide'&&m.brand!=='own')return m.code+sz; // 후지·씨가이드는 형번 그대로 (색상은 붙이지 않음)
   if(m.category==='thread')return m.code+(o.color||'').trim()+sz; // NC101A
   if(['guide','blank'].includes(m.category))return m.code+sz+col;
+  if(['supply','tool','etc'].includes(m.category)){const f=slavesOf(m).find(s=>s.option_size),sep=f&&!f.sku.startsWith(m.code+'-')?'':'-'; // 기존 SKU를 따라 TW80 / JS03-06
+    return m.code+(sz?sep+sz:'')+col}
   return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col}
 
 // MASTER 화면
