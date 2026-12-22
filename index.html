@@ -570,12 +570,12 @@ const CH=[{k:'cafe24',n:'카페24',s:'C24',cur:'KRW'},{k:'smartstore',n:'스마�
   {k:'amazon_jp',n:'아마존 JP',s:'AJP',cur:'JPY'},{k:'ebay',n:'이베이',s:'EB',cur:'USD'},{k:'shopify',n:'쇼피파이',s:'SH',cur:'USD'}];
 const SST={active:'판매중',soldout:'품절',discontinued:'단종'};
 const MKIND={part:'부품',set:'세트',assembly:'제작품'};
-const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',blank:'블랭크',thread:'래핑실',carbon:'카본 파이프·아버',end_cap:'엔드캡',tool:'공구',etc:'기타'};
+const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',seat_part:'릴시트 부속',blank:'블랭크',thread:'래핑실',carbon:'카본 파이프·아버',end_cap:'엔드캡',tool:'공구',etc:'기타'};
 const BRAND={own:'자체',fuji:'후지',gaho:'가호'};
 const brandName=b=>BRAND[b]||b||'';
 const brandKey=v=>{v=(v||'').trim();if(!v)return 'own';return Object.keys(BRAND).find(k=>k===v.toLowerCase()||BRAND[k]===v)||v};
 const CAT_ATTRS={grip:['재질','쓰이는 곳','등급','최대 외경(mm)','길이(mm)'],winding_check:['모양','외경(mm)','쓰이는 곳'],guide:['종류','링 재질','프레임'],
-  reel_seat:['모델','사이즈'],blank:['시리즈'],thread:['시리즈','사이즈'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
+  reel_seat:['모델','사이즈'],seat_part:['종류','맞는 릴시트','외경(mm)','내경(mm)','길이(mm)'],blank:['시리즈'],thread:['시리즈','사이즈'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
 const KIND={in:'입고',out:'출고',adjust:'재고조정',transfer_out:'이동(보냄)',transfer_in:'이동(받음)',assemble:'조립',consume:'부품 소모'};
 const LOC={domestic:'국내창고',fba_us:'FBA US'};
 const SFIELDS=['sku','name_ko','name_en','color','inner_dia_mm','option_size','spec','barcode','cost_krw','price_krw','weight_g','safety_stock','status','memo'];
@@ -590,7 +590,7 @@ const chAll=s=>[...s.sku_channels,...(s.sku_channel_links||[])];
 const isLow=s=>s.status==='active'&&stk(s).total<=(s.safety_stock||0);
 const isWood=m=>m.category==='winding_check'&&/wood|우드/i.test((m.name_en||'')+' '+(m.name_ko||''));
 const isCarbonGrip=m=>m.category==='grip'&&(m.attrs||{})['재질']==='카본';
-const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
+const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
 const colorRow=(m,c)=>SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.grp==='common'&&x.code===c)||SK.colors.find(x=>x.code===c);
 const colorName=(m,c)=>{if(!c)return '';const r=colorRow(m,c);if(r)return `${c} ${r.name_ko}`;
   const two=c.split('-').map(x=>colorRow(m,x));return two.length>1&&two.every(Boolean)?`${c} ${two.map(x=>x.name_ko.replace(/ \(.*\)$/,'')).join('+')}`:c};
@@ -666,6 +666,7 @@ const colorSelect=(id,m,val)=>{const list=SK.colors.filter(c=>c.grp===colorGrp(m
 function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpperCase().replace(/\s+/g,'');
   if(m.category==='reel_seat')return m.code+(sz&&m.code.endsWith(sz)?'':sz)+col+(o.useDia&&o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'');
   if(m.category==='winding_check')return m.code+(o.dia!==''&&o.dia!=null?(m.code.startsWith('SSP')?'-'+Number(o.dia):id3(o.dia)):'')+(sz?'-'+sz:'')+col;
+  if(m.category==='seat_part')return m.code+(sz?'-'+sz:'')+col; // 내경은 칸에만 적음
   if(m.category==='guide'&&m.brand!=='own')return m.code+sz; // 후지·씨가이드는 형번 그대로 (색상은 붙이지 않음)
   if(['guide','blank','thread'].includes(m.category))return m.code+sz+col;
   return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col}
