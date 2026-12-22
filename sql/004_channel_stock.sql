@@ -1,0 +1,6 @@
+-- 채널 재고 점검 (#stock). DB에는 마이그레이션 channel_stock_check, channel_stock_mark_reset 로 적용됨
+-- 전체 구조는 Supabase 마이그레이션 기록(백업의 01_구조.sql)을 기준으로 함
+--   channel_stock        채널에 등록된 수량 (channel + item_id). 동기화할 때마다 갱신
+--   channel_stock_marks  직원의 판단: refill 채워야 함 / soldout 품절 맞음 / discontinued 단종
+--   channel_sync_runs    가져오기 기록
+--   Edge Function        sync-shopify-stock (쇼피파이 읽기 전용, 키는 Supabase Secrets에만 보관)
