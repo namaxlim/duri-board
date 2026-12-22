@@ -367,7 +367,7 @@ async function route(){
     else if(k==='sku')await showSku(+id);
     else if(k==='m')await showMaster(id==='new'?'new':+id);
     else if(k==='moves')await showMoves();
-    else if(k==='stock')await showStock();
+    else if(k==='stock')await showStock(id);
     else if(k==='orders')await showOrders();
     else if(k==='o')await showOrder(+id);
     else if(k==='prices')await showPrices();
@@ -1307,7 +1307,9 @@ async function showMoves(){cur.boardId=null;
 }
 
 // ── 채널 재고 점검 (#stock): 채널에 등록된 수량이 적은 것만 모아 봄. 수량은 읽기만 하고 채널에는 쓰지 않음 ──
-const CSC={shopify:{n:'쇼피파이',fn:'sync-shopify-stock',url:r=>`https://admin.shopify.com/store/eca31d/products/${encodeURIComponent(r.product_id)}/variants/${encodeURIComponent(r.item_id)}`}};
+const CSC={shopify:{n:'쇼피파이',fn:'sync-shopify-stock',url:r=>`https://admin.shopify.com/store/eca31d/products/${encodeURIComponent(r.product_id)}/variants/${encodeURIComponent(r.item_id)}`},
+  cafe24:{n:'카페24',fn:'sync-cafe24-stock',auth:'cafe24-auth',url:r=>`https://durifs.cafe24.com/disp/admin/shop1/product/ProductRegister?product_no=${encodeURIComponent(r.product_id)}`}};
+const csStatus=r=>({hidden:'진열 안 함',stopped:'판매 안 함'})[r.status]||'판매 중이 아님';
 const CSM={refill:'채워야 함',soldout:'품절 맞음',discontinued:'단종'};
 const CS={ch:'shopify',max:5,tab:'open',q:'',rows:[],marks:{},run:null};
 const csTabs={open:['확인 필요',r=>!CS.marks[r.item_id]],refill:['채워야 함',r=>CS.marks[r.item_id]==='refill'],soldout:['품절 맞음',r=>CS.marks[r.item_id]==='soldout'],discontinued:['단종',r=>CS.marks[r.item_id]==='discontinued'],all:['전체',()=>true]};
@@ -1318,8 +1320,9 @@ async function csLoad(){const c=CS.ch;
     sb.from('channel_sync_runs').select('*').eq('channel',c).not('finished_at','is',null).order('id',{ascending:false}).limit(20)]);
   if(run.error)throw run.error;
   CS.rows=rows;CS.marks=Object.fromEntries(marks.map(m=>[m.item_id,m.mark]));CS.last=run.data[0];CS.run=run.data.find(r=>r.ok)}
-async function showStock(){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';await csLoad();
-  view.innerHTML=`<div class="top"><h2>채널 재고 점검</h2><button class="btn" id="cs_xl">엑셀로 내려받기</button><button class="btn pri" id="cs_sync">지금 새로 가져오기</button>
+async function showStock(res){cur.boardId=null;
+  if(res){CS.ch='cafe24';history.replaceState(null,'','#stock');toast({ok:'카페24와 연결했습니다. ‘지금 새로 가져오기’를 눌러 주세요',expired:'승인 시간이 지났습니다. 다시 연결해 주세요'}[res]||'카페24 연결에 실패했습니다')}view.innerHTML='<div class="empty">불러오는 중…</div>';await csLoad();
+  view.innerHTML=`<div class="top"><h2>채널 재고 점검</h2><button class="btn" id="cs_xl">엑셀로 내려받기</button><button class="btn hide" id="cs_auth"></button><button class="btn pri" id="cs_sync">지금 새로 가져오기</button>
     <div class="desc">판매채널에 등록된 수량이 적은 상품만 모아 봅니다. 수량은 각 채널에서 고칩니다.</div></div>
   <div id="cs_err"></div>
   <div class="filters"><select id="cs_ch" aria-label="판매채널">${Object.entries(CSC).map(([k,v])=>`<option value="${k}"${k===CS.ch?' selected':''}>${v.n}</option>`).join('')}</select>
@@ -1341,7 +1344,9 @@ async function showStock(){cur.boardId=null;view.innerHTML='<div class="empty">�
     try{await loadXl();const buf=await csBook(list).xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
       a.download=`재고점검_${CSC[CS.ch].n}_${csTabs[CS.tab][0].replace(/ /g,'')}_${today().replace(/-/g,'')}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast(`${num(list.length)}개를 내려받았습니다`)}catch(e){fail(e)}
     b.disabled=false;b.textContent='엑셀로 내려받기'};
-  $('#cs_sync').onclick=async()=>{const b=$('#cs_sync');b.disabled=true;b.textContent='가져오는 중… (약 20초)';
+  $('#cs_auth').onclick=async()=>{const b=$('#cs_auth');b.disabled=true;try{const {data,error}=await sb.functions.invoke(CSC[CS.ch].auth,{method:'POST',body:{}});let m=data?.error;
+      if(error)m=(await error.context?.json?.().catch(()=>null))?.error||error.message;if(m)throw new Error(m);location.href=data.url}catch(e){fail(e);b.disabled=false}};
+  $('#cs_sync').onclick=async()=>{const b=$('#cs_sync');b.disabled=true;b.textContent='가져오는 중… ';
     try{const {data,error}=await sb.functions.invoke(CSC[CS.ch].fn,{method:'POST',body:{}});let m=data?.error;
       if(error)m=(await error.context?.json?.().catch(()=>null))?.error||error.message;if(m)throw new Error(m);toast(`${num(data.count)}개를 새로 확인했습니다`)}catch(e){fail(e)}
     if(!$('#cs_sync'))return;await reload();b.disabled=false;b.textContent='지금 새로 가져오기'};
@@ -1354,7 +1359,7 @@ function csBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('재고
   ws.getCell('A2').value=`${CS.run?fmtFull(CS.run.finished_at)+' 기준 · ':''}등록 수량 ${CS.max}개 이하${list.some(r=>r.status!=='active')?'와 판매 중이 아닌 상품':''} · ${list.length}개      점검일:                    점검자:`;ws.getCell('A2').font={size:10,color:{argb:'FF5B636D'}};ws.getRow(2).height=20;
   const h=ws.getRow(3);h.values=H;h.height=24;h.eachCell(c=>{c.font={bold:true,size:11};c.fill=fill('FFE7F1F1');c.border=bd;c.alignment={horizontal:'center',vertical:'middle'}});
   const len=t=>[...String(t)].reduce((a,c)=>a+(c.charCodeAt(0)>255?2:1),0);
-  [...list].sort((a,b)=>String(a.sku||'\uffff').localeCompare(String(b.sku||'\uffff'),'en',{numeric:true})).forEach((r,i)=>{const x=ws.getRow(i+4),t=r.title+(r.status==='active'?'':' [판매 중이 아님]'),o=r.option_name||'';
+  [...list].sort((a,b)=>String(a.sku||'\uffff').localeCompare(String(b.sku||'\uffff'),'en',{numeric:true})).forEach((r,i)=>{const x=ws.getRow(i+4),t=r.title+(r.status==='active'?'':` [${csStatus(r)}]`),o=r.option_name||'';
     x.values=[i+1,r.sku||'(SKU 없음)',t,o,r.quantity,null,CSM[CS.marks[r.item_id]]||null,null];x.height=Math.max(24,15*Math.max(Math.ceil(len(t)/42),Math.ceil(len(o)/18),Math.ceil(len(r.sku||'')/22))+6);
     for(let c=1;c<=8;c++){const k=x.getCell(c);k.border=bd;k.font={size:11};k.alignment={vertical:'middle',wrapText:c<5||c===8,horizontal:[1,5,6,7].includes(c)?'center':'left'}}
     if(r.quantity<=0)x.getCell(5).font={size:11,bold:true,color:{argb:'FFB4372F'}};x.getCell(6).fill=fill('FFFFF8E8');x.getCell(6).font={size:12,bold:true};});
@@ -1364,16 +1369,17 @@ function csBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('재고
 function csShown(){const q=CS.q.trim().toLowerCase();return CS.rows.filter(r=>csTabs[CS.tab][1](r)&&(!q||[r.sku,r.title,r.option_name].join(' ').toLowerCase().includes(q)))}
 function csDraw(){const n=f=>CS.rows.filter(f).length,on=r=>r.status==='active',l=CS.last;
   $('#cs_err').innerHTML=l&&!l.ok?`<div class="cserr">마지막 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 수량입니다.<br>${esc(l.error)}</div>`:'';
+  const c=CSC[CS.ch],ab=$('#cs_auth');ab.textContent=c.n+' 연결하기';ab.classList.toggle('hide',!(c.auth&&isAdmin()&&(!CS.run||(l&&!l.ok&&/연결/.test(l.error||'')))));
   const off=n(r=>!on(r));
-  $('#cs_stats').innerHTML=`<span class="w"><b>${num(n(r=>on(r)&&r.quantity<=0))}</b>0개 이하</span>${CS.max?`<span><b>${num(n(r=>on(r)&&r.quantity>0))}</b>1~${CS.max}개</span>`:''}${off?`<span><b>${num(off)}</b>판매 중이 아님</span>`:''}<span style="margin-left:auto;align-self:end">${CS.run?`${fmtFull(CS.run.finished_at)} 기준 · 전체 ${num(CS.run.item_count)}개 중`:'아직 가져온 자료가 없습니다'}</span>`;
+  $('#cs_stats').innerHTML=`<span class="w"><b>${num(n(r=>on(r)&&r.quantity<=0))}</b>0개 이하</span>${CS.max?`<span><b>${num(n(r=>on(r)&&r.quantity>0))}</b>1~${CS.max}개</span>`:''}${off?`<span><b>${num(off)}</b>판매 중이 아님</span>`:''}<span style="margin-left:auto;align-self:end">${CS.run?`${fmtFull(CS.run.finished_at)} 기준 · 전체 ${num(CS.run.item_count)}개 중`:c.auth?`아직 ${c.n}와 연결하지 않았습니다`:'아직 가져온 자료가 없습니다'}</span>`;
   $('#cs_tabs').innerHTML=Object.entries(csTabs).map(([k,[t,f]])=>`<button class="tab${CS.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(n(f))}</button>`).join('');
   const g=new Map();csShown().forEach(r=>{if(!g.has(r.product_id))g.set(r.product_id,[]);g.get(r.product_id).push(r)});
   const low=a=>Math.min(...a.map(r=>r.quantity)),gs=[...g.values()].sort((a,b)=>low(a)-low(b)||String(a[0].title).localeCompare(b[0].title));
   const opt=v=>`<option value="none">확인 필요</option>`+Object.entries(CSM).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
   const img=u=>/^https:\/\//.test(u||'')?`<img loading="lazy" alt="" src="${esc(u+(u.includes('?')?'&':'?')+'width=80')}">`:'<i></i>';
   $('#cs_body').innerHTML=gs.length?gs.map(a=>{const p=a[0];a.sort((x,y)=>x.quantity-y.quantity||String(x.sku).localeCompare(String(y.sku)));
-    return `<tr class="gh"><td colspan="3"><div class="csp">${img(p.image_url)}<div><b>${esc(p.title)}</b>${on(p)?'':' <span class="tag st-todo">판매 중이 아님</span>'}</div></div></td><td colspan="2">${a.length>1?`<select class="csm" data-p="${esc(p.product_id)}" aria-label="${esc(p.title)} 모두 표시"><option value="" selected disabled>${a.length}개 모두…</option>${opt('')}</select>`:''}</td></tr>`
-    +a.map(r=>{const v=CS.marks[r.item_id]||'';return `<tr><td class="code">${esc(r.sku)||'<span class="mut">SKU 없음</span>'}</td><td>${esc(r.option_name)||'<span class="mut">-</span>'}</td><td class="n${r.quantity<=0?' low':''}">${num(r.quantity)}${r.sell_when_out?'<div class="hint">0개여도 판매됨</div>':''}</td>
+    return `<tr class="gh"><td colspan="3"><div class="csp">${img(p.image_url)}<div><b>${esc(p.title)}</b>${a.some(on)?'':` <span class="tag st-todo">${csStatus(p)}</span>`}</div></div></td><td colspan="2">${a.length>1?`<select class="csm" data-p="${esc(p.product_id)}" aria-label="${esc(p.title)} 모두 표시"><option value="" selected disabled>${a.length}개 모두…</option>${opt('')}</select>`:''}</td></tr>`
+    +a.map(r=>{const v=CS.marks[r.item_id]||'';return `<tr><td class="code">${esc(r.sku)||'<span class="mut">SKU 없음</span>'}</td><td>${esc(r.option_name)||'<span class="mut">-</span>'}${on(r)||!a.some(on)?'':` <span class="tag st-todo">${csStatus(r)}</span>`}</td><td class="n${r.quantity<=0?' low':''}">${num(r.quantity)}${r.sell_when_out?'<div class="hint">0개여도 판매됨</div>':''}</td>
       <td><select class="csm ${v}" data-i="${esc(r.item_id)}" aria-label="${esc(r.sku||r.title)} 판단">${opt(v)}</select></td><td><a href="${esc(CSC[CS.ch].url(r))}" target="_blank" rel="noopener" style="white-space:nowrap">수량 고치기</a></td></tr>`}).join('')}).join('')
     :`<tr><td colspan="5" class="empty">${CS.rows.length?'조건에 맞는 상품이 없습니다.':'기준 수량 이하인 상품이 없습니다.'}</td></tr>`}
 
