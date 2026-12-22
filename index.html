@@ -63,6 +63,14 @@ main{padding:20px clamp(14px,3vw,36px) 60px;max-width:1100px;width:100%}
 .row .m{grid-column:1/-1;font-size:13px;color:var(--sub);display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
 .row .d{font-size:13px;color:var(--sub);white-space:nowrap}
 .row.pin{background:#f6faf9}
+@media(max-width:700px){.row{padding:9px 14px;gap:2px 10px}}
+@media(min-width:701px){ /* PC: 제목·작성자·날짜를 한 줄로 */
+  .row{grid-template-columns:fit-content(72%) minmax(0,1fr) auto;align-items:center;padding:7px 16px}
+  .row .m{grid-column:auto;order:1;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  .row .m>span{flex:none}
+  .row .m>span:last-child{order:-1}
+  .row .d{order:2}
+}
 .empty{padding:40px 16px;text-align:center;color:var(--sub)}
 .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:#eef0ec;color:#3d444c;white-space:nowrap}
 .tag.sku{background:var(--brand2);color:var(--brand);font-family:ui-monospace,Consolas,monospace}
