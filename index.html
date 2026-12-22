@@ -369,11 +369,11 @@ async function route(){
 window.addEventListener('hashchange',route);
 
 // ── 글 목록 ──
-const POST_SEL='id,legacy_author,legacy_reply_to,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
+const POST_SEL='id,legacy_author,thread_path,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
 function rowHtml(p,showBoard){
   const b=board(p.board_id);const cc=p.comments?.[0]?.count||0,fc=p.attachments?.[0]?.count||0;
   return `<a class="row${p.is_pinned?' pin':''}" href="#p-${p.id}">
-    <span class="t">${p.is_pinned?'📌 ':''}${p.legacy_reply_to?'<span style="color:var(--sub)">↳ </span>':''}${esc(p.title)}${cc?` <small style="color:var(--brand)">[${cc}]</small>`:''}${fc?' <small title="첨부">📎</small>':''}</span>
+    <span class="t">${p.is_pinned?'📌 ':''}${p.thread_path?`<span style="color:var(--sub);padding-left:${Math.min(p.thread_path.length-1,4)*16}px">↳ </span>`:''}${esc(p.title)}${cc?` <small style="color:var(--brand)">[${cc}]</small>`:''}${fc?' <small title="첨부">📎</small>':''}</span>
     <span class="d">${fmt(p.created_at)}</span>
     <span class="m">${showBoard&&b?`<span class="tag">${esc(b.name)}</span>`:''}
       ${p.status?`<span class="tag st-${p.status}">${STATUS[p.status]}</span>`:''}
@@ -395,7 +395,7 @@ async function fetchPosts(o,offset){
   if(o.status==='open')qy=qy.in('status',['todo','doing','hold']);else if(o.status)qy=qy.eq('status',o.status);
   const q=clean(o.q||'');
   if(q){const ids=await skuPostIds(q);qy=qy.or(`title.ilike.%${q}%,body.ilike.%${q}%`+(ids.length?`,id.in.(${ids.join(',')})`:''))}
-  const {data,error}=await qy.order('created_at',{ascending:false}).range(offset,offset+PAGE-1);
+  const {data,error}=await qy.order('thread_at',{ascending:false}).order('thread_path').order('id',{ascending:false}).range(offset,offset+PAGE-1);
   if(error)throw error;return data;
 }
 async function showList(o){
