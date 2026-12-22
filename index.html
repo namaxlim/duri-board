@@ -575,7 +575,7 @@ const BRAND={own:'자체',fuji:'후지',gaho:'가호'};
 const brandName=b=>BRAND[b]||b||'';
 const brandKey=v=>{v=(v||'').trim();if(!v)return 'own';return Object.keys(BRAND).find(k=>k===v.toLowerCase()||BRAND[k]===v)||v};
 const CAT_ATTRS={grip:['재질','종류','사이즈','등급','모양','길이(mm)'],winding_check:['구분','외경(mm)','모양'],guide:['모양','링 재질','구분(G/T)','프레임'],
-  reel_seat:['모델','사이즈','이미테이션(R)'],blank:['시리즈'],thread:['시리즈','사이즈'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
+  reel_seat:['모델','사이즈'],blank:['시리즈'],thread:['시리즈','사이즈'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
 const KIND={in:'입고',out:'출고',adjust:'재고조정',transfer_out:'이동(보냄)',transfer_in:'이동(받음)',assemble:'조립',consume:'부품 소모'};
 const LOC={domestic:'국내창고',fba_us:'FBA US'};
 const SFIELDS=['sku','name_ko','name_en','color','inner_dia_mm','option_size','spec','barcode','cost_krw','price_krw','weight_g','safety_stock','status','memo'];
