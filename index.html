@@ -574,7 +574,7 @@ const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_
 const BRAND={own:'자체',fuji:'후지',gaho:'가호'};
 const brandName=b=>BRAND[b]||b||'';
 const brandKey=v=>{v=(v||'').trim();if(!v)return 'own';return Object.keys(BRAND).find(k=>k===v.toLowerCase()||BRAND[k]===v)||v};
-const CAT_ATTRS={grip:['재질','종류','사이즈','등급','모양','길이(mm)'],winding_check:['모양','외경(mm)','쓰이는 곳'],guide:['모양','링 재질','구분(G/T)','프레임'],
+const CAT_ATTRS={grip:['재질','쓰이는 곳','등급','최대 외경(mm)','길이(mm)'],winding_check:['모양','외경(mm)','쓰이는 곳'],guide:['모양','링 재질','구분(G/T)','프레임'],
   reel_seat:['모델','사이즈'],blank:['시리즈'],thread:['시리즈','사이즈'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
 const KIND={in:'입고',out:'출고',adjust:'재고조정',transfer_out:'이동(보냄)',transfer_in:'이동(받음)',assemble:'조립',consume:'부품 소모'};
 const LOC={domestic:'국내창고',fba_us:'FBA US'};
@@ -589,8 +589,9 @@ const slavesOf=m=>SK.rows.filter(s=>s.master_id===m.id);
 const chAll=s=>[...s.sku_channels,...(s.sku_channel_links||[])];
 const isLow=s=>s.status==='active'&&stk(s).total<=(s.safety_stock||0);
 const isWood=m=>m.category==='winding_check'&&/wood|우드/i.test((m.name_en||'')+' '+(m.name_ko||''));
-const colorGrp=m=>isWood(m)?'wood':m.category==='reel_seat'?'reelseat':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
-const colorRow=(m,c)=>SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.code===c);
+const isCarbonGrip=m=>m.category==='grip'&&(m.attrs||{})['재질']==='카본';
+const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
+const colorRow=(m,c)=>SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.grp==='common'&&x.code===c)||SK.colors.find(x=>x.code===c);
 const colorName=(m,c)=>{if(!c)return '';const r=colorRow(m,c);if(r)return `${c} ${r.name_ko}`;
   const two=c.split('-').map(x=>colorRow(m,x));return two.length>1&&two.every(Boolean)?`${c} ${two.map(x=>x.name_ko.replace(/ \(.*\)$/,'')).join('+')}`:c};
 const kindTag=k=>`<span class="tag mk-${k}">${MKIND[k]||k}</span>`;
@@ -660,7 +661,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sku]');
   const mr=e.target.closest('tr[data-m]');if(mr)location.hash='#m-'+mr.dataset.m});
 
 const fin=(id,label,val,type='text',cls='',extra='')=>`<div class="${cls}"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}"${type==='number'?' step="any"':''}${extra}></div>`;
-const colorSelect=(id,m,val)=>{const list=SK.colors.filter(c=>c.grp===colorGrp(m));const more=m.id?[...new Set([...slavesOf(m).map(s=>s.color),val])].filter(c=>c&&!list.some(x=>x.code===c)).sort():[];
+const colorSelect=(id,m,val)=>{const list=SK.colors.filter(c=>c.grp===colorGrp(m)).concat(m.category==='grip'&&!isCarbonGrip(m)?SK.colors.filter(c=>c.grp==='common'):[]);const more=m.id?[...new Set([...slavesOf(m).map(s=>s.color),val])].filter(c=>c&&!list.some(x=>x.code===c)).sort():[];
   return `<select id="${id}"><option value="">${m.category==='grip'&&m.kind==='part'?'없음 (블랙)':'없음'}</option>${list.map(c=>`<option value="${esc(c.code)}"${c.code===val?' selected':''}>${esc(c.code)} ${esc(c.name_ko)}</option>`).join('')}${more.map(c=>`<option value="${esc(c)}"${c===val?' selected':''}>${esc(colorName(m,c))}</option>`).join('')}</select>`};
 function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpperCase().replace(/\s+/g,'');
   if(m.category==='reel_seat')return m.code+(sz&&m.code.endsWith(sz)?'':sz)+col+(o.useDia&&o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'');
