@@ -1373,7 +1373,7 @@ function csBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('재고
 function csShown(){const q=CS.q.trim().toLowerCase();return CS.rows.filter(r=>csTabs[CS.tab][1](r)&&(!q||[r.sku,r.title,r.option_name,r.note].join(' ').toLowerCase().includes(q)))}
 function csDraw(){const n=f=>CS.rows.filter(f).length,on=r=>r.status==='active',l=CS.last;
   $('#cs_err').innerHTML=l&&!l.ok?`<div class="cserr">마지막 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 수량입니다.<br>${esc(l.error)}</div>`:'';
-  const c=CSC[CS.ch],ab=$('#cs_auth');ab.textContent=c.n+' 연결하기';ab.classList.toggle('hide',!(c.auth&&isAdmin()&&(!CS.run||(l&&!l.ok&&/연결/.test(l.error||'')))));
+  const c=CSC[CS.ch],ab=$('#cs_auth');const need=!CS.run||(l&&!l.ok&&/연결/.test(l.error||''));ab.textContent=c.n+(need?' 연결하기':' 다시 승인');ab.classList.toggle('hide',!(c.auth&&isAdmin()));
   const off=n(r=>!on(r));
   $('#cs_stats').innerHTML=`<span class="w"><b>${num(n(r=>on(r)&&r.quantity<=0))}</b>0개 이하</span>${CS.max?`<span><b>${num(n(r=>on(r)&&r.quantity>0))}</b>1~${CS.max}개</span>`:''}${off?`<span><b>${num(off)}</b>판매 중이 아님</span>`:''}<span style="margin-left:auto;align-self:end">${CS.run?`${fmtFull(CS.run.finished_at)} 기준 · 전체 ${num(CS.run.item_count)}개 중`:c.auth?`아직 ${c.n}와 연결하지 않았습니다`:'아직 가져온 자료가 없습니다'}</span>`;
   $('#cs_tabs').innerHTML=Object.entries(csTabs).map(([k,[t,f]])=>`<button class="tab${CS.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(n(f))}</button>`).join('');
