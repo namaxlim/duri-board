@@ -241,6 +241,7 @@ td.nosku{background:#fff2d6}
       <div class="grp">관리자</div>
       <a class="nav" href="#staff">직원 관리</a>
       <a class="nav" href="#trash">휴지통</a>
+      <a class="nav" href="#legacy">옛 글 가져오기</a>
     </div>
     <div class="me"><div id="meName"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="changePw">비밀번호 변경</button><button class="btn sm" data-act="logout">로그아웃</button></div></div>
   </nav>
@@ -360,6 +361,7 @@ async function route(){
     else if(k==='channels')showChannels();
     else if(k==='staff'&&isAdmin())await showStaff();
     else if(k==='trash'&&isAdmin())await showTrash();
+    else if(k==='legacy'&&isAdmin())await showLegacy();
     else if(k==='mine')await showList({title:'내가 쓴 글',mine:true});
     else if(k==='search')await showList({title:'검색 결과',q:decodeURIComponent(sessionStorage.getItem('gq')||'')});
     else await showList({title:'전체 최근 글'});
@@ -857,6 +859,111 @@ async function showStaff(){cur.boardId=null;
   <td><select data-act="role" data-id="${u.user_id}"${u.user_id===S.me.id?' disabled':''}><option value="staff"${u.role==='staff'?' selected':''}>직원</option><option value="admin"${u.role==='admin'?' selected':''}>관리자</option></select></td>
   <td>${u.user_id===S.me.id?'사용 중 (본인)':`<button class="btn sm${u.approved?' danger':' pri'}" data-act="activate" data-id="${u.user_id}" data-v="${u.approved?0:1}">${u.approved?'사용 중지':'승인'}</button>`}</td></tr>`).join('')}
   </tbody></table><p class="hint">새 직원은 로그인 화면에서 '가입하기'로 신청하고, 여기서 승인하면 게시판과 SKU 관리를 모두 쓸 수 있습니다.</p>`}
+
+// ── 옛 글 가져오기 (관리자, 그누보드 SQL 백업) ──
+const LG_MAP=[
+  {src:'order',from:'견적및발주',to:{id:6,name:'발주기록(본지사간)'}},
+  {src:'memo',from:'업무메모',to:{name:'업무메모'}},
+  {src:'old_memo',from:'업무메모(이전게시판)',to:{name:'업무메모'}},
+  {src:'drawing',from:'T-SYSTEM',to:{id:1,name:'작업 Know-How'}}];
+// 비밀번호·계좌가 든 글: SKIP은 빼기로 한 글, KEEP은 단어만 있어 옮기는 글. 새로 발견되면 빼고 화면에 알림
+const LG_SKIP={order:[113,289,359],memo:[210,263],old_memo:[181,182,244]};
+const LG_KEEP={order:[136],memo:[146,308],old_memo:[178]};
+const LG_WORD=/비밀번호|비번|패스워드|password|passwd|\bpw\b|계좌/i;
+function lgParse(sql,want){ // 필요한 표의 INSERT만 읽음
+  const out={},un=x=>x.replace(/\\([\s\S])|''/g,(m,c)=>c===undefined?"'":({n:'\n',r:'\r',t:'\t','0':'\0',Z:'\x1a',b:'\b'}[c]??c));
+  const head=/^INSERT INTO `(\w+)` \(([^)]*)\) VALUES\s*/gm;let h;
+  while((h=head.exec(sql))){
+    const cols=[...h[2].matchAll(/`(\w+)`/g)].map(m=>m[1]),keep=want.includes(h[1]),rows=out[h[1]]=out[h[1]]||[];
+    const tok=/'((?:[^'\\]|\\[\s\S]|'')*)'|([(),;])|([^\s'(),;]+)|\s+/y;tok.lastIndex=head.lastIndex;let row=null,m;
+    while((m=tok.exec(sql))){
+      if(m[1]!==undefined)row.push(keep?un(m[1]):'');
+      else if(m[2]==='(')row=[];
+      else if(m[2]===')'){if(row.length!==cols.length)throw new Error(h[1]+' 표를 읽지 못했습니다.');if(keep)rows.push(Object.fromEntries(cols.map((c,i)=>[c,row[i]])));row=null}
+      else if(m[2]===';')break;
+      else if(m[3]!==undefined)row.push(m[3]==='NULL'?null:/^-?[\d.]+$/.test(m[3])?+m[3]:m[3]);
+    }
+    if(!m)throw new Error('백업 파일이 중간에 끊겼습니다. 다시 받아 주세요.');
+    head.lastIndex=tok.lastIndex;
+  }
+  return out;
+}
+function lgText(c,opt){
+  let t=c||'';
+  if(/html/.test(opt||'')){
+    if(/html2/.test(opt))t=t.replace(/\r?\n/g,'<br>');
+    const BLK=/^(TR|LI|H[1-6]|P|DIV|TABLE|BLOCKQUOTE)$/,o=[];
+    const walk=n=>{for(const x of n.childNodes){
+      if(x.nodeType===3){const d=x.data;o.push(d.trim()?d.replace(/[\r\n]+[ \t]*/g,' '):(d.includes('\n')?'':d));continue}
+      if(x.nodeType!==1||/^(SCRIPT|STYLE)$/.test(x.tagName))continue;
+      const g=x.tagName,b=BLK.test(g);
+      if(g==='BR'){o.push('\n');continue}
+      if(g==='IMG'){o.push('[이미지]');continue}
+      if(b)o.push('\x01');if(g==='TD'||g==='TH')o.push('\t');
+      const at=o.length;walk(x);
+      if(g==='A'){const u=x.getAttribute('href')||'';if(/^https?:/.test(u)&&!o.slice(at).join('').includes(u))o.push(` ( ${u} )`)}
+      if(b)o.push('\x01')}};
+    walk(new DOMParser().parseFromString(t,'text/html').body);
+    t=o.join('').replace(/\x01 *(?=\x01)/g,'').replace(/\n\x01/g,'\n').replace(/\x01/g,'\n').replace(/\n\t/g,'\n');
+  }
+  return t.replace(/\r\n?/g,'\n').replace(/[\0\x01]/g,'').replace(/\xa0/g,' ').split('\n').map(l=>l.trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').replace(/^\n+|\n+$/g,'');
+}
+function lgBuild(sql){
+  const T=lgParse(sql,['g5_board_file',...LG_MAP.map(m=>'g5_write_'+m.src)]),kst=d=>d.replace(' ','T')+'+09:00';
+  const F={};for(const f of T.g5_board_file||[])if(f.bf_file)(F[f.bo_table+'/'+f.wr_id]=F[f.bo_table+'/'+f.wr_id]||[]).push(f);
+  const dec=document.createElement('textarea'),un=s=>{dec.innerHTML=s||'';return dec.value.trim()};
+  return LG_MAP.map(m=>{
+    const R=T['g5_write_'+m.src];if(!R)throw new Error(`백업 파일에 '${m.from}' 게시판이 없습니다.`);
+    const P=R.filter(r=>!r.wr_is_comment),ix={},root={};
+    for(const r of P){ix[r.wr_num+'/'+r.wr_reply]=r.wr_id;if(!root[r.wr_num]||r.wr_reply==='')root[r.wr_num]=r.wr_datetime}
+    const posts=[],skip=[],found=[];
+    for(const r of P.sort((a,b)=>a.wr_id-b.wr_id)){
+      const x={src:m.src,id:r.wr_id,reply:r.wr_reply?ix[r.wr_num+'/'+r.wr_reply.slice(0,-1)]??null:null,path:r.wr_reply||'',root_at:kst(root[r.wr_num]),
+        title:(un(r.wr_subject)||'(제목 없음)').slice(0,200),body:lgText(r.wr_content,r.wr_option),author:r.wr_name||r.mb_id||'(이름 없음)',at:kst(r.wr_datetime),
+        files:(F[m.src+'/'+r.wr_id]||[]).sort((a,b)=>a.bf_no-b.bf_no).map(f=>({name:f.bf_source,size:+f.bf_filesize,date:f.bf_datetime.slice(0,10),file:f.bf_file}))};
+      if((LG_SKIP[m.src]||[]).includes(x.id))skip.push(x);
+      else if(LG_WORD.test(x.title+'\n'+x.body)&&!(LG_KEEP[m.src]||[]).includes(x.id))found.push(x);
+      else posts.push(x);
+    }
+    const ok=new Set(posts.map(x=>x.id));
+    const comments=R.filter(r=>r.wr_is_comment&&ok.has(r.wr_parent)).map(r=>({src:m.src,id:r.wr_id,post:r.wr_parent,author:r.wr_name||r.mb_id,body:(lgText(r.wr_content,r.wr_option)||'(내용 없음)').slice(0,5000),at:kst(r.wr_datetime)}));
+    return {...m,posts,comments,skip,found};
+  });
+}
+async function lgExisting(table){const s=new Set();for(let i=0;;i+=1000){
+  const {data,error}=await sb.from(table).select('legacy_board,legacy_id').not('legacy_id','is',null).order('id').range(i,i+999);if(error)throw error;
+  data.forEach(r=>s.add(r.legacy_board+'/'+r.legacy_id));if(data.length<1000)return s}}
+function lgBoard(t){return t.id?S.boards.find(b=>b.id===t.id&&b.name===t.name)||S.boards.find(b=>b.name===t.name):S.boards.find(b=>b.name===t.name)}
+async function showLegacy(){
+  cur.boardId=null;
+  view.innerHTML=`<div class="top"><h2>옛 글 가져오기</h2><div class="desc">닷홈에서 받은 그누보드 백업 파일(.sql)을 고르면 새로 넣을 글을 먼저 보여줍니다. 이미 들어간 글은 다시 들어가지 않습니다.</div></div>
+    <div class="form"><label for="lgFile">백업 파일</label><input id="lgFile" type="file" accept=".sql"><div id="lgOut"></div></div>`;
+  $('#lgFile').onchange=async e=>{const f=e.target.files[0],out=$('#lgOut');if(!f)return;out.innerHTML='<div class="empty">읽는 중…</div>';
+    try{
+      const G=lgBuild(await f.text()),[ep,ec]=await Promise.all([lgExisting('posts'),lgExisting('comments')]);
+      for(const g of G){g.np=g.posts.filter(x=>!ep.has(x.src+'/'+x.id));g.nc=g.comments.filter(x=>!ec.has(x.src+'/'+x.id))}
+      const sum=k=>G.reduce((a,g)=>a+g[k].length,0),li=(a,t)=>a.length?`<p style="margin:14px 0 4px"><b>${t} ${a.length}개</b></p><ul style="margin:0;padding-left:20px;color:var(--sub);font-size:13px">${a.map(x=>`<li>${esc(x.title)} (${x.at.slice(0,10)})</li>`).join('')}</ul>`:'';
+      const found=G.flatMap(g=>g.found),skip=G.flatMap(g=>g.skip);
+      out.innerHTML=`<div style="overflow-x:auto;margin-top:14px"><table style="width:100%;border-collapse:collapse" id="lgTbl"><thead><tr>${['옛 게시판','넣을 곳','새로 넣을 글','새 댓글','이미 있는 글'].map(h=>`<th style="text-align:left;padding:8px;border-bottom:1px solid var(--line)">${h}</th>`).join('')}</tr></thead><tbody>
+        ${G.map(g=>`<tr>${[esc(g.from),esc(g.to.name)+(lgBoard(g.to)?'':' <span class="tag">새로 만듦</span>'),`<b>${g.np.length.toLocaleString()}</b>`,g.nc.length,(g.posts.length-g.np.length).toLocaleString()].map(c=>`<td style="padding:8px;border-bottom:1px solid var(--line)">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        ${li(found,'새로 발견한 비밀번호·계좌 글 (넣지 않음)')}${li(skip,'빼기로 한 비밀번호·계좌 글')}
+        <div class="acts" style="margin-top:16px"><button type="button" class="btn pri" id="lgGo"${sum('np')+sum('nc')?'':' disabled'}>${sum('np')+sum('nc')?`글 ${sum('np').toLocaleString()}개, 댓글 ${sum('nc')}개 가져오기`:'새로 넣을 글이 없습니다'}</button></div><div id="lgMsg" class="hint"></div>`;
+      $('#lgGo').onclick=async()=>{
+        if(!await confirmBox(`글 ${sum('np').toLocaleString()}개와 댓글 ${sum('nc')}개를 넣을까요?`,'가져오기'))return;
+        const btn=$('#lgGo'),msg=$('#lgMsg');btn.disabled=true;$('#lgFile').disabled=true;let p=0,c=0;
+        try{
+          for(const g of G){if(!g.np.length&&!g.nc.length)continue;
+            let b=lgBoard(g.to);
+            if(!b){const {data,error}=await sb.from('boards').insert({name:g.to.name,description:'업무 메모 (옛 게시판 글 포함)',use_sku:false,sort_order:40,created_by:S.me.id}).select('*').single();if(error)throw error;S.boards.push(b=data)}
+            for(let i=0;i<g.np.length;i+=100){const {data,error}=await sb.rpc('import_legacy_posts',{p:{posts:g.np.slice(i,i+100).map(x=>({...x,board_id:b.id}))}});if(error)throw error;p+=data.posts;msg.textContent=`넣는 중… 글 ${p.toLocaleString()}개`}
+            if(g.nc.length){const {data,error}=await sb.rpc('import_legacy_posts',{p:{comments:g.nc}});if(error)throw error;c+=data.comments}
+          }
+          await loadMasters();btn.textContent='완료';msg.textContent=`완료: 글 ${p.toLocaleString()}개, 댓글 ${c}개를 넣었습니다.`;
+        }catch(err){fail(err);msg.textContent=`중간에 멈췄습니다 (글 ${p}개까지 넣음). 같은 파일을 다시 고르면 나머지만 이어서 넣습니다.`;$('#lgFile').disabled=false}
+      };
+    }catch(err){fail(err);out.innerHTML=`<div class="empty">${esc(err.message||err)}</div>`}
+  };
+}
 
 // ── 휴지통 ──
 async function showTrash(){cur.boardId=null;
