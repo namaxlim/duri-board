@@ -279,6 +279,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hi
 function fail(e){console.error(e);toast('오류: '+(e?.message||e))}
 function fmt(d){if(!d)return'';const x=new Date(d),n=new Date();const p=v=>String(v).padStart(2,'0');
   return x.toDateString()===n.toDateString()?`${p(x.getHours())}:${p(x.getMinutes())}`:`${x.getFullYear()%100}.${p(x.getMonth()+1)}.${p(x.getDate())}`}
+const who=x=>x?.legacy_author||x?.author?.name||x?.author?.email||'';
 function fmtFull(d){const x=new Date(d),p=v=>String(v).padStart(2,'0');return `${x.getFullYear()}.${p(x.getMonth()+1)}.${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`}
 function today(){const d=new Date(),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
 const isAdmin = () => S.me?.role==='admin';
@@ -368,11 +369,11 @@ async function route(){
 window.addEventListener('hashchange',route);
 
 // ── 글 목록 ──
-const POST_SEL='id,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
+const POST_SEL='id,legacy_author,legacy_reply_to,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
 function rowHtml(p,showBoard){
   const b=board(p.board_id);const cc=p.comments?.[0]?.count||0,fc=p.attachments?.[0]?.count||0;
   return `<a class="row${p.is_pinned?' pin':''}" href="#p-${p.id}">
-    <span class="t">${p.is_pinned?'📌 ':''}${esc(p.title)}${cc?` <small style="color:var(--brand)">[${cc}]</small>`:''}${fc?' <small title="첨부">📎</small>':''}</span>
+    <span class="t">${p.is_pinned?'📌 ':''}${p.legacy_reply_to?'<span style="color:var(--sub)">↳ </span>':''}${esc(p.title)}${cc?` <small style="color:var(--brand)">[${cc}]</small>`:''}${fc?' <small title="첨부">📎</small>':''}</span>
     <span class="d">${fmt(p.created_at)}</span>
     <span class="m">${showBoard&&b?`<span class="tag">${esc(b.name)}</span>`:''}
       ${p.status?`<span class="tag st-${p.status}">${STATUS[p.status]}</span>`:''}
@@ -380,7 +381,7 @@ function rowHtml(p,showBoard){
       ${p.vendor?`<span class="tag vd">${esc(p.vendor.name)}</span>`:''}
       ${p.channel?`<span class="tag ch">${esc(p.channel.name)}</span>`:''}
       ${(p.post_skus||[]).slice(0,4).map(s=>`<span class="tag sku">${esc(s.sku_code)}</span>`).join('')}${(p.post_skus||[]).length>4?'…':''}
-      <span>${esc(p.author?.name||p.author?.email||'')}</span></span></a>`}
+      <span>${esc(who(p))}</span></span></a>`}
 
 async function skuPostIds(q){const {data}=await sb.from('post_skus').select('post_id').ilike('sku_code',`%${q}%`).limit(500);return [...new Set((data||[]).map(r=>r.post_id))]}
 
@@ -426,29 +427,36 @@ async function showBoard(id){const b=board(id);if(!b){view.innerHTML='<div class
 
 // ── 글 보기 ──
 async function showPost(id){
-  const {data:p,error}=await sb.from('posts').select('*,author:members(name,email),vendor:vendors(id,name,phone,contact_name),channel:channels(name),post_skus(sku_code),attachments(id,path,filename,size_bytes),comments(id,body,created_at,author_id,author:members(name,email))').eq('id',id).maybeSingle();
+  const {data:p,error}=await sb.from('posts').select('*,author:members(name,email),vendor:vendors(id,name,phone,contact_name),channel:channels(name),post_skus(sku_code),attachments(id,path,filename,size_bytes),comments(id,body,created_at,author_id,legacy_author,author:members(name,email))').eq('id',id).maybeSingle();
   if(error)throw error;
   if(!p||p.deleted_at){view.innerHTML='<div class="empty">없거나 삭제된 글입니다.</div>';return}
   cur.boardId=p.board_id;const b=board(p.board_id);
+  // 옛 게시판 글: 원래 글과 답글을 서로 연결
+  let rel=[];
+  if(p.legacy_id){const q=sb.from('posts').select('id,title,legacy_id,legacy_reply_to').eq('legacy_board',p.legacy_board).is('deleted_at',null);
+    const {data}=await (p.legacy_reply_to?q.or(`legacy_id.eq.${p.legacy_reply_to},legacy_reply_to.eq.${p.legacy_id}`):q.eq('legacy_reply_to',p.legacy_id)).order('legacy_id');rel=data||[]}
+  const lf=p.legacy_files||[];
   const mine=p.author_id===S.me.id||isAdmin();
   p.comments.sort((a,c)=>a.created_at.localeCompare(c.created_at));
   view.innerHTML=`<div class="top"><a href="#b-${p.board_id}" class="btn" style="text-decoration:none">← ${esc(b?.name||'목록')}</a></div>
   <article class="post">
     <h3>${p.is_pinned?'📌 ':''}${esc(p.title)}</h3>
-    <div class="meta"><span>${esc(p.author?.name||p.author?.email)}</span><span>${fmtFull(p.created_at)}</span>${p.updated_at.slice(0,16)!==p.created_at.slice(0,16)?`<span>(수정 ${fmtFull(p.updated_at)})</span>`:''}
+    <div class="meta"><span>${esc(who(p))}</span><span>${fmtFull(p.created_at)}</span>${p.updated_at.slice(0,16)!==p.created_at.slice(0,16)?`<span>(수정 ${fmtFull(p.updated_at)})</span>`:''}
       ${p.status?`<span class="tag st-${p.status}">${STATUS[p.status]}</span>`:''}${p.due_date?`<span>기한 ${esc(p.due_date)}</span>`:''}
       ${p.vendor?`<span class="tag vd">${esc(p.vendor.name)}${p.vendor.phone?' · '+esc(p.vendor.phone):''}</span>`:''}
       ${p.channel?`<span class="tag ch">${esc(p.channel.name)}</span>`:''}</div>
     ${p.post_skus.length?`<div id="postSkus" style="padding-top:12px;display:flex;gap:6px;flex-wrap:wrap">${p.post_skus.map(s=>`<button class="tag sku" style="border:0" data-act="skuFind" data-sku="${esc(s.sku_code)}" title="이 SKU 관련 글 모두 보기">${esc(s.sku_code)}</button>`).join('')}</div>`:''}
     <div class="body">${esc(p.body).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>
     ${p.attachments.length?`<div class="files">${p.attachments.map(a=>`<button data-act="dl" data-path="${esc(a.path)}" data-name="${esc(a.filename)}">📎 ${esc(a.filename)} <small style="color:var(--sub)">${a.size_bytes?Math.ceil(a.size_bytes/1024).toLocaleString()+'KB':''}</small></button>`).join('')}</div>`:''}
+    ${lf.length?`<div class="files"><small style="color:var(--sub)">옛 게시판 첨부 ${lf.length}개 · 파일은 옮기지 않았습니다. 필요하면 파일 이름으로 요청하세요.</small>${lf.map(f=>`<span style="overflow-wrap:anywhere">📎 ${esc(f.name)} <small style="color:var(--sub)">${Math.ceil(f.size/1024).toLocaleString()}KB · ${esc(f.date)}</small></span>`).join('')}</div>`:''}
+    ${rel.length?`<div class="files">${rel.map(x=>`<a href="#p-${x.id}">${x.legacy_id===p.legacy_reply_to?'원래 글':'답글'}: ${esc(x.title)}</a>`).join('')}</div>`:''}
     ${mine?`<div class="acts">
       ${p.status&&p.status!=='done'?`<button class="btn" data-act="done" data-id="${p.id}">완료 처리</button>`:''}
       ${isAdmin()?`<button class="btn" data-act="pin" data-id="${p.id}" data-v="${p.is_pinned?0:1}">${p.is_pinned?'고정 해제':'상단 고정'}</button>`:''}
       <a class="btn" href="#e-${p.id}" style="text-decoration:none">수정</a><button class="btn danger" data-act="delPost" data-id="${p.id}">삭제</button></div>`:''}
   </article>
   <section class="cmts"><b>댓글 ${p.comments.length}</b>
-    ${p.comments.map(c=>`<div class="cmt"><div class="h"><b style="color:var(--ink)">${esc(c.author?.name||c.author?.email)}</b><span>${fmtFull(c.created_at)}</span>${c.author_id===S.me.id||isAdmin()?`<button data-act="delCmt" data-id="${c.id}">삭제</button>`:''}</div><div class="b">${esc(c.body)}</div></div>`).join('')}
+    ${p.comments.map(c=>`<div class="cmt"><div class="h"><b style="color:var(--ink)">${esc(who(c))}</b><span>${fmtFull(c.created_at)}</span>${c.author_id===S.me.id||isAdmin()?`<button data-act="delCmt" data-id="${c.id}">삭제</button>`:''}</div><div class="b">${esc(c.body)}</div></div>`).join('')}
     <form class="cmtform" id="cmtForm"><textarea id="cmtBody" placeholder="댓글 입력" required></textarea><button class="btn pri">등록</button></form>
   </section>`;
   if(p.post_skus.length){sb.from('skus').select('id,sku,name_ko,sku_masters(name_ko)').in('sku',p.post_skus.map(x=>x.sku_code)).then(({data})=>{
@@ -853,13 +861,13 @@ async function showStaff(){cur.boardId=null;
 // ── 휴지통 ──
 async function showTrash(){cur.boardId=null;
   const [b,p]=await Promise.all([sb.from('boards').select('id,name,deleted_at').not('deleted_at','is',null).order('deleted_at',{ascending:false}),
-    sb.from('posts').select('id,title,board_id,deleted_at,author:members(name,email)').not('deleted_at','is',null).order('deleted_at',{ascending:false}).limit(200)]);
+    sb.from('posts').select('id,title,legacy_author,board_id,deleted_at,author:members(name,email)').not('deleted_at','is',null).order('deleted_at',{ascending:false}).limit(200)]);
   if(b.error||p.error)throw b.error||p.error;
   view.innerHTML=`<div class="top"><h2>휴지통</h2></div>
   <h3 style="font-size:16px">삭제한 게시판</h3>
   <table class="stack"><tbody>${b.data.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${fmtFull(x.deleted_at)} 삭제</td><td style="white-space:nowrap"><button class="btn sm" data-act="restoreBoard" data-id="${x.id}">복구</button> <button class="btn sm danger" data-act="purgeBoard" data-id="${x.id}" data-name="${esc(x.name)}">영구 삭제</button></td></tr>`).join('')||'<tr><td class="empty">없음</td></tr>'}</tbody></table>
   <h3 style="font-size:16px;margin-top:24px">삭제한 글</h3>
-  <table class="stack"><tbody>${p.data.map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.author?.name||x.author?.email)} · ${fmtFull(x.deleted_at)} 삭제</td><td style="white-space:nowrap"><button class="btn sm" data-act="restorePost" data-id="${x.id}">복구</button> <button class="btn sm danger" data-act="purgePost" data-id="${x.id}">영구 삭제</button></td></tr>`).join('')||'<tr><td class="empty">없음</td></tr>'}</tbody></table>`}
+  <table class="stack"><tbody>${p.data.map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(who(x))} · ${fmtFull(x.deleted_at)} 삭제</td><td style="white-space:nowrap"><button class="btn sm" data-act="restorePost" data-id="${x.id}">복구</button> <button class="btn sm danger" data-act="purgePost" data-id="${x.id}">영구 삭제</button></td></tr>`).join('')||'<tr><td class="empty">없음</td></tr>'}</tbody></table>`}
 async function purgeFiles(postIds){if(!postIds.length)return;const {data}=await sb.from('attachments').select('path').in('post_id',postIds);
   if(data?.length)await sb.storage.from(BUCKET).remove(data.map(a=>a.path))}
 
