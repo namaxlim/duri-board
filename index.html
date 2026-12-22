@@ -447,7 +447,7 @@ async function showPost(id){
   let rel=[];
   if(p.legacy_id){const q=sb.from('posts').select('id,title,legacy_id,legacy_reply_to').eq('legacy_board',p.legacy_board).is('deleted_at',null);
     const {data}=await (p.legacy_reply_to?q.or(`legacy_id.eq.${p.legacy_reply_to},legacy_reply_to.eq.${p.legacy_id}`):q.eq('legacy_reply_to',p.legacy_id)).order('legacy_id');rel=data||[]}
-  const lf=p.legacy_files||[];
+  const lf=(p.legacy_files||[]).filter(f=>!p.attachments.some(a=>a.filename===f.name&&a.size_bytes===f.size)); // 다시 올린 첨부는 위에 나오므로 뺌
   const mine=p.author_id===S.me.id||isAdmin();
   p.comments.sort((a,c)=>a.created_at.localeCompare(c.created_at));
   view.innerHTML=`<div class="top"><a href="#b-${p.board_id}" class="btn" style="text-decoration:none">← ${esc(b?.name||'목록')}</a></div>
@@ -944,10 +944,42 @@ async function lgExisting(table){const s=new Set();for(let i=0;;i+=1000){
   const {data,error}=await sb.from(table).select('legacy_board,legacy_id').not('legacy_id','is',null).order('id').range(i,i+999);if(error)throw error;
   data.forEach(r=>s.add(r.legacy_board+'/'+r.legacy_id));if(data.length<1000)return s}}
 function lgBoard(t){return t.id?S.boards.find(b=>b.id===t.id&&b.name===t.name)||S.boards.find(b=>b.name===t.name):S.boards.find(b=>b.name===t.name)}
+// 옛 첨부 올리기: 닷홈 data/file 폴더를 고르면 서버용 파일 이름으로 원래 글을 찾아 붙임
+async function lgAttach(){
+  const box=$('#laOut'),files=[...$('#laDir').files],from=$('#laFrom').value||'2025-01-01';if(!files.length)return;
+  box.innerHTML='<div class="empty">찾는 중…</div>';
+  const P=[];for(let i=0;;i+=1000){const {data,error}=await sb.from('posts').select('id,title,legacy_files,attachments(filename,size_bytes)').not('legacy_id','is',null).neq('legacy_files','[]').is('deleted_at',null).order('id').range(i,i+999);if(error)throw error;P.push(...data);if(data.length<1000)break}
+  const by=new Map(files.map(f=>[f.name.normalize('NFC'),f])),todo=[],miss=[];let done=0;
+  for(const p of P)for(const f of p.legacy_files){
+    if(f.date<from)continue;
+    if(p.attachments.some(a=>a.filename===f.name&&a.size_bytes===f.size)){done++;continue}
+    const x=f.file&&by.get(f.file.normalize('NFC')),why=!x?'폴더에 없음':x.size!==f.size?'크기가 다름':x.size>52428800?'50MB 넘음':/\.(exe|bat|cmd|msi|scr)$/i.test(f.name)?'실행 파일':'';
+    (why?miss:todo).push({p,f,x,why});
+  }
+  const li=a=>`<ul style="margin:0;padding-left:20px;color:var(--sub);font-size:13px">${a.map(t=>`<li>${esc(t.f.name)} · ${esc(t.p.title)} (${esc(t.f.date)})${t.why?` — <b>${t.why}</b>`:''}</li>`).join('')}</ul>`,sz=todo.reduce((a,t)=>a+t.f.size,0);
+  box.innerHTML=`<p style="margin:14px 0 4px"><b>올릴 첨부 ${todo.length}개 (${mb(sz)})</b>${done?` · 이미 올린 첨부 ${done}개`:''}</p>${li(todo)}${miss.length?`<p style="margin:14px 0 4px"><b>올리지 못하는 첨부 ${miss.length}개</b></p>${li(miss)}`:''}
+    <div class="acts" style="margin-top:16px"><button type="button" class="btn pri" id="laGo"${todo.length?'':' disabled'}>${todo.length?`첨부 ${todo.length}개 올리기`:'올릴 첨부가 없습니다'}</button></div><div id="laMsg" class="hint"></div>`;
+  $('#laGo').onclick=async()=>{
+    const btn=$('#laGo'),msg=$('#laMsg');btn.disabled=true;$('#laDir').disabled=true;let n=0;
+    try{
+      for(const {p,f,x} of todo){msg.textContent=`올리는 중… ${n+1}/${todo.length} ${f.name}`;
+        const ext=(f.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase(),path=`${p.id}/${crypto.randomUUID()}${ext}`;
+        const up=await sb.storage.from(BUCKET).upload(path,x,{contentType:x.type||undefined});if(up.error)throw up.error;
+        const {error}=await sb.from('attachments').insert({post_id:p.id,path,filename:f.name,size_bytes:x.size});
+        if(error){await sb.storage.from(BUCKET).remove([path]);throw error}
+        n++}
+      btn.textContent='완료';msg.textContent=`완료: 첨부 ${n}개를 올렸습니다.`;
+    }catch(e){fail(e);msg.textContent=`중간에 멈췄습니다 (${n}개까지 올림). 폴더를 다시 고르면 나머지만 올립니다.`}
+    $('#laDir').disabled=false;$('#laDir').value='';
+  };
+}
 async function showLegacy(){
   cur.boardId=null;
   view.innerHTML=`<div class="top"><h2>옛 글 가져오기</h2><div class="desc">닷홈에서 받은 그누보드 백업 파일(.sql)을 고르면 새로 넣을 글을 먼저 보여줍니다. 이미 들어간 글은 다시 들어가지 않습니다.</div></div>
-    <div class="form"><label for="lgFile">백업 파일</label><input id="lgFile" type="file" accept=".sql"><div id="lgOut"></div></div>`;
+    <div class="form"><label for="lgFile">백업 파일</label><input id="lgFile" type="file" accept=".sql"><div id="lgOut"></div></div>
+    <div class="top" style="margin-top:24px"><h2>옛 첨부 올리기</h2><div class="desc">받아둔 닷홈 data 폴더 안의 <b>file</b> 폴더를 고르세요. 아래 날짜부터의 첨부만 원래 글에 올립니다. 브라우저가 "업로드할까요?"라고 물어도 목록만 읽으며, [올리기]를 눌러야 올라갑니다.</div></div>
+    <div class="form"><div class="g2"><div><label for="laFrom">이 날짜부터</label><input id="laFrom" type="date" value="2025-01-01"></div><div><label for="laDir">file 폴더</label><input id="laDir" type="file" webkitdirectory></div></div><div id="laOut"></div></div>`;
+  $('#laDir').onchange=$('#laFrom').onchange=()=>lgAttach().catch(e=>{fail(e);$('#laOut').innerHTML=`<div class="empty">${esc(e.message||e)}</div>`});
   $('#lgFile').onchange=async e=>{const f=e.target.files[0],out=$('#lgOut');if(!f)return;out.innerHTML='<div class="empty">읽는 중…</div>';
     try{
       const G=lgBuild(await f.text()),[ep,ec]=await Promise.all([lgExisting('posts'),lgExisting('comments')]);
