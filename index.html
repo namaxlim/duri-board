@@ -985,6 +985,7 @@ async function purgeFiles(postIds){if(!postIds.length)return;const {data}=await 
 const CH=[{k:'cafe24',n:'카페24',s:'C24',cur:'KRW'},{k:'smartstore',n:'스마트스토어',s:'SS',cur:'KRW'},{k:'amazon_us',n:'아마존 US',s:'AUS',cur:'USD'},
   {k:'amazon_jp',n:'아마존 JP',s:'AJP',cur:'JPY'},{k:'ebay',n:'이베이',s:'EB',cur:'USD'},{k:'shopify',n:'쇼피파이',s:'SH',cur:'USD'}];
 const SST={active:'판매중',soldout:'품절',discontinued:'단종'};
+const noSell=m=>m&&m.sold_alone===false?' <span class="tag ss-discontinued" title="낱개로 팔지 않고 세트·제작품에만 씀">단독판매 안 함</span>':'';
 const MKIND={part:'부품',set:'세트',assembly:'제작품'};
 const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',seat_part:'릴시트 부속',blank:'블랭크',thread:'래핑사',carbon:'카본 파이프·아버',end_cap:'엔드캡',supply:'소모품',tool:'공구',etc:'기타'};
 const BRAND={own:'자체',fuji:'후지',gaho:'가호'};
@@ -1019,7 +1020,7 @@ async function loadSkus(){
     fetchAll(()=>sb.from('skus').select('*,sku_channels(*),sku_channel_links(*)').order('sku')),fetchAll(()=>sb.from('sku_stock').select('*').order('sku_id')),
     sb.from('color_codes').select('*').order('grp').order('sort')]);
   if(cs.error)throw cs.error;
-  SK.masters=ms;SK.rows=rows;SK.colors=cs.data;SK.stock={};st.forEach(s=>SK.stock[s.sku_id]=s);SK.loaded=true;PO.rows=null;
+  SK.masters=ms;SK.rows=rows;SK.colors=cs.data;SK.kits=null;SK.stock={};st.forEach(s=>SK.stock[s.sku_id]=s);SK.loaded=true;PO.rows=null;
 }
 function hay(m){return [m.code,brandName(m.brand),m.brand,m.name_ko,m.name_en,m.brand_part_no,...slavesOf(m).flatMap(s=>[s.sku,s.barcode,...chAll(s).flatMap(c=>[c.channel_code,c.channel_sku])])].join(' ').toLowerCase()}
 function mFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
@@ -1036,7 +1037,8 @@ async function showSkus(){cur.boardId=null;
   const f=SK.f;
   view.innerHTML=`<div class="top"><h2>SKU</h2>
     <button class="btn" data-act="skuImport">CSV 가져오기</button><button class="btn" data-act="skuExport">CSV 내보내기</button><a class="btn pri" href="#m-new" style="text-decoration:none">+ 새 MASTER</a></div>
-  <div class="tabs"><button class="tab${f.view==='m'?' on':''}" data-v="m">MASTER별</button><button class="tab${f.view==='s'?' on':''}" data-v="s">전체 SKU (SLAVE)</button></div>
+  <div class="tabs"><button class="tab${f.view==='m'?' on':''}" data-v="m">MASTER별</button><button class="tab${f.view==='s'?' on':''}" data-v="s">전체 SKU (SLAVE)</button><button class="tab${f.view==='n'?' on':''}" data-v="n">단독판매 안 함 ${SK.masters.filter(m=>m.sold_alone===false).length}</button></div>
+  ${f.view==='n'?'<p class="hint" style="margin:0 0 10px">낱개로는 팔지 않고 세트·제작품에만 들어가는 제품입니다. 낱개로도 파는 제품이면 체크를 풀어 주세요. 바로 저장됩니다. 여기에 없는 제품은 그 MASTER 화면의 ‘단독판매 안 함’에서 추가합니다.</p>':''}
   <div class="filters">
     <input id="sk_q" placeholder="코드·상품명·브랜드 형번·채널 상품번호" value="${esc(f.q)}" style="flex:1 1 220px">
     <select id="sk_cat"><option value="">전체 카테고리</option>${Object.entries(CAT).map(([k,v])=>`<option value="${k}"${f.cat===k?' selected':''}>${v}</option>`).join('')}</select>
@@ -1048,18 +1050,36 @@ async function showSkus(){cur.boardId=null;
   <div class="scroll" style="background:var(--panel);border:1px solid var(--line);border-radius:12px"><table class="sktab"><thead id="sk_head"></thead><tbody id="sk_body"></tbody></table></div>`;
   const upd=()=>{f.q=$('#sk_q').value;f.cat=$('#sk_cat').value;f.kind=$('#sk_kind').value;f.st=$('#sk_st').value;f.low=$('#sk_low').checked;renderSkuTable()};
   ['#sk_q','#sk_cat','#sk_kind','#sk_st','#sk_low'].forEach(s=>$(s).addEventListener('input',upd));
-  view.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{f.view=b.dataset.v;showSkus()});
+  view.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{f.view=b.dataset.v;SK.nsKeep=new Set();showSkus()});
   renderSkuTable();
+}
+// 단독판매 안 함: 체크를 풀어도 탭을 다시 열 때까지는 줄을 남겨 되돌릴 수 있게 함
+async function loadKits(){const cs=await fetchAll(()=>sb.from('sku_components').select('parent_id,component_id').order('parent_id').order('component_id'));
+  const k={};cs.forEach(c=>{const a=skuById(c.component_id),b=skuById(c.parent_id);if(!a||!b)return;const m=mById(b.master_id);(k[a.master_id]=k[a.master_id]||new Set()).add(m.code)});SK.kits=k}
+function renderNoSell(){
+  if(!SK.kits){$('#sk_head').innerHTML='';$('#sk_body').innerHTML='<tr><td class="empty">불러오는 중…</td></tr>';
+    loadKits().then(()=>SK.f.view==='n'&&$('#sk_body')&&renderNoSell()).catch(e=>{if($('#sk_body'))$('#sk_body').innerHTML=`<tr><td class="empty">불러오지 못했습니다. ${esc(e.message)}</td></tr>`});return}
+  const keep=SK.nsKeep=SK.nsKeep||new Set(),list=mFiltered().filter(m=>m.sold_alone===false||keep.has(m.id));
+  $('#sk_head').innerHTML='<tr><th>단독판매 안 함</th><th>MASTER</th><th>상품명</th><th>카테고리</th><th class="n">SKU</th><th>들어가는 세트·제작품</th><th>연결된 판매처</th><th>상태</th></tr>';
+  $('#sk_body').innerHTML=list.map(m=>{const sl=slavesOf(m),ks=[...(SK.kits[m.id]||[])].sort(),ch=CH.filter(c=>sl.some(s=>chAll(s).some(x=>x.channel===c.k))).map(c=>c.n);
+    return `<tr><td><input type="checkbox" data-ns="${m.id}" aria-label="${esc(m.code)} 단독판매 안 함" style="width:20px;height:20px;margin:0"${m.sold_alone===false?' checked':''}></td><td class="code"><a href="#m-${m.id}">${esc(m.code)}</a></td><td>${esc(m.name_ko)}${m.memo?`<div class="hint">${esc(m.memo)}</div>`:''}</td><td>${esc(CAT[m.category]||m.category)}</td><td class="n">${sl.length}</td>
+      <td>${ks.length?esc(ks.slice(0,4).join(', '))+(ks.length>4?` 외 ${ks.length-4}개`:''):'<span class="hint">아직 없음</span>'}</td><td>${ch.length?esc(ch.join(', ')):'<span class="hint">없음</span>'}</td><td><span class="tag ss-${esc(m.status)}">${esc(SST[m.status]||m.status)}</span></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">조건에 맞는 제품이 없습니다.</td></tr>';
+  $('#sk_body').querySelectorAll('[data-ns]').forEach(c=>c.onchange=async()=>{const m=mById(c.dataset.ns),v=!c.checked;c.disabled=true;
+    const {data,error}=await sb.from('sku_masters').update({sold_alone:v}).eq('id',m.id).select('id');c.disabled=false;
+    if(error||!data?.length){c.checked=!c.checked;toast('저장하지 못했습니다');return}
+    m.sold_alone=v;keep.add(m.id);const t=view.querySelector('.tab[data-v="n"]');if(t)t.textContent=`단독판매 안 함 ${SK.masters.filter(x=>x.sold_alone===false).length}`;
+    toast(v?`${m.code}: 낱개로도 파는 제품으로 바꿨습니다`:`${m.code}: 단독판매 안 함으로 바꿨습니다`)});
 }
 function renderSkuTable(){
   const lowN=SK.rows.filter(isLow).length;
   $('#sk_stats').innerHTML=`<span><b>${num(SK.masters.length)}</b>MASTER</span><span><b>${num(SK.rows.length)}</b>SKU</span><span class="${lowN?'w':''}"><b>${num(lowN)}</b>안전재고 이하</span><span><b>${num(SK.rows.filter(s=>(mById(s.master_id)||{}).kind!=='set').reduce((a,s)=>a+stk(s).total,0))}</b>총 재고 (세트 제외)</span>`;
+  if(SK.f.view==='n')return renderNoSell();
   if(SK.f.view==='m'){
     const list=mFiltered(),shown=list.slice(0,500);
     $('#sk_head').innerHTML='<tr><th>MASTER</th><th>상품명</th><th>카테고리</th><th>종류</th><th>브랜드</th><th class="n">SKU</th><th class="n">재고 합계</th><th>상태</th></tr>';
     $('#sk_body').innerHTML=list.length?shown.map(m=>{const sl=slavesOf(m),low=sl.filter(isLow).length,tot=m.kind==='set'?null:sl.reduce((a,s)=>a+stk(s).total,0);
       return `<tr data-m="${m.id}"><td class="code">${esc(m.code)}</td><td>${esc(m.name_ko)}${m.brand_part_no?`<div class="hint">${esc(m.brand_part_no)}</div>`:''}</td><td>${esc(CAT[m.category]||m.category)}</td><td>${kindTag(m.kind)}</td><td>${esc(brandName(m.brand))}</td>
-        <td class="n">${sl.length}</td><td class="n${low?' low':''}">${tot===null?'—':num(tot)}${low?` <small>(${low}개 부족)</small>`:''}</td><td><span class="tag ss-${esc(m.status)}">${esc(SST[m.status]||m.status)}</span></td></tr>`}).join('')
+        <td class="n">${sl.length}</td><td class="n${low?' low':''}">${tot===null?'—':num(tot)}${low?` <small>(${low}개 부족)</small>`:''}</td><td><span class="tag ss-${esc(m.status)}">${esc(SST[m.status]||m.status)}</span>${noSell(m)}</td></tr>`}).join('')
       +(list.length>500?'<tr><td colspan="8" class="empty">앞의 500개만 표시합니다. 검색이나 필터로 좁혀 보세요.</td></tr>':'')
       :`<tr><td colspan="8" class="empty">${SK.masters.length?'조건에 맞는 MASTER가 없습니다.':'아직 SKU가 없습니다. ‘+ 새 MASTER’ 또는 ‘CSV 가져오기’로 시작하세요.'}</td></tr>`;
   }else{
@@ -1068,7 +1088,7 @@ function renderSkuTable(){
     $('#sk_body').innerHTML=list.length?shown.map(s=>{const m=mById(s.master_id)||{},t=stk(s);
       const chs=CH.map(c=>{const r=s.sku_channels.find(x=>x.channel===c.k);const y=r&&(r.channel_code||r.channel_sku);return `<span class="chb${y?' y':''}" title="${c.n}">${c.s}</span>`}).join('');
       return `<tr data-sku="${s.id}"><td class="code">${esc(s.sku)}</td><td>${esc(s.name_ko||m.name_ko)} ${m.kind!=='part'?kindTag(m.kind):''}</td><td style="white-space:nowrap">${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td>
-        <td class="n">${num(t.domestic)}</td><td class="n">${num(t.fba_us)}</td><td class="n${isLow(s)?' low':''}">${num(t.total)}</td><td style="white-space:nowrap">${chs}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')
+        <td class="n">${num(t.domestic)}</td><td class="n">${num(t.fba_us)}</td><td class="n${isLow(s)?' low':''}">${num(t.total)}</td><td style="white-space:nowrap">${chs}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span>${noSell(m)}</td></tr>`}).join('')
       +(list.length>500?'<tr><td colspan="10" class="empty">앞의 500개만 표시합니다.</td></tr>':'')
       :'<tr><td colspan="10" class="empty">조건에 맞는 SKU가 없습니다.</td></tr>';
   }
@@ -1102,7 +1122,7 @@ async function showMaster(id){cur.boardId=null;
   const sl=isNew?[]:slavesOf(m);
   const attrKeys=[...new Set([...(CAT_ATTRS[m.category]||[]),...Object.keys(m.attrs||{})])];
   view.innerHTML=`<div class="top"><a href="#skus" class="btn" style="text-decoration:none">← SKU 목록</a><h2 class="code" style="font-size:22px">${isNew?'새 MASTER':esc(m.code)}</h2>
-    ${!isNew?kindTag(m.kind):''}${!isNew&&isAdmin()?'<button class="btn danger" data-act="masterDel">삭제</button>':''}</div>
+    ${!isNew?kindTag(m.kind)+noSell(m):''}${!isNew&&isAdmin()?'<button class="btn danger" data-act="masterDel">삭제</button>':''}</div>
   ${isNew?'':'<div class="mduo">'}<form class="form" id="mf">
     <div class="g3">
       ${fin('m_code','MASTER 코드 *',m.code,'text','',' style="text-transform:uppercase" autocomplete="off"')}
@@ -1115,6 +1135,7 @@ async function showMaster(id){cur.boardId=null;
       ${fin('m_brand_part_no','브랜드 형번',m.brand_part_no)}
       <div class="w2"><label for="m_supplier">공급처</label><select id="m_supplier"><option value="">선택 안 함</option>${S.vendors.map(v=>`<option value="${v.id}"${m.supplier_id===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
     </div>
+    <label class="chk" for="m_nosell" style="margin:12px 0 0"><input type="checkbox" id="m_nosell"${m.sold_alone===false?' checked':''}> 단독판매 안 함 <span class="hint">(낱개로 팔지 않고 세트·제작품에만 씀)</span></label>
     <h3 class="sh">속성 <small class="hint" style="font-weight:400">카테고리별 SKU 규칙의 자리 값 (호환성 확인에 사용)</small></h3>
     <div class="g3" id="m_attrs">${attrKeys.map((k,i)=>`<div><label for="ma_${i}">${esc(k)}</label><input id="ma_${i}" data-k="${esc(k)}" value="${esc((m.attrs||{})[k]??'')}"></div>`).join('')}</div>
     <div class="w3"><label for="m_memo">메모</label><textarea id="m_memo" style="min-height:60px">${esc(m.memo)}</textarea></div>
@@ -1145,7 +1166,7 @@ async function showMaster(id){cur.boardId=null;
     const attrs={};view.querySelectorAll('#m_attrs input').forEach(i=>{const v=i.value.trim();if(v)attrs[i.dataset.k]=v});
     const row={code:$('#m_code').value.trim().toUpperCase().replace(/\s+/g,''),category:$('#m_category').value,kind:$('#m_kind').value,name_ko:$('#m_name_ko').value.trim(),
       name_en:$('#m_name_en').value.trim()||null,brand:brandKey($('#m_brand').value),brand_part_no:$('#m_brand_part_no').value.trim()||null,
-      supplier_id:+$('#m_supplier').value||null,status:$('#m_status').value,memo:$('#m_memo').value.trim()||null,attrs};
+      supplier_id:+$('#m_supplier').value||null,status:$('#m_status').value,memo:$('#m_memo').value.trim()||null,sold_alone:!$('#m_nosell').checked,attrs};
     if(!row.code||!row.name_ko){$('#mErr').textContent='MASTER 코드와 상품명은 필수입니다.';return}
     if(!isNew&&row.kind!==m.kind&&sl.length&&!await confirmBox('종류를 바꾸면 이미 있는 SLAVE의 재고 계산 방식이 달라집니다. 계속할까요?','바꾸기'))return;
     $('#mSave').disabled=true;
