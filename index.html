@@ -1001,7 +1001,7 @@ const chAll=s=>[...s.sku_channels,...(s.sku_channel_links||[])];
 const isLow=s=>s.status==='active'&&stk(s).total<=(s.safety_stock||0);
 const isWood=m=>m.category==='winding_check'&&/wood|우드/i.test((m.name_en||'')+' '+(m.name_ko||''));
 const isCarbonGrip=m=>m.category==='grip'&&(m.attrs||{})['재질']==='카본';
-const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.category==='supply'?'supply':m.brand==='fuji'?'fuji':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
+const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.category==='supply'?'supply':m.brand==='fuji'?'fuji':m.brand==='기간'?'kigan':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
 const colorRow=(m,c)=>SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.grp==='common'&&x.code===c)||SK.colors.find(x=>x.code===c);
 const colorName=(m,c)=>{if(!c)return '';const r=colorRow(m,c);if(r)return `${c} ${r.name_ko}`;
   const two=c.split('-').map(x=>colorRow(m,x));return two.length>1&&two.every(Boolean)?`${c} ${two.map(x=>x.name_ko.replace(/ \(.*\)$/,'')).join('+')}`:c};
@@ -1081,7 +1081,7 @@ function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpp
   if(m.category==='reel_seat')return m.code+(sz&&m.code.endsWith(sz)?'':sz)+col+(o.useDia&&o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'');
   if(m.category==='winding_check')return m.code+(o.dia!==''&&o.dia!=null?(m.code.startsWith('SSP')?'-'+Number(o.dia):id3(o.dia)):'')+(sz?'-'+sz:'')+col;
   if(m.category==='seat_part')return m.code+(sz?'-'+sz:'')+col; // 내경은 칸에만 적음
-  if(m.category==='guide'&&m.brand!=='own')return m.code+sz; // 후지·씨가이드는 형번 그대로 (색상은 붙이지 않음)
+  if(m.category==='guide'&&m.brand!=='own'&&m.brand!=='기간')return m.code+sz; // 기간은 색상이 맨 뒤 (MUSG8-GU). 후지·씨가이드는 형번 그대로 (색상은 붙이지 않음)
   if(m.category==='thread')return m.code+(o.color||'').trim()+sz; // NC101A
   if(['guide','blank'].includes(m.category))return m.code+sz+col;
   if(['supply','tool','etc'].includes(m.category)){const f=slavesOf(m).find(s=>s.option_size),sep=f&&!f.sku.startsWith(m.code+'-')?'':'-'; // 기존 SKU를 따라 TW80 / JS03-06
