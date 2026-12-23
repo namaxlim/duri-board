@@ -1314,10 +1314,18 @@ const CSC={shopify:{n:'쇼피파이',fn:'sync-shopify-stock',url:r=>`https://adm
 const csStatus=r=>({hidden:'진열 안 함',stopped:'판매 안 함'})[r.status]||'판매 중이 아님';
 const CSM={refill:'채워야 함',soldout:'품절 맞음',discontinued:'단종'};
 const CS={old:{},ch:'shopify',max:5,tab:'open',q:'',rows:[],marks:{},run:null};
-const csTabs={open:['확인 필요',r=>!CS.marks[r.item_id]],refill:['채워야 함',r=>CS.marks[r.item_id]==='refill'],soldout:['품절 맞음',r=>CS.marks[r.item_id]==='soldout'],discontinued:['단종',r=>CS.marks[r.item_id]==='discontinued'],all:['전체',()=>true]};
+// 카페24 자체 상품코드가 C24-ONLY인 상품: SKU를 등록하지 않고 카페24에서만 소진. 수량과 관계없이 '카페24 전용' 탭에만 모음
+const C24='C24-ONLY';
+const csTabs={open:['확인 필요',r=>!r.c24&&!CS.marks[r.item_id]],refill:['채워야 함',r=>!r.c24&&CS.marks[r.item_id]==='refill'],soldout:['품절 맞음',r=>!r.c24&&CS.marks[r.item_id]==='soldout'],discontinued:['단종',r=>!r.c24&&CS.marks[r.item_id]==='discontinued'],all:['전체',r=>!r.c24],only:['카페24 전용',r=>r.c24]};
+// 같은 상품이 스마트스토어에도 팔리고 있는지: 괄호 안 품번이 상품명에 있거나, 품번이 없으면 괄호 앞 이름이 같은 것
+async function csOther(rows){const ps=[...new Map(rows.map(r=>[r.product_id,r])).values()];if(!ps.length)return;
+  const key=r=>{const c=csCode(r.title);return c?c.split('/')[0]:r.title.split('(')[0].trim()},q=ps.map(r=>key(r)).filter(k=>k.length>4).map(k=>`title.ilike."*${k.replace(/["\\*%_]/g,'')}*"`),out=[];
+  for(let i=0;i<q.length;i+=10){const {data,error}=await sb.from('channel_stock').select('product_id,title,quantity').eq('channel','smartstore').eq('status','active').or(q.slice(i,i+10).join(',')).limit(500);if(error)throw error;out.push(...data)}
+  ps.forEach(p=>{const k=key(p).toLowerCase(),m=new Map();if(k.length<=4)return;out.filter(x=>x.title.toLowerCase().includes(k)).forEach(x=>m.set(x.product_id,{t:x.title,q:Math.max(0,x.quantity)+(m.get(x.product_id)?.q||0)}));
+    if(m.size)rows.filter(r=>r.product_id===p.product_id).forEach(r=>r.other=[...m.values()].map(x=>`${x.t} (${num(x.q)}개)`).join(', '))})}
 // 카페24 자체상품코드 칸에는 품번이 아니라 판매처 표시(ST,DE,EB 등)가 들어 있음 → 메모로 옮기고, 품번은 옵션·상품명의 괄호에서 찾음
 const csCode=t=>{for(const m of [...String(t||'').matchAll(/\(([^()]*)\)/g)].reverse()){const c=m[1].split(/[,\s]+/).find(x=>x.length>=4&&/^[A-Z][A-Za-z0-9.\/#-]*$/.test(x)&&/\d|-/.test(x)&&/^[A-Z]{1,}/.test(x));if(c)return c}return ''};
-function csCafe(r){if(r.sku&&/^(ST|DE|EB|DK|MULTI)([\s,.\-]|$)/.test(r.sku)){r.note=r.sku;r.sku=''}else r.note=CS.old[r.product_id]||'';r.sku=r.sku||csCode(r.option_name)||csCode(r.title)||null}
+function csCafe(r){if(r.c24){r.sku=csCode(r.option_name)||csCode(r.title)||null;r.note=C24;return}if(r.sku&&/^(ST|DE|EB|DK|MULTI)([\s,.\-]|$)/.test(r.sku)){r.note=r.sku;r.sku=''}else r.note=CS.old[r.product_id]||'';r.sku=r.sku||csCode(r.option_name)||csCode(r.title)||null}
 // 스마트스토어의 판매자 상품코드에는 카페24 상품코드(P0000FFR)나 숫자가 들어 있어 품번으로 쓰지 않음
 function csNaver(r){if(/^(P[0-9A-Z]{7}|\d+)$/.test(r.sku||''))r.sku='';r.sku=r.sku||csCode(r.option_name)||csCode(r.title)||null}
 async function csLoad(){const c=CS.ch;
@@ -1326,8 +1334,12 @@ async function csLoad(){const c=CS.ch;
     fetchAll(()=>sb.from('channel_stock_marks').select('item_id,mark').eq('channel',c).order('item_id')),
     sb.from('channel_sync_runs').select('*').eq('channel',c).not('finished_at','is',null).order('id',{ascending:false}).limit(20)]);
   if(run.error)throw run.error;
-  if(c==='cafe24'){CS.old=Object.fromEntries((await fetchAll(()=>sb.from('channel_product_plan').select('product_id,old_code').eq('channel',c).order('product_id'))).map(x=>[x.product_id,x.old_code]));rows.forEach(csCafe)}
+  const only=[];if(c==='cafe24'){CS.old=Object.fromEntries((await fetchAll(()=>sb.from('channel_product_plan').select('product_id,old_code,code').eq('channel',c).order('product_id'))).map(x=>{if(x.code===C24)only.push(x.product_id);return [x.product_id,x.old_code]}));
+    if(only.length){const have=new Set(rows.map(r=>r.item_id));(await fetchAll(()=>sb.from('channel_stock').select('*').eq('channel',c).in('product_id',only).order('item_id'))).forEach(r=>{if(!have.has(r.item_id))rows.push(r)});
+      const o=rows.filter(r=>only.includes(r.product_id));o.forEach(r=>r.c24=true);await csOther(o)}
+    rows.forEach(csCafe)}
   if(c==='smartstore')rows.forEach(csNaver);
+  if(!only.length&&CS.tab==='only')CS.tab='open';
   CS.rows=rows;CS.marks=Object.fromEntries(marks.map(m=>[m.item_id,m.mark]));CS.last=run.data[0];CS.run=run.data.find(r=>r.ok)}
 async function showStock(res){cur.boardId=null;
   if(res){CS.ch='cafe24';history.replaceState(null,'','#stock');toast({ok:'카페24와 연결했습니다. ‘지금 새로 가져오기’를 눌러 주세요',expired:'승인 시간이 지났습니다. 다시 연결해 주세요'}[res]||'카페24 연결에 실패했습니다')}view.innerHTML='<div class="empty">불러오는 중…</div>';await csLoad();
@@ -1367,7 +1379,7 @@ function csBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('재고
   const W=[5,24,46,20,9,11,13,22],H=['No','SKU','상품명','옵션','등록 수량','실제 재고','판단','메모'],line={style:'thin',color:{argb:'FFB9BEB6'}},bd={top:line,left:line,bottom:line,right:line},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
   W.forEach((w,i)=>ws.getColumn(i+1).width=w);
   ws.getCell('A1').value=`${CSC[CS.ch].n} 재고 점검표 (${csTabs[CS.tab][0]})`;ws.getCell('A1').font={bold:true,size:15};ws.getRow(1).height=24;
-  ws.getCell('A2').value=`${CS.run?fmtFull(CS.run.finished_at)+' 기준 · ':''}등록 수량 ${CS.max}개 이하${list.some(r=>r.status!=='active')?'와 판매 중이 아닌 상품':''} · ${list.length}개      점검일:                    점검자:`;ws.getCell('A2').font={size:10,color:{argb:'FF5B636D'}};ws.getRow(2).height=20;
+  ws.getCell('A2').value=`${CS.run?fmtFull(CS.run.finished_at)+' 기준 · ':''}${CS.tab==='only'?'카페24에서만 파는 상품':`등록 수량 ${CS.max}개 이하`}${list.some(r=>r.status!=='active')?'와 판매 중이 아닌 상품':''} · ${list.length}개      점검일:                    점검자:`;ws.getCell('A2').font={size:10,color:{argb:'FF5B636D'}};ws.getRow(2).height=20;
   const h=ws.getRow(3);h.values=H;h.height=24;h.eachCell(c=>{c.font={bold:true,size:11};c.fill=fill('FFE7F1F1');c.border=bd;c.alignment={horizontal:'center',vertical:'middle'}});
   const len=t=>[...String(t)].reduce((a,c)=>a+(c.charCodeAt(0)>255?2:1),0);
   [...list].sort((a,b)=>String(a.sku||'\uffff').localeCompare(String(b.sku||'\uffff'),'en',{numeric:true})).forEach((r,i)=>{const x=ws.getRow(i+4),t=r.title+(r.status==='active'?'':` [${csStatus(r)}]`),o=r.option_name||'';
@@ -1378,18 +1390,18 @@ function csBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('재고
   ws.dataValidations.add(`G4:G${e}`,{type:'list',allowBlank:true,formulae:['"'+Object.values(CSM).join(',')+'"']});
   return wb}
 function csShown(){const q=CS.q.trim().toLowerCase();return CS.rows.filter(r=>csTabs[CS.tab][1](r)&&(!q||[r.sku,r.title,r.option_name,r.note].join(' ').toLowerCase().includes(q)))}
-function csDraw(){const n=f=>CS.rows.filter(f).length,on=r=>r.status==='active',l=CS.last;
+function csDraw(){const n=f=>CS.rows.filter(r=>!r.c24&&f(r)).length,on=r=>r.status==='active',l=CS.last;
   $('#cs_err').innerHTML=l&&!l.ok?`<div class="cserr">마지막 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 수량입니다.<br>${esc(l.error)}</div>`:'';
   const c=CSC[CS.ch],ab=$('#cs_auth');const need=!CS.run||(l&&!l.ok&&/연결/.test(l.error||''));ab.textContent=c.n+(need?' 연결하기':' 다시 승인');ab.classList.toggle('hide',!(c.auth&&isAdmin()));
   const off=n(r=>!on(r));
   $('#cs_stats').innerHTML=`<span class="w"><b>${num(n(r=>on(r)&&r.quantity<=0))}</b>0개 이하</span>${CS.max?`<span><b>${num(n(r=>on(r)&&r.quantity>0))}</b>1~${CS.max}개</span>`:''}${off?`<span><b>${num(off)}</b>판매 중이 아님</span>`:''}<span style="margin-left:auto;align-self:end">${CS.run?`${fmtFull(CS.run.finished_at)} 기준 · 전체 ${num(CS.run.item_count)}개 중`:c.auth?`아직 ${c.n}와 연결하지 않았습니다`:'아직 가져온 자료가 없습니다'}</span>`;
-  $('#cs_tabs').innerHTML=Object.entries(csTabs).map(([k,[t,f]])=>`<button class="tab${CS.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(n(f))}</button>`).join('');
+  $('#cs_tabs').innerHTML=Object.entries(csTabs).filter(([k])=>k!=='only'||CS.rows.some(r=>r.c24)).map(([k,[t,f]])=>`<button class="tab${CS.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(CS.rows.filter(f).length)}</button>`).join('');
   const g=new Map();csShown().forEach(r=>{if(!g.has(r.product_id))g.set(r.product_id,[]);g.get(r.product_id).push(r)});
   const low=a=>Math.min(...a.map(r=>r.quantity)),gs=[...g.values()].sort((a,b)=>low(a)-low(b)||String(a[0].title).localeCompare(b[0].title));
   const opt=v=>`<option value="none">확인 필요</option>`+Object.entries(CSM).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
   const img=u=>/^https:\/\//.test(u||'')?`<img loading="lazy" alt="" src="${esc(u+(u.includes('?')?'&':'?')+(/pstatic\.net/.test(u)?'type=f140':'width=80'))}">`:'<i></i>';
   $('#cs_body').innerHTML=gs.length?gs.map(a=>{const p=a[0];a.sort((x,y)=>x.quantity-y.quantity||String(x.sku).localeCompare(String(y.sku)));
-    return `<tr class="gh"><td colspan="3"><div class="csp">${img(p.image_url)}<div><b>${esc(p.title)}</b>${a.some(on)?'':` <span class="tag st-todo">${csStatus(p)}</span>`}${p.note?`<div class="hint" style="margin-top:0">자체코드: ${esc(p.note)}</div>`:''}</div></div></td><td colspan="2">${a.length>1?`<select class="csm" data-p="${esc(p.product_id)}" aria-label="${esc(p.title)} 모두 표시"><option value="" selected disabled>${a.length}개 모두…</option>${opt('')}</select>`:''}</td></tr>`
+    return `<tr class="gh"><td colspan="3"><div class="csp">${img(p.image_url)}<div><b>${esc(p.title)}</b>${a.some(on)?'':` <span class="tag st-todo">${csStatus(p)}</span>`}${p.note?`<div class="hint" style="margin-top:0">자체코드: ${esc(p.note)}</div>`:''}${p.other?`<div class="hint" style="margin-top:0;color:#b4372f">스마트스토어에서 판매 중: ${esc(p.other)}</div>`:''}</div></div></td><td colspan="2">${a.length>1?`<select class="csm" data-p="${esc(p.product_id)}" aria-label="${esc(p.title)} 모두 표시"><option value="" selected disabled>${a.length}개 모두…</option>${opt('')}</select>`:''}</td></tr>`
     +a.map(r=>{const v=CS.marks[r.item_id]||'';return `<tr><td class="code">${esc(r.sku)||'<span class="mut">품번 없음</span>'}</td><td>${esc(r.option_name)||'<span class="mut">-</span>'}${on(r)||!a.some(on)?'':` <span class="tag st-todo">${csStatus(r)}</span>`}</td><td class="n${r.quantity<=0?' low':''}">${num(r.quantity)}${r.sell_when_out?'<div class="hint">0개여도 판매됨</div>':''}</td>
       <td><select class="csm ${v}" data-i="${esc(r.item_id)}" aria-label="${esc(r.sku||r.title)} 판단">${opt(v)}</select></td><td><a href="${esc(CSC[CS.ch].url(r))}" target="_blank" rel="noopener" style="white-space:nowrap">수량 고치기</a></td></tr>`}).join('')}).join('')
     :`<tr><td colspan="5" class="empty">${CS.rows.length?'조건에 맞는 상품이 없습니다.':'기준 수량 이하인 상품이 없습니다.'}</td></tr>`}
