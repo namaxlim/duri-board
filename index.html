@@ -936,7 +936,7 @@ async function bkLast(){const {data,error}=await sb.from('backup_logs').select('
 async function bkNag(){try{const l=(await bkLast())[0],n=l?Math.floor((Date.now()-new Date(l.created_at))/864e5):null,el=$('#bkNav');
   el.innerHTML='백업'+(n===null?' <span class="tag" style="background:#fbe3e0;color:#8f2a1e">아직 없음</span>':n>=7?` <span class="tag" style="background:#fbe3e0;color:#8f2a1e">${n}일 지남</span>`:'')}catch(e){console.error(e)}}
 // ── 세금 대조 (#tax): tax.html을 끼워 보여 줌. 자료는 tax_docs 표에만 있고 관리자만 읽을 수 있음 ──
-function showTax(){$('main').classList.add('wide');view.innerHTML='<iframe id="taxF" src="tax.html" title="세금 대조" style="display:block;width:100%;height:80vh;border:0;border-radius:12px"></iframe>';
+function showTax(){view.innerHTML='<iframe id="taxF" src="tax.html" title="세금 대조" style="display:block;width:100%;height:80vh;border:0;border-radius:12px"></iframe>';
   const f=$('#taxF');f.onload=()=>{const d=f.contentDocument;new f.contentWindow.ResizeObserver(()=>{f.style.height=d.body.offsetHeight+2+'px'}).observe(d.body)}}
 async function showBackup(){
   cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';
