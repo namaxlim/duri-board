@@ -258,6 +258,7 @@ td.nosku{background:#fff2d6}
       <a class="nav" href="#staff">직원 관리</a>
       <a class="nav" href="#trash">휴지통</a>
       <a class="nav" href="#backup" id="bkNav">백업</a>
+      <a class="nav" href="#tax">세금 대조</a>
     </div>
     <div class="me"><div id="meName"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="changePw">비밀번호 변경</button><button class="btn sm" data-act="logout">로그아웃</button></div></div>
   </nav>
@@ -379,6 +380,7 @@ async function route(){
     else if(k==='staff'&&isAdmin())await showStaff();
     else if(k==='trash'&&isAdmin())await showTrash();
     else if(k==='backup'&&isAdmin())await showBackup();
+    else if(k==='tax'&&isAdmin())showTax();
     else if(k==='mine')await showList({title:'내가 쓴 글',mine:true});
     else if(k==='search')await showList({title:'검색 결과',q:decodeURIComponent(sessionStorage.getItem('gq')||'')});
     else await showList({title:'전체 최근 글'});
@@ -933,6 +935,9 @@ const mb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.ceil(n/1024)+'KB';
 async function bkLast(){const {data,error}=await sb.from('backup_logs').select('*').order('created_at',{ascending:false}).limit(10);if(error)throw error;return data}
 async function bkNag(){try{const l=(await bkLast())[0],n=l?Math.floor((Date.now()-new Date(l.created_at))/864e5):null,el=$('#bkNav');
   el.innerHTML='백업'+(n===null?' <span class="tag" style="background:#fbe3e0;color:#8f2a1e">아직 없음</span>':n>=7?` <span class="tag" style="background:#fbe3e0;color:#8f2a1e">${n}일 지남</span>`:'')}catch(e){console.error(e)}}
+// ── 세금 대조 (#tax): tax.html을 끼워 보여 줌. 자료는 tax_docs 표에만 있고 관리자만 읽을 수 있음 ──
+function showTax(){$('main').classList.add('wide');view.innerHTML='<iframe id="taxF" src="tax.html" title="세금 대조" style="display:block;width:100%;height:80vh;border:0;border-radius:12px"></iframe>';
+  const f=$('#taxF');f.onload=()=>{const d=f.contentDocument;new f.contentWindow.ResizeObserver(()=>{f.style.height=d.body.offsetHeight+2+'px'}).observe(d.body)}}
 async function showBackup(){
   cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';
   const [logs,at]=await Promise.all([bkLast(),(async()=>{const a=[];for(let i=0;;i+=1000){const {data,error}=await sb.from('attachments').select('id,path,filename,size_bytes').order('id').range(i,i+999);if(error)throw error;a.push(...data);if(data.length<1000)return a}})()]);

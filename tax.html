@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세금 대조 - 두리피싱 업무게시판</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light;--bg:#f4f5f2;--ink:#16191d;--mut:#5b636d;--line:#dfe2dc;--card:#fff;--or:#b4372f;--inv:#10282b;--fill:#0b5d63}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.6vw,38px);line-height:1.15;font-weight:600}h2{font-size:clamp(23px,2.6vw,30px);line-height:1.25;font-weight:600}h3{font-size:17px;font-weight:600}
+.mut{color:var(--mut);font-size:14px}.or{color:var(--or);font-weight:600}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input,.file{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:4px;padding:8px 12px}
+button,.file{cursor:pointer;font-weight:500}button.pri,.file{background:var(--ink);color:var(--bg);border-color:var(--ink)}:focus-visible{outline:3px solid var(--fill);outline-offset:2px}
+input.n{text-align:right;width:100%;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font-weight:500;font-size:14px;color:var(--mut)}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}tr.t td{font-weight:600;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.sp{justify-content:space-between}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}.seg button{border:0;border-radius:0;background:none}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}.mt{margin-top:20px}[hidden]{display:none!important}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack td.r{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.stack td.mut,.stack td.or{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<style>
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:28px 0 30px}.read b{display:block;font-size:clamp(30px,5vw,58px);line-height:1.1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.scale{position:relative;height:132px;margin:0 6px}.track{position:absolute;left:0;right:0;top:52px;height:34px;display:flex;border:1px solid var(--ink)}.track i{font-style:normal;font-size:14px;border-right:1px solid var(--ink);display:grid;place-items:center;overflow:hidden}.track i:last-child{border:0}.track i.on{background:var(--ink);color:var(--bg)}
+.tick{position:absolute;top:92px;font-size:13px;transform:translateX(-50%);white-space:nowrap}.pt{position:absolute;top:26px;width:4px;height:66px;background:var(--or);transform:translateX(-2px);transition:left .35s}.pt span{position:absolute;bottom:68px;white-space:nowrap;font-size:14px;font-weight:600;transform:translateX(-50%);left:2px}.pt.e span{transform:none;left:auto;right:0}.pt.s span{transform:none;left:0}
+@media(max-width:560px){.read{grid-template-columns:minmax(0,1fr);gap:16px}.tick:nth-of-type(odd){top:110px}}
+</style>
+<div id="gate" class="band"><p id="gmsg">불러오는 중입니다.</p></div><div id="all" hidden>
+<header class="band"><div class="in">
+<div class="row sp"><h1>세금 대조</h1><div class="row"><label for="year" class="mut">귀속 연도</label><select id="year"><option>2025</option><option>2026</option></select><span id="save" class="mut" role="status">불러오는 중</span></div></div>
+<div class="read"><div><span id="r1l">부가세 2기</span><b id="r1"></b><span class="mut" id="r1n"></span></div><div><span id="r2l">종합소득세와 지방소득세 (예상)</span><b id="r2"></b><span class="mut" id="r2n"></span></div></div>
+<div class="scale" id="scale" role="img"></div>
+<p class="mut" id="scn"></p>
+</div></header>
+
+<style>.up{background:var(--inv);color:#f3f4f5}.up .mut{color:#b4b9be}.drop{border:1px dashed #80858b;border-radius:4px;padding:28px 20px;text-align:center}.drop.on{border-color:var(--fill);background:#1b3a3e}.up .file{display:inline-block;background:#fff;color:#0c0d0e;border-color:#fff}.up th,.up td{border-color:#3a3e43}.up th{color:#b4b9be}.up button,.up select{background:#1e2023;color:#f3f4f5;border-color:#565b61}.up button.pri{background:#fff;color:#10282b;border-color:#fff}.pv{border:1px solid #565b61;border-radius:4px;padding:18px;margin-top:16px}.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.map label{font-size:14px}.map select{width:100%}.ora{color:#ff8a52}</style>
+<section class="band up" id="upload"><div class="in"><div class="two">
+<div><h2>국세청 엑셀 올리기</h2><div class="drop mt" id="drop"><label class="file" for="fi">파일 고르기</label><input id="fi" type="file" multiple accept=".xls,.xlsx,.csv" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"><p class="mt">또는 엑셀 파일을 여기에 끌어다 놓으세요. 여러 개도 됩니다.</p></div>
+<p class="mut mt">파일은 이 화면 안에서 읽습니다. 저장을 누르면 날짜, 거래처, 금액만 인트라넷 DB에 남고(관리자만 볼 수 있음) 카드번호와 고객 정보는 남기지 않습니다.</p></div>
+<div><h3>어떤 자료가 들어와 있나</h3><table class="mt"><thead><tr><th>홈택스 자료</th><th>상반기</th><th>하반기</th></tr></thead><tbody id="need"></tbody></table></div></div>
+<div id="pvs"></div><div id="files" class="mt"></div><div id="undo" class="row mt" hidden><span id="undot"></span><button id="undob">되돌리기</button></div></div></section>
+
+<style>.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:210px;align-items:end;border-bottom:1px solid var(--ink);margin-top:16px}.bars div{display:flex;align-items:end;gap:2px;height:100%}.bars i{flex:1;min-height:0}.bars .a{background:#2a9d96}.bars .b{background:var(--ink)}.mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}.key i{display:inline-block;width:12px;height:12px;margin-right:6px}</style>
+<section class="band" id="compare"><div class="in"><div class="row sp"><h2>국세청 자료와 우리 자료 대조</h2><div class="seg" id="segc"></div></div>
+<p class="mut mt">부가세를 뺀 공급가액입니다. 차이가 1,000원 이하이면 일치로 봅니다.</p>
+<table class="stack mt"><thead><tr><th>항목</th><th class="r">국세청</th><th class="r">우리 자료</th><th class="r">차이</th><th>결과</th></tr></thead><tbody id="ct"></tbody></table>
+<div class="row sp" style="margin-top:36px"><h3>월별로 보기</h3><select id="mc" aria-label="월별로 볼 항목"></select></div>
+<div id="bars" class="bars" role="img" aria-label="월별 국세청 자료와 우리 자료 막대"></div><div class="mon" id="mon"></div>
+<p class="row key mt mut"><span><i style="background:#2a9d96"></i>국세청</span><span><i style="background:var(--ink)"></i>우리 자료</span><span id="mnote"></span></p>
+<div class="row sp" style="margin-top:36px"><h3>매입 거래 살펴보기</h3><select id="dk" aria-label="살펴볼 매입"><option value="p_card">사업용 카드: 서로 없는 거래</option><option value="p_vendor">국세청 매입: 거래처별 합계</option></select></div><p class="mut mt" id="dn"></p><div class="scroll"><table class="mt"><thead id="dh"></thead><tbody id="dt"></tbody></table></div>
+<div class="row mt"><button id="xl">대조 결과 엑셀로 받기</button><span id="xls" class="mut" role="status"></span></div>
+</div></section>
+
+<style>.alt{background:var(--card)}.alt input,.alt select,.alt button{background:var(--bg)}.alt .seg button{background:none}.alt .seg button[aria-pressed=true]{background:var(--ink)}td.i{width:32%;padding-block:4px}.say{font-size:18px;margin-top:20px;max-width:46em}</style>
+<section class="band alt" id="vat"><div class="in"><div class="row sp"><h2>부가세</h2><div class="row"><label class="mut" for="basis">계산에 쓸 자료</label><select id="basis"><option value="nts">국세청 자료 우선</option><option value="our">우리 자료만</option></select></div></div>
+<p class="say" id="vsay"></p>
+<div class="scroll"><table class="mt"><thead><tr><th>구분</th><th class="r">1기 (1~6월)</th><th class="r">2기 (7~12월)</th><th class="r">2기 신고서</th></tr></thead><tbody id="vt"></tbody></table></div>
+<p class="mut mt">카드 발행공제는 부가세 포함 카드·현금영수증 매출의 1.3%이고, 남은 납부세액까지만 뺍니다. 매입세액 공제 여부는 세무사 확인이 필요합니다.</p></div></section>
+
+<section class="band" id="inc"><div class="in"><h2>종합소득세</h2><p class="say" id="isay"></p>
+<div class="two mt"><div><h3>비용과 재고 넣기</h3><p class="mut">자료에 없는 비용은 부가세를 뺀 금액으로 직접 넣어 주세요. 바로 저장됩니다.</p><table class="mt"><tbody id="ii"></tbody></table></div>
+<div><h3>계산 결과</h3><table class="mt"><tbody id="io"></tbody></table><h3 style="margin-top:32px">실제 신고서와 비교</h3><p class="mut">종합소득세 신고서의 숫자를 넣으면 차이를 보여 줍니다.</p><table class="mt"><thead><tr><th>항목</th><th class="r">신고서</th><th class="r">계산과의 차이</th></tr></thead><tbody id="ic"></tbody></table></div></div>
+<p class="mut mt">세율은 2023~2025년 귀속 기준이고 지방소득세는 소득세의 10%로 어림했습니다. 사업소득만 계산하며 다른 소득, 각종 세액공제와 가산세는 넣지 않았습니다. 신고용이 아니라 점검용입니다.</p></div></section>
+
+<section class="band alt" id="ours"><div class="in"><details><summary style="cursor:pointer;min-height:44px"><h2 style="display:inline">우리 자료 고치기</h2></summary><p class="mut mt">월별 공급가액입니다. 고치면 위의 모든 계산이 바뀝니다. 월별 금액을 모르는 항목은 반기 합계 칸에만 넣어도 됩니다.</p><div class="scroll"><table class="mt" style="min-width:1240px"><thead id="oh"></thead><tbody id="ot"></tbody></table></div></details></div></section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const F=n=>n==null?'':Math.round(n).toLocaleString('ko-KR').replace('-','−'),W=n=>F(n)+'원',sum=a=>a.reduce((x,y)=>x+(y||0),0);
+const P=s=>{let t=String(s??'').replace(/[,\s원₩]/g,'').replace('−','-');if(/^\(.*\)$/.test(t))t='-'+t.slice(1,-1);return t===''||!isFinite(t)?null:+t};
+const C={s_inv:'매출 세금계산서',s_card:'카드 매출',s_cash:'현금영수증 매출',s_etc:'건별 매출',s_for:'해외 매출',p_imp:'수입 세금계산서 (세관)',p_inv:'국내 매입 세금계산서',p_card:'사업용 카드 매입',p_cash:'현금영수증 매입'};
+const NTS=['s_inv','s_card','s_cash','p_imp','p_inv','p_card','p_cash'],SALES=['s_inv','s_card','s_cash','s_etc','s_for'],PUR=['p_imp','p_inv','p_card','p_cash'];
+let MY='',CV=[],CR=[],BASE={2025:{m:{},h:{},t:{}},2026:{m:{},h:{},t:{}}},PRE={},DEF={},FILED={};
+let Y=2025,half=1,basis='nts',mcat='s_card',ready=false,files={},our={},inp={},pend=[],last=null;
+const O=()=>our[Y]||BASE[Y],I=()=>({...DEF[Y],...(inp[Y]||{})});
+
+/* 집계 */
+let agg={};
+function build(){const seen={},u={};
+ for(const f of Object.values(files)){const cnt={};for(const r of f.rows){if(!r[0].startsWith(Y))continue;let k=f.kind+'|'+(r[6]||r.slice(0,5).join('|'));if(!r[6]){cnt[k]=(cnt[k]||0)+1;k+='#'+cnt[k]}if(seen[k])continue;seen[k]=1;
+  const c=f.kind==='p_inv'&&/세관/.test(r[2])?'p_imp':f.kind,m=+r[0].slice(5,7)-1,a=u[c]??={s:Array(12).fill(null),t:Array(12).fill(0),x:Array(12).fill(0),rows:[]};
+  a.rows.push(r);if(r[5]){a.s[m]=(a.s[m]||0)+r[3];a.t[m]+=r[4]}else a.x[m]+=r[3]+r[4]}}
+ for(const c in PRE[Y]||{})PRE[Y][c].forEach((g,m)=>{if(g==null)return;const a=u[c]??={s:Array(12).fill(null),t:Array(12).fill(0),x:Array(12).fill(0),rows:[]};if(a.s[m]==null){a.s[m]=Math.round(g/1.1);a.t[m]=g-a.s[m]}});
+ agg=u}
+const sl=(a,h)=>h===2?a:a.slice(h*6,h*6+6);
+function ntsH(c,h){const a=agg[c];if(!a)return null;const s=sl(a.s,h);if(s.every(v=>v==null)&&!sum(sl(a.x,h)))return null;return{s:sum(s),t:sum(sl(a.t,h)),x:sum(sl(a.x,h))}}
+function ourH(c,h){const o=O();if(h===2){const a=ourH(c,0),b=ourH(c,1);return a||b?{s:(a?.s||0)+(b?.s||0),t:(a?.t||0)+(b?.t||0),part:!a||!b}:null}
+ const m=o.m[c]&&sl(o.m[c],h),v=m&&m.some(x=>x!=null)?sum(m):o.h[c]?.[h];return v==null?null:{s:v,t:c==='s_for'?0:our[Y]?.edited?.[c+h]?Math.floor(v/10):o.t[c]?.[h]??Math.floor(v/10)}}
+function use(c,h){const n=basis==='nts'?ntsH(c,h):null;return n?{...n,src:1}:ourH(c,h)}
+const val=(c,h)=>use(c,h)?.s||0,tx=(c,h)=>use(c,h)?.t||0;
+
+/* 부가세 */
+function vat(h){const i=I(),cc=val('s_card',h)+val('s_cash',h),R={inv:tx('s_inv',h),cc:tx('s_card',h)+tx('s_cash',h),etc:tx('s_etc',h)};
+ if(!agg.s_card||basis==='our')R.cc=Math.floor(cc/10);R.out=R.inv+R.cc+R.etc;
+ R.p=PUR.map(c=>use(c,h)?tx(c,h):null);R.inn=sum(R.p);R.pay=R.out-R.inn;let left=Math.max(0,R.pay);
+ R.e=Math.min(left,i['e'+(h+1)]||0);left-=R.e;R.cmax=Math.floor(cc*1.1*.013);R.c=Math.min(left,R.cmax);R.pre=i['pre'+(h+1)]||0;R.fin=R.pay-R.e-R.c-R.pre;R.has=SALES.some(c=>use(c,h));R.miss=['p_inv','p_card'].filter(c=>!use(c,h));return R}
+
+/* 종소세 */
+const BR=[[14e6,.06,0],[5e7,.15,126e4],[88e6,.24,576e4],[15e7,.35,1544e4],[3e8,.38,1994e4],[5e8,.40,2594e4],[1e9,.42,3594e4],[Infinity,.45,6594e4]];
+const itax=b=>{b=Math.max(0,b);const r=BR.find(x=>b<=x[0]);return{t:Math.floor(b*r[1]-r[2]),r:r[1]}};
+const COST=[['fee','해외 판매 수수료 (아마존·이베이 등)'],['ad','광고비'],['pay','인건비'],['rent','임차료'],['int','이자비용'],['dep','감가상각비'],['car','공제 안 된 카드 (주유비 등)'],['h1','상반기 매입 중 빠진 것'],['oth','그 밖의 비용']];
+function inc(){const i=I(),R={};R.rev=sum([0,1].flatMap(h=>SALES.map(c=>val(c,h))));R.doc=sum([0,1].flatMap(h=>PUR.map(c=>val(c,h))));R.x=basis==='nts'?sum([0,1].flatMap(h=>PUR.map(c=>ntsH(c,h)?.x||0))):0;R.man=sum(COST.map(c=>i[c[0]]));
+ R.open=i.open||0;R.guess=i.close==null;R.close=R.guess?R.open:i.close;R.cost=R.open+R.doc+R.x+R.man-R.close;R.net=R.rev-R.cost;R.base=Math.max(0,R.net-(i.ded||0));const t=itax(R.base);R.rate=t.r;R.tax=Math.max(0,t.t-(i.cred||0));R.loc=Math.floor(R.tax/10);R.all=R.tax+R.loc;
+ R.miss=[];for(const h of[0,1])for(const c of['p_inv','p_card'])if(!use(c,h))R.miss.push((h?'하반기 ':'상반기 ')+C[c]);if(R.guess)R.miss.push('기말재고');if(i.fee==null)R.miss.push('해외 판매 수수료');return R}
+
+/* 그리기 */
+const SC=2e8,man=n=>n>=1e8?(n/1e8).toFixed(n%1e8?1:0)+'억':Math.round(n/1e4).toLocaleString()+'만';
+function seg(el,cur,fn){el.innerHTML=['상반기','하반기','연간'].map((t,i)=>`<button aria-pressed="${i===cur}" data-i="${i}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(+b.dataset.i)}}
+const stat=(n,o)=>n&&o?Math.abs(n.s-o.s)<=1000?['일치','']:['차이 있음','or']:n?['우리 자료 없음','or']:o?['국세청 자료 필요','mut']:['둘 다 없음','mut'];
+function draw(){build();const v=[vat(0),vat(1)],r=inc(),i=I();
+ const any=v[1].has;$('r1').textContent=any?(v[1].fin<0?W(-v[1].fin):W(v[1].fin)):'자료 없음';$('r1l').textContent=any?(v[1].fin<0?'부가세 2기, 돌려받을 금액':'부가세 2기, 낼 금액'):'부가세 2기';
+ const f=FILED[Y];$('r1n').textContent=any?(v[1].miss.length?'매입 자료가 빠져 있어 실제보다 많게 나옵니다.':f?(f.fin===v[1].fin?f.date+' 신고서와 같습니다.':'신고서와 '+W(v[1].fin-f.fin)+' 차이가 납니다.'):''):'자료를 올리거나 아래에 넣어 주세요.';
+ $('r2l').textContent=r.rev&&r.miss.length?'종합소득세, 비용이 빠진 상태의 계산값':'종합소득세와 지방소득세 (예상)';$('r2').textContent=r.rev?W(r.all):'자료 없음';$('r2n').textContent=r.rev?(r.miss.length?'실제 세금이 아닙니다. 빠진 자료: '+r.miss.join(', '):'넣은 자료 기준입니다.'):'';
+ let x=0;const fb=i.f_base,pos=b=>Math.min(100,b/SC*100),cl=p=>p>82?'e':p<14?'s':'';
+ $('scale').innerHTML='<div class="track">'+BR.slice(0,5).map(b=>{const to=Math.min(b[0],SC),w=(to-x)/SC*100,on=r.base>x&&(r.base<=b[0]);x=to;return`<i class="${on&&r.rev?'on':''}" style="width:${w}%">${b[1]*100|0}%</i>`}).join('')+'</div>'+BR.slice(0,4).map(b=>`<span class="tick" style="left:${b[0]/SC*100}%">${man(b[0])}</span>`).join('')+(r.rev?`<div class="pt ${cl(pos(r.base))}" style="left:${pos(r.base)}%"><span>과세표준 ${man(r.base)}원</span></div>`:'');
+ $('scale').setAttribute('aria-label','소득세율 구간 눈금자. 현재 과세표준 '+W(r.base));
+ $('scn').textContent=r.rev&&r.base?`지금 구간의 세율은 ${Math.round(r.rate*100)}%입니다. 인정되는 비용 증빙 100만 원을 더 찾으면 지방소득세까지 약 ${W(1e6*r.rate*1.1)} 줄어듭니다.`:'과세표준이 생기면 세율 구간을 표시합니다.';
+ $('need').innerHTML=[['s_inv'],['s_card'],['s_cash'],['p_inv','p_imp'],['p_card'],['p_cash']].map(cs=>`<tr><td>${cs[0]==='p_inv'?'매입 세금계산서 (수입 포함)':C[cs[0]]}</td>${[0,1].map(h=>`<td>${cs.some(c=>ntsH(c,h))?'있음':'<span class="ora">필요</span>'}</td>`).join('')}</tr>`).join('');
+ seg($('segc'),half,k=>{half=k;draw()});
+ const line=c=>{const n=NTS.includes(c)?ntsH(c,half):null,o=ourH(c,half);const s=NTS.includes(c)?stat(n,o):['홈택스에 없는 자료','mut'];const part=half===2&&n&&(!ntsH(c,0)||!ntsH(c,1));if(part&&s[1]==='or')s[0]='국세청 자료 일부만 있음';return`<tr><td>${C[c]}${n?.x?`<br><span class="mut">공제 안 됨 ${W(n.x)} 별도</span>`:''}</td><td class="r">${n?F(n.s):''}</td><td class="r">${o?F(o.s):''}</td><td class="r">${n&&o?F(n.s-o.s):''}</td><td class="${s[1]}">${s[0]}</td></tr>`};
+ const tot=(l,cs)=>`<tr class="t"><td>${l}</td><td class="r"></td><td class="r">${F(sum(cs.map(c=>ourH(c,half)?.s)))}</td><td class="r"></td><td></td></tr>`;
+ $('ct').innerHTML=SALES.map(line).join('')+tot('매출 합계',SALES)+PUR.map(line).join('')+tot('매입 합계',PUR);
+ $('mc').innerHTML=Object.keys(C).map(c=>`<option value="${c}"${c===mcat?' selected':''}>${C[c]}</option>`).join('');
+ const a=agg[mcat]?.s||Array(12).fill(null),b=O().m[mcat]||Array(12).fill(null),mx=Math.max(1,...a,...b);
+ $('bars').innerHTML=a.map((n,m)=>`<div title="${m+1}월 국세청 ${n==null?'없음':F(n)} / 우리 ${b[m]==null?'없음':F(b[m])}"><i class="a" style="height:${Math.max(0,n||0)/mx*100}%"></i><i class="b" style="height:${Math.max(0,b[m]||0)/mx*100}%"></i></div>`).join('');$('mon').innerHTML=a.map((_,m)=>`<span>${m+1}월</span>`).join('');
+ const big=a.map((n,m)=>n!=null&&b[m]!=null?[m,n-b[m]]:null).filter(z=>z&&Math.abs(z[1])>1000);$('mnote').textContent=a.every(n=>n==null)?'국세청 자료가 아직 없습니다.':big.length?'차이 나는 달: '+big.map(z=>`${z[0]+1}월 ${W(z[1])}`).join(', '):'겹치는 달은 모두 일치합니다. 가장 큰 달은 '+W(mx)+'입니다.';
+ detail();
+ const vr=(l,g,cl='',k)=>`<tr class="${cl}"><td>${l}</td>${[0,1].map(h=>`<td class="r">${g(v[h],h)}</td>`).join('')}<td class="r">${k&&f?F(f[k]):''}</td></tr>`,nn=x=>x==null?'<span class="or">자료 필요</span>':F(x);
+ if(!$('v_e1')||!$('vt').contains(document.activeElement))$('vt').innerHTML=vr('매출세액',z=>`<span data-o="out">${F(z.out)}</span>`,'','out')+PUR.map((c,j)=>vr('매입세액: '+C[c],z=>c==='p_cash'&&z.p[j]==null?'':nn(z.p[j]))).join('')+vr('매입세액 합계',z=>F(z.inn),'','inn')+vr('납부세액',z=>F(z.pay),'t')+vr('전자세금계산서 발급공제',(z,h)=>`<input class="n" id="v_e${h+1}" inputmode="numeric" aria-label="${h+1}기 발급공제" value="${F(i['e'+(h+1)])}">`,'','e')+vr('카드 발행공제',z=>F(z.c),'','c')+vr('예정고지로 낸 세금',(z,h)=>`<input class="n" id="v_pre${h+1}" inputmode="numeric" aria-label="${h+1}기 예정고지" value="${F(i['pre'+(h+1)])}">`,'','pre')+vr('최종 (−는 환급)',z=>F(z.fin),'t','fin');
+ const z=v[1],room=z.cmax-z.c;$('vsay').textContent=!z.has?'이 연도의 자료가 아직 없습니다.':z.pay>0&&z.c>0?(z.pay-z.e-z.c<=0?`2기 납부세액 ${W(z.pay)}은 공제로 모두 없어졌습니다. 카드 발행공제 한도가 ${W(room)} 남아 있어, 누락 매입을 찾아도 매입세액이 ${W(z.pay)}을 넘기 전까지는 돌려받는 돈이 늘지 않습니다.`:`2기 공제를 모두 써도 ${W(z.pay-z.e-z.c)}이 남습니다. 빠진 매입세액을 찾는 만큼 줄어듭니다.`):'매입세액이 매출세액보다 많아 환급 대상입니다.';
+ $('isay').textContent=!r.rev?'이 연도의 자료가 아직 없습니다.':r.miss.length?`매출 ${W(r.rev)}에 비해 확인된 비용은 ${W(r.cost)}뿐이라 세금이 크게 나옵니다. ${r.guess?'기말재고는 기초재고와 같다고 가정했습니다. ':''}빠진 자료를 채워야 믿을 수 있는 금액이 됩니다.`:`매출 ${W(r.rev)}, 비용 ${W(r.cost)}으로 계산했습니다.`;
+ const ro=(l,n,c='')=>`<tr class="${c}"><td>${l}</td><td class="r">${n}</td></tr>`;
+ $('io').innerHTML=ro('매출 (총수입금액)',F(r.rev))+ro('기초재고',F(r.open))+ro('증빙 있는 매입·비용',F(r.doc))+(r.x?ro('공제 안 된 카드·매입 (국세청)',F(r.x)):'')+ro('직접 넣은 비용',F(r.man))+ro('기말재고 '+(r.guess?'<span class="or">(가정)</span>':''),F(-r.close))+ro('비용 합계',F(r.cost),'t')+ro('소득금액',F(r.net),'t')+ro('소득공제',F(-(i.ded||0)))+ro('과세표준',F(r.base))+ro('세율',Math.round(r.rate*100)+'%')+ro('소득세',F(r.tax))+ro('지방소득세',F(r.loc))+ro('합계',F(r.all),'t');
+ if(!$('ii').contains(document.activeElement))$('ii').innerHTML=[['open','기초재고 (작년 말 재고)'],['close','기말재고 (올해 말 재고)'],...COST,['ded','소득공제 (본인 150만 원부터)'],['cred','세액공제·감면']].map(c=>`<tr><td><label for="i_${c[0]}">${c[1]}</label></td><td class="i"><input class="n" id="i_${c[0]}" inputmode="numeric" placeholder="미입력" value="${F(i[c[0]])}"></td></tr>`).join('');
+ const fc=[['f_rev','총수입금액',r.rev],['f_cost','필요경비',r.cost],['f_net','소득금액',r.net],['f_base','과세표준',r.base],['f_tax','소득세 결정세액',r.tax]];
+ if(!$('ic').contains(document.activeElement))$('ic').innerHTML=fc.map(c=>`<tr><td><label for="i_${c[0]}">${c[1]}</label></td><td class="i"><input class="n" id="i_${c[0]}" inputmode="numeric" placeholder="미입력" value="${F(i[c[0]])}"></td><td class="r" id="d_${c[0]}"></td></tr>`).join('');fc.forEach(c=>$('d_'+c[0]).textContent=i[c[0]]==null?'':F(c[2]-i[c[0]]));
+ if(!$('ot').contains(document.activeElement)){$('oh').innerHTML='<tr><th style="width:170px">항목</th>'+Array.from({length:12},(_,m)=>`<th class="r">${m+1}월</th>`).join('')+'<th class="r">상반기만</th><th class="r">하반기만</th></tr>';$('ot').innerHTML=Object.keys(C).map(c=>`<tr><td>${C[c]}</td>`+Array.from({length:12},(_,m)=>`<td style="padding:3px"><input class="n" style="font-size:13px;padding:6px 4px" id="o_${c}_${m}" inputmode="numeric" aria-label="${C[c]} ${m+1}월" value="${F(O().m[c]?.[m])}"></td>`).join('')+[0,1].map(h=>`<td style="padding:3px"><input class="n" style="font-size:13px;padding:6px 4px" id="o_${c}_h${h}" inputmode="numeric" aria-label="${C[c]} ${h?'하반기':'상반기'} 합계" value="${F(O().h[c]?.[h])}"></td>`).join('')+'</tr>').join('')}
+ $('files').innerHTML=Object.keys(files).length?'<h3>저장한 파일</h3><table class="stack mt"><thead><tr><th>파일</th><th>종류</th><th>기간</th><th class="r">건수</th><th class="r">공급가액</th><th></th></tr></thead><tbody>'+Object.values(files).map(f=>`<tr><td>${esc(f.name)}</td><td>${C[f.kind]}</td><td>${esc(f.rows[0]?.[0]||'')} ~ ${esc(f.rows.at(-1)?.[0]||'')}</td><td class="r">${F(f.rows.length)}</td><td class="r">${F(sum(f.rows.map(r=>r[3])))}</td><td><button data-del="${esc(f.id)}">삭제</button></td></tr>`).join('')+'</tbody></table>':''}
+const nv=s=>String(s).replace(/주식회사|\(주\)|（주）|\(재\)|（재）|\s/g,'');
+function diff(){const A=agg.p_card?.rows||[],mine=Y===2025?CR.map(r=>['2025-'+r[0],CV[r[1]][1].replace(/\D/g,''),CV[r[1]][0],r[2],r[3]]):[];const g=R=>{const o={};for(const r of R){const k=r[0]+'|'+(r[1]||nv(r[2]));const e=o[k]??={d:r[0],v:r[2],s:0,ded:true};e.s+=r[3];if(r[5]===false)e.ded=false}return o};
+ const lo=mine.length?6:0,n=g(A.filter(r=>r[5]&&(Y!==2025||+r[0].slice(5,7)>lo))),x=g(A.filter(r=>!r[5])),o=g(mine),out=[];
+ for(const k in n)if(o[k]){const d=n[k].s-o[k].s;if(Math.abs(d)>10)out.push([n[k].d,n[k].v,n[k].s,o[k].s,'금액이 다름']);delete n[k];delete o[k]}
+ for(const k in n){const j=Object.keys(o).find(q=>o[q].d===n[k].d&&Math.abs(o[q].s-n[k].s)<=10);if(j){delete o[j];delete n[k]}}
+ for(const k in n)out.push([n[k].d,n[k].v,n[k].s,null,'국세청에만 있음']);for(const k in o)out.push([o[k].d,o[k].v,null,o[k].s,'우리 자료에만 있음']);for(const k in x)out.push([x[k].d,x[k].v,x[k].s,null,'공제 안 됨']);return out.sort((a,b)=>a[0]<b[0]?-1:1)}
+const vend=()=>{const o={};for(const c of PUR)for(const r of agg[c]?.rows||[]){const e=o[c+(r[1]||nv(r[2]))]??=[r[2],C[c],0,0,0];e[2]++;e[3]+=r[3];e[4]+=r[4]}return Object.values(o).sort((a,b)=>b[3]-a[3])};
+function tb(h,R,num){$('dh').innerHTML='<tr>'+h.map((t,i)=>`<th class="${num.includes(i)?'r':''}">${t}</th>`).join('')+'</tr>';$('dt').innerHTML=R.slice(0,200).map(r=>'<tr>'+r.map((c,i)=>num.includes(i)?`<td class="r">${F(c)}</td>`:`<td>${esc(c)}</td>`).join('')+'</tr>').join('')}
+function detail(){if($('dk').value==='p_vendor'){const R=vend();$('dn').textContent=R.length?`거래처 ${R.length}곳입니다. 금액이 큰 순서입니다.`:'매입 세금계산서나 사업용 카드 엑셀을 올리면 거래처별로 묶어 보여 줍니다.';tb(R.length?['거래처','종류','건수','공급가액','세액']:[],R,[2,3,4]);return}
+ if(agg.p_card?.rows.length){const R=diff();$('dn').textContent=(R.length?`서로 맞지 않는 거래가 ${R.length}줄 있습니다. 날짜와 거래처로 묶어 비교했습니다.`:'서로 맞지 않는 거래가 없습니다.')+(R.length>200?' 앞의 200줄만 보이며, 전체는 엑셀에 있습니다.':'')+(Y===2025?' 우리 자료가 있는 하반기를 비교하고, 공제 안 된 거래는 1년 전체를 보여 줍니다.':'');tb(R.length?['날짜','거래처','국세청','우리 자료','결과']:[],R,[2,3])}
+ else if(Y===2025){const o={};CR.forEach(r=>{const e=o[r[1]]??=[CV[r[1]][0],0,0];e[1]+=r[2];e[2]+=r[3]});$('dn').textContent='홈택스의 사업용 신용카드 사용내역을 올리면 빠진 거래를 찾아 줍니다. 지금은 우리 자료(하반기)만 보입니다.';tb(['거래처','공급가액','세액'],Object.values(o).sort((a,b)=>b[1]-a[1]),[1,2])}else{$('dn').textContent='사업용 카드 엑셀을 올려 주세요.';tb([],[],[])}}
+
+/* 저장: Supabase tax_docs 표. 관리자만 읽고 쓸 수 있음 (RLS) */
+const sb=supabase.createClient('https://pfefraablqlbwrolifta.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmZWZyYWFibHFsYndyb2xpZnRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2MTk1ODEsImV4cCI6MjExMDE5NTU4MX0.UYV9s77pEwBx1HBp4N5VevxbPhznXnapvPicbUFH_6c');
+const say=t=>$('save').textContent=t;let q=Promise.resolve();
+const ck=x=>{if(x.error)throw x.error;return x.data};
+const put=(id,data)=>{if(!ready)return;say('저장 중');q=q.then(async()=>{ck(data?await sb.from('tax_docs').upsert({id,data,updated_at:new Date().toISOString()}):await sb.from('tax_docs').delete().eq('id',id));say('저장됨')}).catch(e=>{console.error(e);say('저장하지 못했습니다. 새로 고친 뒤 다시 해 주세요.')})};
+const CH=1500;
+function putFile(f){const n=Math.max(1,Math.ceil(f.rows.length/CH));f.n=n;for(let k=0;k<n;k++)put(`f-${f.id}-${k}`,{t:'file',id:f.id,name:f.name,kind:f.kind,k,n,rows:JSON.stringify(f.rows.slice(k*CH,k*CH+CH))})}
+async function boot(){try{
+ const{data:{session}}=await sb.auth.getSession();if(!session){$('gmsg').textContent='업무게시판에 먼저 로그인해 주세요.';return}
+ const me=ck(await sb.from('members').select('role,approved').eq('user_id',session.user.id).maybeSingle());if(!me?.approved||me.role!=='admin'){$('gmsg').textContent='관리자만 볼 수 있습니다.';return}
+ const D=[];for(let a=0;;a+=100){const x=ck(await sb.from('tax_docs').select('id,data').order('id').range(a,a+99));D.push(...x);if(x.length<100)break}
+ const p={};for(const{id,data:x}of D){if(id==='base'){MY=x.biz;CV=x.cv;CR=x.cr;BASE=x.base;PRE=x.pre;DEF=x.def;FILED=x.filed}else if(x.t==='file')(p[x.id]??=[])[x.k]=x;else if(x.t==='our')our[x.y]=JSON.parse(x.v);else if(x.t==='inp')inp[x.y]=JSON.parse(x.v)}
+ for(const id in p){const a=p[id].filter(Boolean);if(a.length===a[0].n)files[id]={id,name:a[0].name,kind:a[0].kind,n:a[0].n,rows:a.flatMap(z=>JSON.parse(z.rows))}}
+ ready=true;say('저장됨');$('gate').hidden=true;$('all').hidden=false;draw();showP()}catch(e){console.error(e);$('gmsg').textContent='자료를 불러오지 못했습니다: '+(e.message||e)}}
+
+/* 입력 */
+document.addEventListener('change',e=>{const t=e.target,id=t.id||'';
+ if(id==='year'){Y=+t.value;t.blur();draw()}else if(id==='basis'){basis=t.value;draw()}else if(id==='mc'){mcat=t.value;draw()}else if(id==='dk')detail();
+ else if(/^[iv]_/.test(id)){const k=id.slice(2),n=P(t.value);if(t.value.trim()&&n==null){t.value='';return}inp[Y]={...(inp[Y]||{}),[k]:n};t.value=F(n);put('in-'+Y,{t:'inp',y:Y,v:JSON.stringify(inp[Y])});setTimeout(draw)}
+ else if(/^o_/.test(id)){const[,a,b,m]=id.match(/^o_(\w_\w+?)_(h?)(\d+)$/),n=P(t.value),o=JSON.parse(JSON.stringify(O()));if(b)(o.h[a]??=[null,null])[+m]=n;else(o.m[a]??=Array(12).fill(null))[+m]=n;(o.edited??={})[a+(b?+m:m>5?1:0)]=1;our[Y]=o;t.value=F(n);put('our-'+Y,{t:'our',y:Y,v:JSON.stringify(o)});setTimeout(draw)}
+ else if(id==='fi'){take([...t.files]);t.value=''}
+ else if(t.dataset.pv){const p=pend.find(z=>z.id===t.dataset.pv);if(t.dataset.f==='kind')p.kind=t.value;else p.map[t.dataset.f]=+t.value;conv(p);showP()}});
+document.addEventListener('focusin',e=>{if(e.target.matches('input.n'))e.target.select()});
+const drop=$('drop');['dragover','dragenter'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('on')}));['dragleave','drop'].forEach(n=>drop.addEventListener(n,()=>drop.classList.remove('on')));drop.addEventListener('drop',e=>{e.preventDefault();take([...e.dataTransfer.files])});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.del){const f=files[b.dataset.del];last=f;delete files[f.id];for(let k=0;k<(f.n||1);k++)put(`f-${f.id}-${k}`,null);$('undo').hidden=false;$('undot').textContent=f.name+'을(를) 삭제했습니다.';draw()}
+ else if(b.id==='undob'&&last){files[last.id]=last;putFile(last);last=null;$('undo').hidden=true;draw()}
+ else if(b.dataset.ok){const p=pend.find(z=>z.id===b.dataset.ok);const f={id:p.id,name:p.name,kind:p.kind,rows:p.rows};files[f.id]=f;putFile(f);pend=pend.filter(z=>z!==p);const y=+(p.rows[0]?.[0]||'').slice(0,4);if(y&&y!==Y&&[2025,2026].includes(y)){Y=y;$('year').value=y}showP();draw()}
+ else if(b.dataset.no){pend=pend.filter(z=>z.id!==b.dataset.no);showP()}
+ else if(b.id==='xl')save()});
+
+/* 엑셀 읽기 */
+const AL={date:['작성일자','승인일자','거래일자','사용일자','매출일시','매입일시','거래일시','승인일시','승인년월','일자'],vendor:['가맹점명','상호','판매대행업체상호','판매(결제)대행업체상호'],biz:['공급자사업자등록번호','가맹점사업자번호','가맹점사업자등록번호','사업자등록번호'],supply:['공급가액'],tax:['세액','부가세','부가가치세'],total:['합계금액','총금액','매입금액','매출액계','매출금액계','매출금액','합계','계'],ded:['공제여부결정','공제여부','공제구분'],cancel:['거래구분','승인구분','취소여부'],no:['승인번호','국세청승인번호']};
+const LB={date:'날짜',vendor:'거래처',biz:'사업자번호',supply:'공급가액',tax:'세액',total:'합계금액',ded:'공제 여부',cancel:'승인·취소',no:'승인번호'};
+const cln=s=>String(s??'').replace(/\s/g,'');
+function dt(v){if(v instanceof Date)return`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;const s=String(v??'').trim();let m=s.match(/^(20\d\d)[-./년]?\s*(1[0-2]|0?[1-9])[-./월]?\s*(\d{1,2})?/);if(m&&(/\D/.test(s)||s.length===8||s.length===6||s.length===14)&&!/분기/.test(s))return`${m[1]}-${m[2].padStart(2,'0')}-${(m[3]||'01').padStart(2,'0')}`;if(/^\d{5}(\.\d+)?$/.test(s)){const d=XLSX.SSF.parse_date_code(+s);return`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}return null}
+async function take(L){for(const f of L){const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name};pend.push(p);
+ try{if(typeof XLSX==='undefined')throw Error('엑셀 읽기 도구를 불러오지 못했습니다. 화면을 새로 고쳐 주세요.');
+  const buf=await f.arrayBuffer();let wb;if(/\.csv$/i.test(f.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{t=new TextDecoder('euc-kr').decode(buf)}wb=XLSX.read(t,{type:'string',raw:true})}else wb=XLSX.read(buf,{type:'array'});
+  let best=null;for(const n of wb.SheetNames){const g=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});for(let r=0;r<Math.min(40,g.length);r++){const h=Array.from(g[r],cln);let sc=0;const mp={};for(const k in AL){let j=-1;for(const a of AL[k]){j=h.indexOf(a);if(j>=0)break}mp[k]=j;if(j>=0)sc+=['date','supply','total'].includes(k)?2:1}if(!best||sc>best.sc)best={sc,g,r,h,mp}}}
+  if(!best||best.sc<3)throw Error('제목 줄을 찾지 못했습니다. 홈택스에서 받은 목록 엑셀이 맞는지 확인해 주세요.');
+  p.g=best.g;p.r=best.r;p.head=best.h;p.map=best.mp;const h=best.h.join('|'),top=best.g.slice(0,best.r+1).flat().map(cln).join(' ')+cln(f.name);
+  if(/전자세금계산서|공급받는자|수입세금계산서/.test(h+top)){const me=best.g.slice(best.r+1).filter(r=>cln(r[best.mp.biz]).replace(/\D/g,'')===MY).length;p.kind=me>0?'s_inv':'p_inv';if(p.kind==='s_inv')p.map.vendor=best.h.lastIndexOf('상호')}
+  else if(/가맹점|공제여부/.test(h)&&/카드/.test(h+top)&&!/현금영수증/.test(h+top))p.kind='p_card';else if(/현금영수증|발급수단/.test(h+top))p.kind=/매입|지출증빙|가맹점/.test(h+top)?'p_cash':'s_cash';else p.kind=/승인년월|판매\(결제\)대행|매출/.test(h+top)?'s_card':'p_card';
+  conv(p)}catch(e){p.err=/password|encrypt/i.test(e.message)?'암호가 걸린 파일입니다. 엑셀에서 암호를 풀고 다시 저장한 뒤 올려 주세요.':e.message}
+ showP()}}
+function conv(p){const m=p.map,g=(r,k)=>m[k]>=0?r[m[k]]:'';p.rows=[];p.skip=0;p.cxl=0;p.sum=null;
+ for(const r of p.g.slice(p.r+1)){if(!r.some(c=>c!==''))continue;const d=dt(g(r,'date'));let s=P(g(r,'supply')),t=P(g(r,'tax')),a=P(g(r,'total'));if(!d||(s==null&&a==null)){p.skip++;continue}
+  if(s==null){s=Math.round(a/1.1);t=a-s}else if(t==null)t=a!=null?a-s:0;
+  if(/취소/.test(g(r,'cancel'))&&s>0){s=-s;t=-t;p.cxl++}const sale=p.kind[0]==='s';
+  p.rows.push([d,sale?'':cln(g(r,'biz')).replace(/\D/g,''),sale?'':String(g(r,'vendor')).trim().slice(0,60),s,t,!/불공제/.test(g(r,'ded')),cln(g(r,'no'))+(m.cancel>=0&&s<0?'c':'')])}
+ p.rows.forEach(r=>{if(r[6]==='c')r[6]=''});p.rows.sort((a,b)=>a[0]<b[0]?-1:1)}
+function showP(){$('pvs').innerHTML=pend.map(p=>p.err?`<div class="pv"><h3>${esc(p.name)}</h3><p class="ora mt">${esc(p.err)}</p><button class="mt" data-no="${p.id}">닫기</button></div>`:!p.rows?`<div class="pv">${esc(p.name)} 읽는 중</div>`:`<div class="pv"><h3>${esc(p.name)}</h3><p class="mt">${p.rows.length?`${esc(p.rows[0][0])} ~ ${esc(p.rows.at(-1)[0])}, ${F(p.rows.length)}건. 공급가액 ${W(sum(p.rows.map(r=>r[3])))}, 세액 ${W(sum(p.rows.map(r=>r[4])))}`:'<span class="ora">읽은 거래가 없습니다. 아래에서 열을 다시 골라 주세요.</span>'}${p.cxl?`. 취소 ${p.cxl}건은 뺐습니다`:''}${p.skip?`. 합계 줄 등 ${p.skip}줄은 건너뛰었습니다`:''}</p><p class="mut">홈택스 화면의 합계와 같은지 확인한 뒤 저장해 주세요.</p><div class="map"><label for="k${p.id}">자료 종류<select id="k${p.id}" data-pv="${p.id}" data-f="kind">${NTS.filter(c=>c!=='p_imp').map(c=>`<option value="${c}"${c===p.kind?' selected':''}>${c==='p_inv'?'매입 세금계산서 (수입 포함)':C[c]}</option>`).join('')}</select></label>${Object.keys(LB).map(k=>`<label for="${k+p.id}">${LB[k]} 열<select id="${k+p.id}" data-pv="${p.id}" data-f="${k}"><option value="-1">없음</option>${p.head.map((h,j)=>h?`<option value="${j}"${j===p.map[k]?' selected':''}>${esc(h)}</option>`:'').join('')}</select></label>`).join('')}</div><div class="row"><button class="pri" data-ok="${p.id}"${p.rows.length?'':' disabled'}>저장하고 대조하기</button><button data-no="${p.id}">취소</button></div></div>`).join('')}
+
+/* 내보내기 */
+const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
+async function save(){const wb=XLSX.utils.book_new(),add=(n,a,w)=>{const s=XLSX.utils.aoa_to_sheet(a);a.forEach((r,i)=>r.forEach((c,j)=>{if(typeof c==='number')s[XLSX.utils.encode_cell({r:i,c:j})].z='#,##0'}));s['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,s,n)};
+ const cmp=[['항목','기간','국세청','우리 자료','차이','결과']];for(const c of Object.keys(C))for(const h of[0,1,2]){const n=NTS.includes(c)?ntsH(c,h):null,o=ourH(c,h);cmp.push([C[c],['상반기','하반기','연간'][h],n?.s??null,o?.s??null,n&&o?n.s-o.s:null,NTS.includes(c)?stat(n,o)[0]:'홈택스에 없는 자료'])}add('대조',cmp,[28,10,16,16,14,20]);
+ const v=[vat(0),vat(1)],L=[['매출세액','out'],['매입세액','inn'],['납부세액','pay'],['발급공제','e'],['카드 발행공제','c'],['예정고지','pre'],['최종','fin']];add('부가세',[['구분','1기','2기'],...L.map(l=>[l[0],v[0][l[1]],v[1][l[1]]])],[22,16,16]);
+ const r=inc();add('종합소득세',[['항목','금액'],['매출',r.rev],['비용 합계',r.cost],['소득금액',r.net],['과세표준',r.base],['소득세',r.tax],['지방소득세',r.loc],['빠진 자료',r.miss.join(', ')||'없음']],[22,40]);
+ if(agg.p_card?.rows.length)add('카드 차이',[['날짜','거래처','국세청','우리 자료','결과'],...diff()],[12,30,16,16,20]);
+ try{await dl.save({filename:`두리피싱 ${Y} 세금 대조.xlsx`,data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});$('xls').textContent='내려받았습니다.'}catch{$('xls').textContent='내려받지 않았습니다.'}}
+boot();
+}</script></body></html>
