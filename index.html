@@ -1001,7 +1001,7 @@ const chAll=s=>[...s.sku_channels,...(s.sku_channel_links||[])];
 const isLow=s=>s.status==='active'&&stk(s).total<=(s.safety_stock||0);
 const isWood=m=>m.category==='winding_check'&&/wood|우드/i.test((m.name_en||'')+' '+(m.name_ko||''));
 const isCarbonGrip=m=>m.category==='grip'&&(m.attrs||{})['재질']==='카본';
-const colorGrp=m=>isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.category==='supply'?'supply':m.brand==='fuji'?'fuji':m.brand==='기간'?'kigan':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
+const colorGrp=m=>m.code==='GST'?'tip':isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.category==='supply'?'supply':m.brand==='fuji'?'fuji':m.brand==='기간'?'kigan':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
 const colorRow=(m,c)=>SK.colors.find(x=>x.grp===colorGrp(m)&&x.code===c)||SK.colors.find(x=>x.grp==='common'&&x.code===c)||SK.colors.find(x=>x.code===c);
 const colorName=(m,c)=>{if(!c)return '';const r=colorRow(m,c);if(r)return `${c} ${r.name_ko}`;
   const two=c.split('-').map(x=>colorRow(m,x));return two.length>1&&two.every(Boolean)?`${c} ${two.map(x=>x.name_ko.replace(/ \(.*\)$/,'')).join('+')}`:c};
