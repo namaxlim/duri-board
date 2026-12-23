@@ -36,6 +36,27 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 8px;b
 <p class="mut" id="scn"></p>
 </div></header>
 
+<style>
+#all{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}#guide{padding:24px;background:var(--card);border:1px solid var(--line);margin:16px}#guide h2{font-size:22px}#guide h3{margin-top:22px}#guide p,#guide li{font-size:15px;line-height:1.6}#guide ol,#guide ul{margin:8px 0 0;padding-left:20px}
+#guide table{font-size:14px;margin-top:8px}#guide td{vertical-align:top;padding:8px 6px 8px 0}#gl{margin-top:12px}#guide details{border-top:1px solid var(--line);padding:12px 0}#guide summary{cursor:pointer;font-weight:600;font-size:16px;min-height:28px}
+.path{font-weight:500;margin:10px 0 6px}.qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px;font-size:13px;text-align:center}.qs span{border:1px solid var(--line);border-radius:4px;padding:4px 2px;line-height:1.35}.qs .y{background:#0b5d63;color:#fff;border-color:#0b5d63}.qs .n{border-color:var(--or);color:var(--or);font-weight:600}.qs .w{color:var(--mut)}
+@media(min-width:1150px){#all{grid-template-columns:minmax(0,1048px) minmax(320px,400px);column-gap:20px}#all>*{grid-column:1}#all>#guide{grid-column:2;grid-row:1/span 6;align-self:start;margin:16px 0}}
+</style>
+<aside id="guide" aria-label="홈택스에서 받을 자료 안내">
+<h2>홈택스에서 받을 자료</h2>
+<p class="mut" id="gd"></p>
+<div id="gl"></div>
+<h3>받을 때 공통</h3>
+<ol><li>홈택스에 <b>사업자</b>로 로그인합니다.</li><li>기간을 고르고 조회합니다.</li><li>[내려받기]에서 범위는 <b>전체</b>, 종류는 <b>엑셀</b>을 고릅니다.</li><li>파일을 고치지 말고 그대로 올립니다.</li></ol>
+<p class="mut" style="margin-top:8px">같은 파일을 두 번 올려도 거래는 한 번만 셉니다. 메뉴가 안 보이면 홈택스 검색창에 마지막 메뉴 이름을 넣어 보세요.</p>
+<h3>언제 받으면 되나</h3>
+<table><tbody><tr><td class="num"><b>1월 17일 이후</b></td><td>작년 7~12월분. 1월 25일 부가세 신고용</td></tr><tr><td class="num"><b>4월 말</b></td><td>작년 1년 치에 빠진 것이 없는지 점검. 5월 종소세 신고용</td></tr><tr><td class="num"><b>7월 17일 이후</b></td><td>올해 1~6월분. 7월 25일 부가세 신고용</td></tr></tbody></table>
+<p class="mut" style="margin-top:8px">카드 매입은 다음 달 15일쯤, 네이버페이 같은 결제대행 매출은 분기가 끝난 다음 달 17일쯤 홈택스에 올라옵니다. 신고 기한이 쉬는 날이면 다음 평일입니다.</p>
+<h3>홈택스에 없는 자료</h3>
+<ul><li><b>12월 31일 재고액</b>: 직접 세어 종합소득세 칸에 입력</li><li><b>해외 판매 수수료</b>: 아마존·이베이·쇼피파이·페이팔의 연간 정산 보고서</li><li><b>신고서</b>: 1기 부가세, 종합소득세 신고서는 세무사에게 요청</li><li><b>종이 세금계산서</b>: 홈택스 목록에 나오지 않으므로 따로 보관</li></ul>
+</aside>
+
+
 <style>.up{background:var(--inv);color:#f3f4f5}.up .mut{color:#b4b9be}.drop{border:1px dashed #80858b;border-radius:4px;padding:28px 20px;text-align:center}.drop.on{border-color:var(--fill);background:#1b3a3e}.up .file{display:inline-block;background:#fff;color:#0c0d0e;border-color:#fff}.up th,.up td{border-color:#3a3e43}.up th{color:#b4b9be}.up button,.up select{background:#1e2023;color:#f3f4f5;border-color:#565b61}.up button.pri{background:#fff;color:#10282b;border-color:#fff}.pv{border:1px solid #565b61;border-radius:4px;padding:18px;margin-top:16px}.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.map label{font-size:14px}.map select{width:100%}.ora{color:#ff8a52}</style>
 <section class="band up" id="upload"><div class="in"><div class="two">
 <div><h2>국세청 엑셀 올리기</h2><div class="drop mt" id="drop"><label class="file" for="fi">파일 고르기</label><input id="fi" type="file" multiple accept=".xls,.xlsx,.csv" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"><p class="mt">또는 엑셀 파일을 여기에 끌어다 놓으세요. 여러 개도 됩니다.</p></div>
@@ -112,7 +133,7 @@ function inc(){const i=I(),R={};R.rev=sum([0,1].flatMap(h=>SALES.map(c=>val(c,h)
 const SC=2e8,man=n=>n>=1e8?(n/1e8).toFixed(n%1e8?1:0)+'억':Math.round(n/1e4).toLocaleString()+'만';
 function seg(el,cur,fn){el.innerHTML=['상반기','하반기','연간'].map((t,i)=>`<button aria-pressed="${i===cur}" data-i="${i}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(+b.dataset.i)}}
 const stat=(n,o)=>n&&o?Math.abs(n.s-o.s)<=1000?['일치','']:['차이 있음','or']:n?['우리 자료 없음','or']:o?['국세청 자료 필요','mut']:['둘 다 없음','mut'];
-function draw(){build();const v=[vat(0),vat(1)],r=inc(),i=I();
+function draw(){build();guide();const v=[vat(0),vat(1)],r=inc(),i=I();
  const any=v[1].has;$('r1').textContent=any?(v[1].fin<0?W(-v[1].fin):W(v[1].fin)):'자료 없음';$('r1l').textContent=any?(v[1].fin<0?'부가세 2기, 돌려받을 금액':'부가세 2기, 낼 금액'):'부가세 2기';
  const f=FILED[Y];$('r1n').textContent=any?(v[1].miss.length?'매입 자료가 빠져 있어 실제보다 많게 나옵니다.':f?(f.fin===v[1].fin?f.date+' 신고서와 같습니다.':'신고서와 '+W(v[1].fin-f.fin)+' 차이가 납니다.'):''):'자료를 올리거나 아래에 넣어 주세요.';
  $('r2l').textContent=r.rev&&r.miss.length?'종합소득세, 비용이 빠진 상태의 계산값':'종합소득세와 지방소득세 (예상)';$('r2').textContent=r.rev?W(r.all):'자료 없음';$('r2n').textContent=r.rev?(r.miss.length?'실제 세금이 아닙니다. 빠진 자료: '+r.miss.join(', '):'넣은 자료 기준입니다.'):'';
@@ -183,6 +204,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.dataset.ok){const p=pend.find(z=>z.id===b.dataset.ok);const f={id:p.id,name:p.name,kind:p.kind,rows:p.rows};files[f.id]=f;putFile(f);pend=pend.filter(z=>z!==p);const y=+(p.rows[0]?.[0]||'').slice(0,4);if(y&&y!==Y&&[2025,2026].includes(y)){Y=y;$('year').value=y}showP();draw()}
  else if(b.dataset.no){pend=pend.filter(z=>z.id!==b.dataset.no);showP()}
  else if(b.id==='xl')save()});
+
+/* 받을 자료 안내 */
+const GD=[[['p_card'],'사업용 카드 매입',4,'신용카드 매입 → 사업용신용카드 사용내역 → 매입세액 공제 확인/변경','조회기간은 <b>분기별</b>. 공제와 불공제를 모두 받습니다. 불공제 카드도 종소세 비용이 될 수 있습니다.'],
+[['p_inv','p_imp'],'매입 세금계산서',2,'전자(세금)계산서 조회 → 조회 → 발급 목록조회','<b>전자세금계산서, 매입, 작성일자</b>를 고릅니다. 한 번에 6개월까지라 1~6월, 7~12월로 나눠 받습니다. 세관 수입분이 목록에 없으면 세무사에게 수입 세금계산서를 요청하세요.'],
+[['s_inv'],'매출 세금계산서',2,'전자(세금)계산서 조회 → 조회 → 발급 목록조회','위와 같은 화면에서 <b>매출</b>로 바꿔 받습니다. 1~6월, 7~12월로 나눕니다.'],
+[['s_card'],'카드·결제대행 매출',2,'신용카드 매출 → 신용카드/판매(결제)대행 매출자료 조회','결제년도와 분기(1~2분기, 3~4분기)를 고릅니다. 네이버페이, 카페24, 이니시스가 나오는 <b>판매(결제)대행 매출자료</b> 표를 받습니다.'],
+[['s_cash'],'현금영수증 매출',4,'현금영수증(가맹점) → 가맹점 매출 조회 → 현금영수증 매출내역 조회','조회기간은 <b>분기별</b>. 건별 내역은 최근 37개월까지만 볼 수 있습니다.'],
+[['p_cash'],'현금영수증 매입',4,'현금영수증(매입·지출증빙) → 사업자 매입·지출증빙 조회/변경 → 현금영수증 매입내역(지출증빙) 조회','조회기간은 <b>분기별</b>. 조회해서 거래가 없으면 넘어가도 됩니다.']];
+$('gl').innerHTML=GD.map((g,i)=>`<details id="g${i}"${i&&innerWidth<1150?'':' open'}><summary>${g[1]} <span class="mut">1년에 ${g[2]}번</span></summary><p class="path">계산서·영수증·카드 → ${g[3]}</p><p>${g[4]}</p></details><div class="qs" id="gq${i}" style="margin:-4px 0 12px"></div>`).join('');
+function guide(){const t=new Date();let need=0,wait=0;GD.forEach((g,i)=>{$('gq'+i).innerHTML=[0,1,2,3].map(k=>{const on=g[0].some(c=>{const a=agg[c];return a&&[0,1,2].some(m=>a.s[k*3+m]!=null||a.x[k*3+m])}),d=new Date(Y,k*3+3,17),w=t<d;if(!on&&i<5)w?wait++:need++;return`<span class="${on?'y':w?'w':'n'}">${k+1}분기<br>${on?'올림':w?`${d.getMonth()+1}/17부터`:i===5?'확인':'받기'}</span>`}).join('')});
+ $('gd').textContent=Y+'년분. '+(need?'빨간색 칸이 지금 받아서 올릴 자료입니다. 맨 위부터 하시면 됩니다.':wait?'지금 받을 것은 모두 올렸습니다. 나머지는 적힌 날짜부터 받으세요.':'필요한 자료를 모두 올렸습니다.')}
 
 /* 엑셀 읽기 */
 const AL={date:['작성일자','승인일자','거래일자','사용일자','매출일시','매입일시','거래일시','승인일시','승인년월','일자'],vendor:['가맹점명','상호','판매대행업체상호','판매(결제)대행업체상호'],biz:['공급자사업자등록번호','가맹점사업자번호','가맹점사업자등록번호','사업자등록번호'],supply:['공급가액'],tax:['세액','부가세','부가가치세'],total:['합계금액','총금액','매입금액','매출액계','매출금액계','매출금액','합계','계'],ded:['공제여부결정','공제여부','공제구분'],cancel:['거래구분','승인구분','취소여부'],no:['승인번호','국세청승인번호']};
