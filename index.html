@@ -1532,44 +1532,47 @@ function csDraw(){const n=f=>CS.rows.filter(r=>!r.c24&&f(r)).length,on=r=>r.stat
 
 // ── 판매 주문 (#sales): 판매처 주문을 모아 보고 CJ 송장 엑셀을 만듦. 고객 정보는 DB에 없고, 엑셀을 만들 때 판매처에서 바로 읽어 파일에만 넣음 ──
 const SOC={cafe24:'카페24',smartstore:'스마트스토어'};
-const soTabs={ready:['배송준비중',c=>c==='N20'],unpaid:['입금전',c=>c==='N00'],ship:['배송중',c=>c==='N30'],claim:['취소·교환·반품',c=>/^[CRE]/.test(c)],all:['최근 30일 전체',()=>true]};
-const SO={tab:'ready',q:'',orders:[],items:[],off:new Set(),can:false,run:null};
+// 보낼 주문: 카페24는 배송준비중(N20), 스마트스토어는 신규주문(발주확인 전 N10)과 발주확인한 것(N20)
+const soTabs={ready:['보낼 주문',(c,h)=>c==='N20'||(h==='smartstore'&&c==='N10')],unpaid:['입금전',c=>c==='N00'],ship:['배송중',c=>c==='N30'],claim:['취소·교환·반품',c=>/^[CRE]/.test(c)],all:['최근 30일 전체',()=>true]};
+const soK=o=>o.channel+':'+o.order_no;
+const SO={tab:'ready',ch:'',q:'',orders:[],items:[],off:new Set(),can:false,runs:{}};
 async function soLoad(){const from=new Date(Date.now()-31*864e5).toISOString();
   const [o,i,r,c]=await Promise.all([
     fetchAll(()=>sb.from('sales_orders').select('*').gte('ordered_at',from).order('ordered_at',{ascending:false}).order('order_no')),
     fetchAll(()=>sb.from('sales_order_items').select('*,sales_orders!inner(ordered_at)').gte('sales_orders.ordered_at',from).order('item_no')),
-    sb.from('channel_sync_runs').select('*').eq('channel','cafe24_orders').order('id',{ascending:false}).limit(1),
+    Promise.all(Object.keys(SOC).map(c=>sb.from('channel_sync_runs').select('*').eq('channel',c+'_orders').order('id',{ascending:false}).limit(1))),
     sb.rpc('can_export_orders')]);
-  if(r.error)throw r.error;if(c.error)throw c.error;
-  SO.orders=o;SO.items=i;SO.run=r.data[0];SO.can=c.data===true}
+  r.forEach(x=>{if(x.error)throw x.error});if(c.error)throw c.error;
+  SO.orders=o;SO.items=i;SO.runs=Object.fromEntries(Object.keys(SOC).map((k,n)=>[k,r[n].data[0]]));SO.can=c.data===true}
 // 탭에 맞는 상품 줄만 남긴 주문 목록
-function soList(tab=SO.tab){const f=soTabs[tab][1],q=SO.q.trim().toLowerCase(),by={};SO.items.forEach(i=>{if(f(i.status_code))(by[i.channel+i.order_no]??=[]).push(i)});
-  return SO.orders.map(o=>({...o,items:by[o.channel+o.order_no]||[]})).filter(o=>o.items.length&&(!q||[o.order_no,...o.items.flatMap(i=>[i.sku_id?i.sku_text:'',i.product_name,i.option_name])].join(' ').toLowerCase().includes(q)))}
-const soPick=()=>SO.tab==='ready'?soList().filter(o=>!SO.off.has(o.order_no)):[];
-async function showSales(){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';await soLoad();SO.off=new Set(SO.orders.filter(o=>o.exported_at).map(o=>o.order_no));
+function soList(tab=SO.tab){const f=soTabs[tab][1],q=SO.q.trim().toLowerCase(),by={};SO.items.forEach(i=>{if(f(i.status_code,i.channel))(by[soK(i)]??=[]).push(i)});
+  return SO.orders.map(o=>({...o,items:by[soK(o)]||[]})).filter(o=>o.items.length&&(!SO.ch||o.channel===SO.ch)&&(!q||[o.order_no,...o.items.flatMap(i=>[i.sku_id?i.sku_text:'',i.product_name,i.option_name])].join(' ').toLowerCase().includes(q)))}
+const soPick=()=>SO.tab==='ready'?soList().filter(o=>!SO.off.has(soK(o))):[];
+async function showSales(){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';await soLoad();SO.off=new Set(SO.orders.filter(o=>o.exported_at).map(soK));
   view.innerHTML=`<div class="top"><h2>판매 주문</h2><button class="btn" id="so_sync">지금 새로 가져오기</button><button class="btn pri" id="so_xl"></button>
-    <div class="desc">지금은 카페24 주문만 나옵니다. 고객 이름과 주소는 여기에 저장하지 않고, 엑셀을 만들 때만 카페24에서 읽습니다.</div></div>
+    <div class="desc">카페24와 스마트스토어 주문이 10분마다 들어옵니다. 고객 이름과 주소는 여기에 저장하지 않고, 엑셀을 만들 때만 판매처에서 읽습니다.</div></div>
   <div id="so_err"></div>
-  <div class="filters"><input id="so_q" placeholder="주문번호·SKU·상품명으로 찾기" value="${esc(SO.q)}" style="flex:1 1 220px"></div>
+  <div class="filters"><select id="so_ch" aria-label="판매처"><option value="">전체 판매처</option>${Object.entries(SOC).map(([k,v])=>`<option value="${k}"${k===SO.ch?' selected':''}>${v}</option>`).join('')}</select><input id="so_q" placeholder="주문번호·SKU·상품명으로 찾기" value="${esc(SO.q)}" style="flex:1 1 220px"></div>
   <div class="stats" id="so_stats"></div><div class="tabs" id="so_tabs" style="overflow-x:auto"></div>
   <div class="scroll pbox"><table class="cstab"><thead><tr><th style="width:40px"></th><th>SKU</th><th>상품</th><th class="n">수량</th><th class="n">금액</th></tr></thead><tbody id="so_body"></tbody></table></div>
   <p class="hint">엑셀을 만든 주문은 체크가 풀려서 다음 엑셀에 다시 들어가지 않습니다. 다시 만들려면 체크해 주세요. 내려받은 파일에는 고객 정보가 있으니 송장을 뽑은 뒤 지워 주세요.</p>`;
-  $('#so_q').oninput=e=>{SO.q=e.target.value;soDraw()};
+  $('#so_q').oninput=e=>{SO.q=e.target.value;soDraw()};$('#so_ch').onchange=e=>{SO.ch=e.target.value;soDraw()};
   $('#so_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){SO.tab=b.dataset.t;soDraw()}};
   $('#so_body').onchange=e=>{const n=e.target.dataset.o;if(!n)return;if(e.target.checked)SO.off.delete(n);else SO.off.add(n);soDraw()};
   $('#so_sync').onclick=async()=>{const b=$('#so_sync');b.disabled=true;b.textContent='가져오는 중…';
-    try{const d=await soCall('sync-cafe24-orders',{}),was=new Set(SO.orders.filter(o=>o.exported_at).map(o=>o.order_no));await soLoad();SO.orders.forEach(o=>{if(o.exported_at&&!was.has(o.order_no))SO.off.add(o.order_no)});toast(`최근 30일 주문 ${num(d.orders)}건을 확인했습니다`)}catch(e){fail(e)}
+    try{const was=new Set(SO.orders.filter(o=>o.exported_at).map(soK)),d=await Promise.allSettled(Object.keys(SOC).map(c=>soCall(`sync-${c}-orders`,{})));await soLoad();SO.orders.forEach(o=>{if(o.exported_at&&!was.has(soK(o)))SO.off.add(soK(o))});
+      const bad=Object.values(SOC).filter((_,n)=>d[n].status==='rejected');toast(bad.length?`${bad.join(', ')} 주문을 가져오지 못했습니다`:`새로 확인했습니다. 보낼 주문 ${num(soList('ready').length)}건`)}catch(e){fail(e)}
     if($('#so_sync')){b.disabled=false;b.textContent='지금 새로 가져오기';soDraw()}};
   $('#so_xl').onclick=soExport;soDraw()}
 async function soCall(fn,body){const {data,error}=await sb.functions.invoke(fn,{method:'POST',body});let m=data?.error;
   if(error)m=(await error.context?.json?.().catch(()=>null))?.error||error.message;if(m)throw new Error(m);return data}
 async function soExport(){const pick=soPick(),b=$('#so_xl');if(!pick.length)return;b.disabled=true;b.textContent='만드는 중…';
-  try{await loadXl();const d=await soCall('cafe24-cj-export',{order_nos:pick.map(o=>o.order_no)});
+  try{await loadXl();const d=await soCall('cj-export',{orders:pick.map(o=>({channel:o.channel,order_no:o.order_no}))});
     if(d.rows.length){const a=document.createElement('a'),t=new Date(),p=v=>String(v).padStart(2,'0');
       a.href=URL.createObjectURL(new Blob([await soBook(d.rows).xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
       a.download=`CJ송장_${today().replace(/-/g,'')}_${p(t.getHours())}${p(t.getMinutes())}_${d.orders}건.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
-    await soLoad();SO.orders.forEach(o=>{if(o.exported_at)SO.off.add(o.order_no)});
-    if(d.skipped.length)modal(`<h3>${d.orders}건을 엑셀로 만들었습니다</h3><p>아래 ${d.skipped.length}건은 카페24에서 배송준비중이 아니라서 뺐습니다. ‘지금 새로 가져오기’를 눌러 확인해 주세요.</p><p class="code">${d.skipped.map(esc).join('<br>')}</p><div class="acts"><button class="btn pri" id="soOk">확인</button></div>`),$('#soOk').onclick=closeModal;
+    await soLoad();SO.orders.forEach(o=>{if(o.exported_at)SO.off.add(soK(o))});
+    if(d.skipped.length)modal(`<h3>${d.orders}건을 엑셀로 만들었습니다</h3><p>아래 ${d.skipped.length}건은 그사이 상태가 바뀌었거나 받는 분 주소가 없어서 뺐습니다. ‘지금 새로 가져오기’를 눌러 확인해 주세요.</p><p class="code">${d.skipped.map(esc).join('<br>')}</p><div class="acts"><button class="btn pri" id="soOk">확인</button></div>`),$('#soOk').onclick=closeModal;
     else toast(`주문 ${d.orders}건을 엑셀로 만들었습니다`)}catch(e){fail(e)}
   if($('#so_xl'))soDraw()}
 // CJ에 올리던 양식 그대로(제목 없는 칸 포함). 맨 끝 N열에 주문번호만 추가
@@ -1577,13 +1580,13 @@ function soBook(rows){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('order_
   [36,73,8,10,24,10,14,16,23,61,16,15,10,20].forEach((w,i)=>ws.getColumn(i+1).width=w);
   ws.addRow(['상품명','옵션정보','상품수량',null,null,'수취인 이름','수취인 전화번호','수취인 핸드폰 번호','수취인 구 우편번호 (6자리)','수취인 주소','수취인 나머지 주소','주문시 남기는 글',null,'주문번호']);
   rows.forEach(r=>{const x=ws.addRow([r.product,r.option||null,r.qty,null,null,r.name,r.phone,r.phone2||null,r.zip,r.addr1,r.addr2||null,r.message||null,3000,r.order_no]);[7,8,9,14].forEach(c=>x.getCell(c).numFmt='@')});return wb}
-function soDraw(){const list=soList(),l=SO.run,pick=soPick(),ready=SO.tab==='ready',b=$('#so_xl');
-  $('#so_err').innerHTML=l&&!l.ok?`<div class="cserr">마지막 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 주문입니다.<br>${esc(l.error)}</div>`:'';
+function soDraw(){const list=soList(),pick=soPick(),ready=SO.tab==='ready',b=$('#so_xl');
+  $('#so_err').innerHTML=Object.entries(SO.runs).map(([k,l])=>l&&!l.ok?`<div class="cserr">${SOC[k]} 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 주문입니다.<br>${esc(l.error)}</div>`:'').join('');
   b.textContent=`CJ 엑셀 만들기 (${pick.length}건)`;b.disabled=!pick.length;b.classList.toggle('hide',!SO.can||!ready);
   const L=list.flatMap(o=>o.items);
-  $('#so_stats').innerHTML=`<span><b>${num(list.length)}</b>주문</span><span><b>${num(L.length)}</b>상품</span><span><b>${num(L.reduce((a,i)=>a+i.qty,0))}</b>총 수량</span><span style="margin-left:auto;align-self:end">${l?fmtFull(l.finished_at)+' 기준':''}</span>`;
+  $('#so_stats').innerHTML=`<span><b>${num(list.length)}</b>주문</span><span><b>${num(L.length)}</b>상품</span><span><b>${num(L.reduce((a,i)=>a+i.qty,0))}</b>총 수량</span><span style="margin-left:auto;align-self:end">${Object.entries(SO.runs).filter(([,l])=>l).map(([k,l])=>`${SOC[k]} ${fmtFull(l.finished_at).slice(11)}`).join(' · ')} 기준</span>`;
   $('#so_tabs').innerHTML=Object.entries(soTabs).map(([k,[t]])=>`<button class="tab${SO.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(soList(k).length)}</button>`).join('');
-  $('#so_body').innerHTML=list.length?list.map(o=>`<tr class="gh"><td>${ready&&SO.can?`<input type="checkbox" data-o="${esc(o.order_no)}"${SO.off.has(o.order_no)?'':' checked'} aria-label="${esc(o.order_no)} 엑셀에 넣기" style="width:20px;height:20px;min-height:0">`:''}</td><td colspan="3"><span class="tag ch">${esc(SOC[o.channel]||o.channel)}</span> <b>${esc(o.order_no)}</b> <span class="mut" style="white-space:nowrap">${fmtFull(o.ordered_at)}${o.place?' · '+esc(o.place):''}</span>${o.exported_at?` <span class="tag st-done">엑셀 만듦 ${fmtFull(o.exported_at).slice(5)}</span>`:''}</td><td class="n" style="white-space:nowrap">${o.payment_amount===null?'':`결제 ${num(o.payment_amount)}`}</td></tr>`
+  $('#so_body').innerHTML=list.length?list.map(o=>`<tr class="gh"><td>${ready&&SO.can?`<input type="checkbox" data-o="${esc(soK(o))}"${SO.off.has(soK(o))?'':' checked'} aria-label="${esc(o.order_no)} 엑셀에 넣기" style="width:20px;height:20px;min-height:0">`:''}</td><td colspan="3"><span class="tag ${o.channel==='smartstore'?'st-done':'ch'}">${esc(SOC[o.channel]||o.channel)}</span> <b>${esc(o.order_no)}</b> <span class="mut" style="white-space:nowrap">${fmtFull(o.ordered_at)}${o.place?' · '+esc(o.place):''}</span>${o.exported_at?` <span class="tag st-todo">엑셀 만듦 ${fmtFull(o.exported_at).slice(5)}</span>`:''}</td><td class="n" style="white-space:nowrap">${o.payment_amount===null?'':`결제 ${num(o.payment_amount)}`}</td></tr>`
     +o.items.map(i=>`<tr><td></td><td class="code" style="white-space:nowrap">${i.sku_id?`<a href="#sku-${i.sku_id}">${esc(i.sku_text)}</a>`:'<span class="mut">SKU 없음</span>'}</td><td>${esc(i.product_name)}${i.option_name?`<div class="hint" style="margin-top:0">${esc(i.option_name)}</div>`:''}${ready?'':` <span class="tag">${esc(i.status_text||i.status_code)}</span>`}</td><td class="n${i.qty>1?' so2':''}">${num(i.qty)}</td><td class="n">${num((i.unit_price||0)*i.qty-(i.discount||0))}</td></tr>`).join('')).join('')
     :`<tr><td colspan="5" class="empty">${SO.q?'조건에 맞는 주문이 없습니다.':ready?'보낼 주문이 없습니다.':'주문이 없습니다.'}</td></tr>`}
 

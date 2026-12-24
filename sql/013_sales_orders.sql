@@ -41,3 +41,24 @@ create or replace function public.can_export_orders() returns boolean language s
 $f$;
 revoke all on function public.can_export_orders() from public, anon;
 grant execute on function public.can_export_orders() to authenticated;
+-- 정산 예정 금액, 스마트스토어 SKU 찾기, 고정 IP 서버 서명 (2026-12-25)
+alter table public.sales_order_items add column settle_amount numeric;
+create or replace function private.sales_item_sku() returns trigger language plpgsql security definer set search_path to '' as $f$
+declare ids bigint[]; txt text;
+begin
+  if new.channel='smartstore' and new.sku_id is null then
+    txt := coalesce(nullif(new.option_name,''), new.product_name, '');
+    select array_agg(distinct s.id) into ids
+      from (select unnest(array[t, replace(t,'/','-')]) t from regexp_split_to_table(txt, '[\s(),:\[\]]+') t where length(t)>=4) x
+      join public.skus s on s.sku = x.t;
+    if cardinality(ids)=1 then new.sku_id := ids[1]; select sku into new.sku_text from public.skus where id=ids[1]; end if;
+  end if;
+  return new;
+end $f$;
+create trigger sales_item_sku before insert or update on public.sales_order_items for each row execute function private.sales_item_sku();
+create or replace function public.relay_auth() returns jsonb language sql volatile security definer set search_path to '' as $f$
+  with t as (select floor(extract(epoch from clock_timestamp()))::bigint::text ts)
+  select jsonb_build_object('u', ts, 'p', encode(extensions.hmac('relay:'||ts, (select decrypted_secret from vault.decrypted_secrets where name='smartstore_nas_key'), 'sha256'),'hex')) from t
+$f$;
+revoke all on function public.relay_auth() from public, anon, authenticated;
+grant execute on function public.relay_auth() to service_role;
