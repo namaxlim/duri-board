@@ -999,13 +999,18 @@ const LOC={domestic:'국내창고',fba_us:'FBA US'};
 const SFIELDS=['sku','name_ko','name_en','color','inner_dia_mm','option_size','spec','barcode','cost_krw','price_krw','weight_g','safety_stock','status','memo'];
 const SNUM=['inner_dia_mm','cost_krw','price_krw','weight_g','safety_stock'];
 const num=v=>(v===null||v===undefined||v==='')?'':Number(v).toLocaleString('ko-KR');
-const SK={masters:[],rows:[],stock:{},colors:[],loaded:false,f:{view:'m',q:'',cat:'',kind:'',st:'',low:false}};
-const stk=s=>SK.stock[s.id]||{domestic:0,fba_us:0,total:0};
+const SK={masters:[],rows:[],stock:{},colors:[],loaded:false,f:{view:'m',q:'',cat:'',kind:'',st:'',low:false,cnt:''}};
+const stk=s=>SK.stock[s.id]||{domestic:0,fba_us:0,total:0,counted:false};
+// 한 번도 세지 않은 SKU는 0개가 아니라 '안 셈'. 세트는 구성품을 모두 세어야 센 것으로 봄
+const tracked=s=>(mById(s.master_id)||{}).track_stock!==false;
+const isUnc=s=>tracked(s)&&!stk(s).counted;
+const UNC='<span class="hint" title="아직 실제 재고를 세지 않음">안 셈</span>';
+const qv=(s,k)=>!tracked(s)?'—':k!=='fba_us'&&isUnc(s)?UNC:num(stk(s)[k]);
 const skuById=id=>SK.rows.find(s=>s.id==id);
 const mById=id=>SK.masters.find(m=>m.id==id);
 const slavesOf=m=>SK.rows.filter(s=>s.master_id===m.id);
 const chAll=s=>[...s.sku_channels,...(s.sku_channel_links||[])];
-const isLow=s=>s.status==='active'&&(mById(s.master_id)||{}).track_stock!==false&&stk(s).total<=(s.safety_stock||0);
+const isLow=s=>s.status==='active'&&tracked(s)&&stk(s).counted&&stk(s).total<=(s.safety_stock||0);
 const isWood=m=>m.category==='winding_check'&&/wood|우드/i.test((m.name_en||'')+' '+(m.name_ko||''));
 const isCarbonGrip=m=>m.category==='grip'&&(m.attrs||{})['재질']==='카본';
 const colorGrp=m=>m.code==='GST'?'tip':isWood(m)?'wood':isCarbonGrip(m)?'carbon':m.category==='grip'?'grip':m.category==='reel_seat'?'reelseat':m.category==='seat_part'?'seatpart':m.category==='supply'?'supply':m.brand==='fuji'?'fuji':m.brand==='기간'?'kigan':m.category==='blank'?'blank':m.category==='carbon'?'carbon':'common';
@@ -1024,11 +1029,12 @@ async function loadSkus(){
   SK.masters=ms;SK.rows=rows;SK.colors=cs.data;SK.kits=null;SK.stock={};st.forEach(s=>SK.stock[s.sku_id]=s);SK.loaded=true;PO.rows=null;
 }
 function hay(m){return [m.code,brandName(m.brand),m.brand,m.name_ko,m.name_en,m.brand_part_no,...slavesOf(m).flatMap(s=>[s.sku,s.barcode,...chAll(s).flatMap(c=>[c.channel_code,c.channel_sku])])].join(' ').toLowerCase()}
+const cntOk=(s,c)=>tracked(s)&&(c==='n'?isUnc(s):!isUnc(s));
 function mFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
-  return SK.masters.filter(m=>(!f.cat||m.category===f.cat)&&(!f.kind||m.kind===f.kind)&&(!f.st||m.status===f.st)&&(!f.low||slavesOf(m).some(isLow))&&(!q||hay(m).includes(q)))}
+  return SK.masters.filter(m=>(!f.cat||m.category===f.cat)&&(!f.kind||m.kind===f.kind)&&(!f.st||m.status===f.st)&&(!f.low||slavesOf(m).some(isLow))&&(!f.cnt||slavesOf(m).some(s=>cntOk(s,f.cnt)))&&(!q||hay(m).includes(q)))}
 function sFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
   return SK.rows.filter(s=>{const m=mById(s.master_id)||{};
-    if(f.cat&&m.category!==f.cat)return false;if(f.kind&&m.kind!==f.kind)return false;if(f.st&&s.status!==f.st)return false;if(f.low&&!isLow(s))return false;
+    if(f.cat&&m.category!==f.cat)return false;if(f.kind&&m.kind!==f.kind)return false;if(f.st&&s.status!==f.st)return false;if(f.low&&!isLow(s))return false;if(f.cnt&&!cntOk(s,f.cnt))return false;
     if(q){const h=[s.sku,m.code,brandName(m.brand),m.brand,m.name_ko,s.name_ko,s.barcode,m.brand_part_no,...chAll(s).flatMap(c=>[c.channel_code,c.channel_sku])].join(' ').toLowerCase();if(!h.includes(q))return false}
     return true})}
 
@@ -1045,12 +1051,13 @@ async function showSkus(){cur.boardId=null;
     <select id="sk_cat"><option value="">전체 카테고리</option>${Object.entries(CAT).map(([k,v])=>`<option value="${k}"${f.cat===k?' selected':''}>${v}</option>`).join('')}</select>
     <select id="sk_kind"><option value="">부품·세트·제작품</option>${Object.entries(MKIND).map(([k,v])=>`<option value="${k}"${f.kind===k?' selected':''}>${v}</option>`).join('')}</select>
     <select id="sk_st"><option value="">전체 상태</option>${Object.entries(SST).map(([k,v])=>`<option value="${k}"${f.st===k?' selected':''}>${v}</option>`).join('')}</select>
+    <select id="sk_cnt" aria-label="재고 센 여부"><option value="">재고 전체</option><option value="n"${f.cnt==='n'?' selected':''}>아직 안 셈</option><option value="y"${f.cnt==='y'?' selected':''}>센 것만</option></select>
     <label class="chk" style="margin:0"><input type="checkbox" id="sk_low"${f.low?' checked':''}> 안전재고 이하만</label>
   </div>
   <div class="stats" id="sk_stats"></div>
   <div class="scroll" style="background:var(--panel);border:1px solid var(--line);border-radius:12px"><table class="sktab"><thead id="sk_head"></thead><tbody id="sk_body"></tbody></table></div>`;
-  const upd=()=>{f.q=$('#sk_q').value;f.cat=$('#sk_cat').value;f.kind=$('#sk_kind').value;f.st=$('#sk_st').value;f.low=$('#sk_low').checked;renderSkuTable()};
-  ['#sk_q','#sk_cat','#sk_kind','#sk_st','#sk_low'].forEach(s=>$(s).addEventListener('input',upd));
+  const upd=()=>{f.q=$('#sk_q').value;f.cat=$('#sk_cat').value;f.kind=$('#sk_kind').value;f.st=$('#sk_st').value;f.low=$('#sk_low').checked;f.cnt=$('#sk_cnt').value;renderSkuTable()};
+  ['#sk_q','#sk_cat','#sk_kind','#sk_st','#sk_low','#sk_cnt'].forEach(s=>$(s).addEventListener('input',upd));
   view.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{f.view=b.dataset.v;SK.nsKeep=new Set();showSkus()});
   renderSkuTable();
 }
@@ -1072,15 +1079,15 @@ function renderNoSell(){
     toast(v?`${m.code}: 낱개로도 파는 제품으로 바꿨습니다`:`${m.code}: 단독판매 안 함으로 바꿨습니다`)});
 }
 function renderSkuTable(){
-  const lowN=SK.rows.filter(isLow).length;
-  $('#sk_stats').innerHTML=`<span><b>${num(SK.masters.length)}</b>MASTER</span><span><b>${num(SK.rows.length)}</b>SKU</span><span class="${lowN?'w':''}"><b>${num(lowN)}</b>안전재고 이하</span><span><b>${num(SK.rows.filter(s=>(mById(s.master_id)||{}).kind!=='set').reduce((a,s)=>a+stk(s).total,0))}</b>총 재고 (세트 제외)</span>`;
+  const lowN=SK.rows.filter(isLow).length,own=SK.rows.filter(s=>s.status==='active'&&tracked(s)&&(mById(s.master_id)||{}).kind!=='set'),cN=own.filter(s=>!isUnc(s)).length;
+  $('#sk_stats').innerHTML=`<span><b>${num(SK.masters.length)}</b>MASTER</span><span><b>${num(SK.rows.length)}</b>SKU</span><span title="판매중인 부품·제작품 기준"><b>${num(cN)} / ${num(own.length)}</b>재고 센 SKU</span><span class="${lowN?'w':''}"><b>${num(lowN)}</b>안전재고 이하</span><span><b>${num(SK.rows.filter(s=>(mById(s.master_id)||{}).kind!=='set').reduce((a,s)=>a+stk(s).total,0))}</b>총 재고 (세트 제외)</span>`;
   if(SK.f.view==='n')return renderNoSell();
   if(SK.f.view==='m'){
     const list=mFiltered(),shown=list.slice(0,500);
     $('#sk_head').innerHTML='<tr><th>MASTER</th><th>상품명</th><th>카테고리</th><th>종류</th><th>브랜드</th><th class="n">SKU</th><th class="n">재고 합계</th><th>상태</th></tr>';
-    $('#sk_body').innerHTML=list.length?shown.map(m=>{const sl=slavesOf(m),low=sl.filter(isLow).length,tot=m.kind==='set'?null:sl.reduce((a,s)=>a+stk(s).total,0);
+    $('#sk_body').innerHTML=list.length?shown.map(m=>{const sl=slavesOf(m),low=sl.filter(isLow).length,cs=sl.filter(s=>!isUnc(s)),tot=m.kind==='set'||m.track_stock===false?'—':sl.length&&!cs.length?UNC:num(cs.reduce((a,s)=>a+stk(s).total,0))+(cs.length<sl.length?` <small class="hint">(${sl.length-cs.length}개 안 셈)</small>`:'');
       return `<tr data-m="${m.id}"><td class="code">${esc(m.code)}</td><td>${esc(m.name_ko)}${m.brand_part_no?`<div class="hint">${esc(m.brand_part_no)}</div>`:''}</td><td>${esc(CAT[m.category]||m.category)}</td><td>${kindTag(m.kind)}</td><td>${esc(brandName(m.brand))}</td>
-        <td class="n">${sl.length}</td><td class="n${low?' low':''}">${tot===null?'—':num(tot)}${low?` <small>(${low}개 부족)</small>`:''}</td><td><span class="tag ss-${esc(m.status)}">${esc(SST[m.status]||m.status)}</span>${noSell(m)}${noTrack(m)}</td></tr>`}).join('')
+        <td class="n">${sl.length}</td><td class="n${low?' low':''}">${tot}${low?` <small>(${low}개 부족)</small>`:''}</td><td><span class="tag ss-${esc(m.status)}">${esc(SST[m.status]||m.status)}</span>${noSell(m)}${noTrack(m)}</td></tr>`}).join('')
       +(list.length>500?'<tr><td colspan="8" class="empty">앞의 500개만 표시합니다. 검색이나 필터로 좁혀 보세요.</td></tr>':'')
       :`<tr><td colspan="8" class="empty">${SK.masters.length?'조건에 맞는 MASTER가 없습니다.':'아직 SKU가 없습니다. ‘+ 새 MASTER’ 또는 ‘CSV 가져오기’로 시작하세요.'}</td></tr>`;
   }else{
@@ -1089,12 +1096,12 @@ function renderSkuTable(){
     $('#sk_body').innerHTML=list.length?shown.map(s=>{const m=mById(s.master_id)||{},t=stk(s);
       const chs=CH.map(c=>{const r=s.sku_channels.find(x=>x.channel===c.k);const y=r&&(r.channel_code||r.channel_sku);return `<span class="chb${y?' y':''}" title="${c.n}">${c.s}</span>`}).join('');
       return `<tr data-sku="${s.id}"><td class="code">${esc(s.sku)}</td><td>${esc(s.name_ko||m.name_ko)} ${m.kind!=='part'?kindTag(m.kind):''}</td><td style="white-space:nowrap">${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td>
-        <td class="n">${num(t.domestic)}</td><td class="n">${num(t.fba_us)}</td><td class="n${isLow(s)?' low':''}">${num(t.total)}</td><td style="white-space:nowrap">${chs}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span>${noSell(m)}${noTrack(m)}</td></tr>`}).join('')
+        <td class="n">${qv(s,'domestic')}</td><td class="n">${qv(s,'fba_us')}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td style="white-space:nowrap">${chs}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span>${noSell(m)}${noTrack(m)}</td></tr>`}).join('')
       +(list.length>500?'<tr><td colspan="10" class="empty">앞의 500개만 표시합니다.</td></tr>':'')
       :'<tr><td colspan="10" class="empty">조건에 맞는 SKU가 없습니다.</td></tr>';
   }
 }
-document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sku]');if(tr){location.hash='#sku-'+tr.dataset.sku;return}
+document.addEventListener('click',e=>{if(e.target.closest('input[data-cnt]'))return;const tr=e.target.closest('tr[data-sku]');if(tr){location.hash='#sku-'+tr.dataset.sku;return}
   const mr=e.target.closest('tr[data-m]');if(mr)location.hash='#m-'+mr.dataset.m});
 
 const fin=(id,label,val,type='text',cls='',extra='')=>`<div class="${cls}"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}"${type==='number'?' step="any"':''}${extra}></div>`;
@@ -1114,13 +1121,23 @@ function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpp
     return m.code+(sz?sep+sz:'')+col}
   return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col}
 
+// 실사: 센 수량만 적으면 차이는 DB(count_stock)가 재고조정으로 기록함
+function readCnt(ins){const items=[];
+  for(const el of ins){if(el.validity.badInput||el.value!==''&&!/^\d+$/.test(el.value)){toast('수량은 0 이상의 숫자로 적어 주세요');el.focus();return null}
+    if(el.value!=='')items.push({id:+el.dataset.cnt,qty:+el.value})}
+  if(!items.length){toast('센 수량을 하나 이상 적어 주세요');return null}
+  return items}
+async function saveCnt(items){const {data,error}=await sb.rpc('count_stock',{items});
+  if(error){toast('저장하지 못했습니다. '+error.message);return false}
+  await loadSkus();toast(`${num(data)}개 SKU의 재고를 저장했습니다`);return true}
+
 // MASTER 화면
 async function showMaster(id){cur.boardId=null;
   if(!SK.loaded)await loadSkus();
   const isNew=id==='new';
   const m=isNew?{code:'',category:'grip',kind:'part',brand:'own',status:'active',attrs:{}}:mById(id);
   if(!m){view.innerHTML='<div class="empty">없거나 삭제된 MASTER입니다. <a href="#skus">SKU 목록</a></div>';return}
-  const sl=isNew?[]:slavesOf(m);
+  const sl=isNew?[]:slavesOf(m),canCnt=sl.length>0&&m.kind!=='set'&&m.track_stock!==false;
   const attrKeys=[...new Set([...(CAT_ATTRS[m.category]||[]),...Object.keys(m.attrs||{})])];
   view.innerHTML=`<div class="top"><a href="#skus" class="btn" style="text-decoration:none">← SKU 목록</a><h2 class="code" style="font-size:22px">${isNew?'새 MASTER':esc(m.code)}</h2>
     ${!isNew?kindTag(m.kind)+noSell(m)+noTrack(m):''}${!isNew&&isAdmin()?'<button class="btn danger" data-act="masterDel">삭제</button>':''}</div>
@@ -1146,9 +1163,10 @@ async function showMaster(id){cur.boardId=null;
   </form>
   ${isNew?'':`<section class="form slv" style="margin-top:16px">
     <h3 class="sh">SLAVE (KEY SKU) ${sl.length}개</h3>
-    <div class="scroll"><table><thead><tr><th>SKU</th><th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">국내</th><th class="n">FBA US</th><th class="n">합계</th><th>상태</th></tr></thead><tbody>
-    ${sl.map(s=>{const t=stk(s);return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td><td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n">${num(t.domestic)}</td><td class="n">${num(t.fba_us)}</td><td class="n${isLow(s)?' low':''}">${num(t.total)}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
+    <div class="scroll"><table><thead><tr><th>SKU</th><th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">국내</th><th class="n">FBA US</th><th class="n">합계</th>${canCnt?'<th class="n">센 수량</th>':''}<th>상태</th></tr></thead><tbody>
+    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td><td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n">${qv(s,'domestic')}</td><td class="n">${qv(s,'fba_us')}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 국내창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
     </tbody></table></div>
+    ${canCnt?`<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0 4px"><span class="hint" style="flex:1 1 220px">국내창고에서 센 개수를 적으세요. 센 것만 적으면 되고, 없으면 0을 적습니다.</span><button type="button" class="btn pri" id="cntSave">센 수량 저장</button></div>`:''}
     <details class="addbox" id="nBox"${!sl.length||SK.addOpen===m.id?' open':''}><summary>SLAVE 추가</summary>
     <div class="g3" style="align-items:end">
       <div><label for="n_color">색상</label>${colorSelect('n_color',m,'')}</div>
@@ -1175,6 +1193,10 @@ async function showMaster(id){cur.boardId=null;
     const r=isNew?await sb.from('sku_masters').insert(row).select('id').single():await sb.from('sku_masters').update(row).eq('id',m.id).select('id').single();
     if(r.error){$('#mErr').textContent=r.error.code==='23505'?'이미 있는 MASTER 코드입니다.':r.error.message;$('#mSave').disabled=false;return}
     await loadSkus();toast(isNew?'등록했습니다':'저장했습니다');if(isNew)location.hash='#m-'+r.data.id;else showMaster(m.id)};
+  if(canCnt){const ins=[...view.querySelectorAll('[data-cnt]')];
+    ins.forEach((el,i)=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(ins[i+1]||$('#cntSave')).focus()}});
+    $('#cntSave').onclick=async()=>{const items=readCnt(ins);if(!items)return;$('#cntSave').disabled=true;
+      if(await saveCnt(items))showMaster(m.id);else $('#cntSave').disabled=false}}
   if(!isNew){
     const sug=()=>{const el=$('#n_sku');if(el.dataset.touched)return;el.value=suggestCode(m,{color:$('#n_color').value,dia:$('#n_dia').value,size:$('#n_size').value,useDia:!!$('#n_usedia')?.checked})};
     ['#n_color','#n_dia','#n_size','#n_usedia'].forEach(s=>$(s)?.addEventListener('input',sug));sug();
@@ -1197,7 +1219,8 @@ async function showSku(id){cur.boardId=null;
   view.innerHTML=`<div class="top"><a href="#m-${m.id}" class="btn" style="text-decoration:none">← ${esc(m.code)}</a><h2 class="code" style="font-size:22px">${esc(s.sku)}</h2>${kindTag(m.kind)}
     ${isAdmin()?'<button class="btn danger" data-act="skuDel">삭제</button>':''}</div>
   <div class="desc" style="margin:-6px 0 12px;color:var(--sub)">${esc(m.name_ko)} · ${esc(CAT[m.category]||m.category)}${m.brand!=='own'?' · '+esc(brandName(m.brand))+(m.brand_part_no?' '+esc(m.brand_part_no):''):''}</div>
-  <div class="stats"><span><b>${num(t.domestic)}</b>국내창고</span><span><b>${num(t.fba_us)}</b>FBA US</span><span class="${isLow(s)?'w':''}"><b>${num(t.total)}</b>${isSet?'만들 수 있는 세트 수':'합계'} (안전재고 ${num(s.safety_stock||0)})</span></div>
+  <div class="stats"><span><b>${qv(s,'domestic')}</b>국내창고</span><span><b>${qv(s,'fba_us')}</b>FBA US</span><span class="${isLow(s)?'w':''}"><b>${qv(s,'total')}</b>${isSet?'만들 수 있는 세트 수':'합계'} (안전재고 ${num(s.safety_stock||0)})</span>${s.counted_at&&!isSet?`<span><b>${esc(fmtFull(s.counted_at))}</b>마지막으로 센 때</span>`:''}</div>
+  ${!isSet&&tracked(s)?`<div class="form" style="margin-bottom:16px;display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="flex:0 1 180px"><label for="one_cnt">국내창고에서 센 수량</label><input id="one_cnt" data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1"></div><button type="button" class="btn pri" id="oneSave">센 수량 저장</button></div>`:''}
   ${isSet||isAsm?`<section class="form" style="margin-bottom:16px">
     <h3 class="sh">구성품 (BOM)</h3>
     <p class="hint" style="margin-top:0">${isSet?'세트가 팔리면 아래 구성품 재고가 수량만큼 빠집니다. 세트 재고는 구성품 재고로 자동 계산됩니다.':'‘조립’을 기록하면 구성품 재고가 빠지고 이 제작품 재고가 늘어납니다.'}</p>
@@ -1263,12 +1286,14 @@ async function showSku(id){cur.boardId=null;
       const {error}=await sb.from('sku_components').upsert({parent_id:s.id,component_id:c.id,qty},{onConflict:'parent_id,component_id'});
       if(error){$('#bErr').textContent=error.message;return}
       $('#b_code').value='';await loadSkus();showSku(s.id)}}
+  if($('#oneSave')){const one=async()=>{const items=readCnt([$('#one_cnt')]);if(!items)return;$('#oneSave').disabled=true;if(await saveCnt(items))showSku(s.id);else $('#oneSave').disabled=false};
+    $('#oneSave').onclick=one;$('#one_cnt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();one()}}}
   loadSkuMoves(s,isSet);if(!isSet)loadUsedIn(s);loadSkuPosts(s);
 }
 async function loadBom(s){
   const {data,error}=await sb.from('sku_components').select('component_id,qty').eq('parent_id',s.id);if(error)return fail(error);
   $('#bomBody').innerHTML=data.length?data.map(r=>{const c=skuById(r.component_id)||{},cm=mById(c.master_id)||{};
-    return `<tr><td class="code"><a href="#sku-${r.component_id}">${esc(c.sku)}</a></td><td>${esc(c.name_ko||cm.name_ko)}</td><td class="n">${r.qty}</td><td class="n">${num(stk(c).total)}</td><td style="text-align:right"><button class="btn sm danger" data-act="bomDel" data-id="${r.component_id}">빼기</button></td></tr>`}).join('')
+    return `<tr><td class="code"><a href="#sku-${r.component_id}">${esc(c.sku)}</a></td><td>${esc(c.name_ko||cm.name_ko)}</td><td class="n">${r.qty}</td><td class="n">${qv(c,'total')}</td><td style="text-align:right"><button class="btn sm danger" data-act="bomDel" data-id="${r.component_id}">빼기</button></td></tr>`}).join('')
     :'<tr><td colspan="5" class="empty">구성품이 없습니다. 아래에서 추가하세요.</td></tr>';
 }
 async function loadUsedIn(s){
@@ -1446,7 +1471,7 @@ async function skuExport(){
     const comp=bom.filter(b=>b.parent_id===s.id).map(b=>`${skuById(b.component_id)?.sku}*${b.qty}`).join(';');
     const v={master_code:m.code,category:m.category,kind:m.kind,brand:m.brand,brand_part_no:m.brand_part_no,master_name_ko:m.name_ko,master_name_en:m.name_en,components:comp};
     const r=CSV_COLS.map(k=>{if(k in v)return v[k];const mm=k.match(/^(.+)_(code|sku|price)$/);if(mm&&CH.some(c=>c.k===mm[1])){const ch=s.sku_channels.find(x=>x.channel===mm[1]);return ch?ch[mm[2]==='code'?'channel_code':mm[2]==='sku'?'channel_sku':'price']:''}return s[k]});
-    const t=stk(s);lines.push(r.concat([t.domestic,t.fba_us]).map(csvCell).join(','))});
+    const t=stk(s);lines.push(r.concat([isUnc(s)?'안 셈':t.domestic,t.fba_us]).map(csvCell).join(','))});
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`duri_sku_${today()}.csv`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
