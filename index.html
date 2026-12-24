@@ -1013,7 +1013,7 @@ const costTxt=s=>{const c=cst(s);if(c.cost_krw==null)return '<span class="hint">
   return c.missing?`<span class="hint" title="원가를 모르는 구성품 ${c.missing}개는 빠진 금액">${won(c.cost_krw)}+</span>`:won(c.cost_krw)};
 const costSrc=s=>{const c=cst(s),d=c.cost_date||'';
   if(c.source==='bom')return c.missing?`구성품 합계. ${c.missing}개는 원가를 몰라 빠짐`:`구성품 합계. 가장 오래된 단가 ${d}`;
-  if(c.source==='purchase')return `발주 ${d} · ${Number(c.unit_price)} ${c.currency}`;
+  if(c.source==='purchase')return `공장 단가 ${Number(c.unit_price)} ${c.currency} (발주 ${d})${Number(c.markup)>1?' + 부가세·물류 '+Math.round((c.markup-1)*100)+'%':''}`;
   if(c.source==='manual')return `직접 입력 ${d}${c.note?' · '+c.note:''}`;
   return '발주 이력도, 직접 입력한 값도 없음'};
 const skuById=id=>SK.rows.find(s=>s.id==id);

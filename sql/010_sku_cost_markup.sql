@@ -1,0 +1,4 @@
+-- 해외 거래처의 공장 단가에 부가세 10% + 물류·통관 10% = 20%를 일률로 더함 (국내는 그대로)
+-- 009_sku_cost.sql의 sku_cost 보기에서 buy 부분을 아래로 바꾸고, 마지막 칸에 markup을 추가함. 전체 문장은 DB 마이그레이션 sku_cost_import_markup
+--   case when v.country='KR' then 1 else 1.2 end as markup,
+--   round(p.unit_price*p.krw_rate*markup,2) as krw
