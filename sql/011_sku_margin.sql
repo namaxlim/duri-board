@@ -1,0 +1,3 @@
+-- channel_stock에 price, currency 칸 추가 (카페24 판매가는 sync-cafe24-stock이 매일 저장)
+-- sku_margin 보기 = sku_cost + 카페24 판매가(판매 중지 제외, 가장 싼 것) + 수익률. 전체 문장은 DB 마이그레이션 channel_stock_price, sku_margin
+-- 수익률 = (판매가 x 0.9 - 원가) / 판매가. 원가를 모르는 구성품이 있으면 비움

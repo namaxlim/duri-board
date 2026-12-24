@@ -1000,7 +1000,7 @@ const LOC={domestic:'부산 본사'}; // 창고는 본사 하나 (2026-12-24)
 const SFIELDS=['sku','name_ko','name_en','color','inner_dia_mm','option_size','spec','barcode','cost_krw','price_krw','weight_g','safety_stock','status','memo'];
 const SNUM=['inner_dia_mm','cost_krw','price_krw','weight_g','safety_stock'];
 const num=v=>(v===null||v===undefined||v==='')?'':Number(v).toLocaleString('ko-KR');
-const SK={masters:[],rows:[],stock:{},cost:{},colors:[],loaded:false,f:{view:'m',q:'',cat:'',kind:'',st:'',low:false,cnt:''}};
+const SK={masters:[],rows:[],stock:{},cost:{},colors:[],loaded:false,f:{view:'m',q:'',cat:'',kind:'',st:'',low:false,cnt:'',mg:''}};
 const stk=s=>SK.stock[s.id]||{domestic:0,total:0,counted:false};
 // 한 번도 세지 않은 SKU는 0개가 아니라 '안 셈'. 세트는 구성품을 모두 세어야 센 것으로 봄
 const tracked=s=>(mById(s.master_id)||{}).track_stock!==false;
@@ -1011,6 +1011,12 @@ const qv=(s,k)=>!tracked(s)?'—':isUnc(s)?UNC:num(stk(s)[k]);
 const cst=s=>SK.cost[s.id]||{};
 const costTxt=s=>{const c=cst(s);if(c.cost_krw==null)return '<span class="hint">—</span>';
   return c.missing?`<span class="hint" title="원가를 모르는 구성품 ${c.missing}개는 빠진 금액">${won(c.cost_krw)}+</span>`:won(c.cost_krw)};
+// 수익률 = (카페24 판매가 × 0.9 − 원가) ÷ 판매가. 원가를 모르면 비움
+const MG={lo:40,mid:60};
+const mgOf=s=>{const v=cst(s).margin_c24;return v==null?null:Number(v)};
+const mgTxt=s=>{const v=mgOf(s);return v==null?'<span class="hint">—</span>':`<span class="${v<MG.lo?'low':''}"${v>=MG.lo&&v<MG.mid?' style="font-weight:700"':''}>${v.toFixed(0)}%</span>`};
+const priceTxt=s=>cst(s).price_c24==null?'<span class="hint">—</span>':won(cst(s).price_c24);
+const mgOk=(s,f)=>{const v=mgOf(s);return f==='x'?v==null:v!=null&&(f==='lo'?v<MG.lo:f==='mid'?v<MG.mid:true)};
 const costSrc=s=>{const c=cst(s),d=c.cost_date||'';
   if(c.source==='bom')return c.missing?`구성품 합계. ${c.missing}개는 원가를 몰라 빠짐`:`구성품 합계. 가장 오래된 단가 ${d}`;
   if(c.source==='purchase')return `공장 단가 ${Number(c.unit_price)} ${c.currency} (발주 ${d})${Number(c.markup)>1?' + 부가세·물류 '+Math.round((c.markup-1)*100)+'%':''}`;
@@ -1034,17 +1040,17 @@ async function fetchAll(q){let out=[],from=0;for(;;){const {data,error}=await q(
 async function loadSkus(){
   const [ms,rows,st,co,cs]=await Promise.all([fetchAll(()=>sb.from('sku_masters').select('*').order('code')),
     fetchAll(()=>sb.from('skus').select('*,sku_channels(*),sku_channel_links(*)').order('sku')),fetchAll(()=>sb.from('sku_stock').select('*').order('sku_id')),
-    fetchAll(()=>sb.from('sku_cost').select('*').order('sku_id')),sb.from('color_codes').select('*').order('grp').order('sort')]);
+    fetchAll(()=>sb.from('sku_margin').select('*').order('sku_id')),sb.from('color_codes').select('*').order('grp').order('sort')]);
   if(cs.error)throw cs.error;
   SK.masters=ms;SK.rows=rows;SK.colors=cs.data;SK.kits=null;SK.stock={};st.forEach(s=>SK.stock[s.sku_id]=s);SK.cost={};co.forEach(c=>SK.cost[c.sku_id]=c);SK.loaded=true;PO.rows=null;
 }
 function hay(m){return [m.code,brandName(m.brand),m.brand,m.name_ko,m.name_en,m.brand_part_no,...slavesOf(m).flatMap(s=>[s.sku,s.barcode,...chAll(s).flatMap(c=>[c.channel_code,c.channel_sku])])].join(' ').toLowerCase()}
 const cntOk=(s,c)=>tracked(s)&&(c==='n'?isUnc(s):!isUnc(s));
 function mFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
-  return SK.masters.filter(m=>(!f.cat||m.category===f.cat)&&(!f.kind||m.kind===f.kind)&&(!f.st||m.status===f.st)&&(!f.low||slavesOf(m).some(isLow))&&(!f.cnt||slavesOf(m).some(s=>cntOk(s,f.cnt)))&&(!q||hay(m).includes(q)))}
+  return SK.masters.filter(m=>(!f.cat||m.category===f.cat)&&(!f.kind||m.kind===f.kind)&&(!f.st||m.status===f.st)&&(!f.low||slavesOf(m).some(isLow))&&(!f.cnt||slavesOf(m).some(s=>cntOk(s,f.cnt)))&&(!f.mg||slavesOf(m).some(s=>mgOk(s,f.mg)))&&(!q||hay(m).includes(q)))}
 function sFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
   return SK.rows.filter(s=>{const m=mById(s.master_id)||{};
-    if(f.cat&&m.category!==f.cat)return false;if(f.kind&&m.kind!==f.kind)return false;if(f.st&&s.status!==f.st)return false;if(f.low&&!isLow(s))return false;if(f.cnt&&!cntOk(s,f.cnt))return false;
+    if(f.cat&&m.category!==f.cat)return false;if(f.kind&&m.kind!==f.kind)return false;if(f.st&&s.status!==f.st)return false;if(f.low&&!isLow(s))return false;if(f.cnt&&!cntOk(s,f.cnt))return false;if(f.mg&&!mgOk(s,f.mg))return false;
     if(q){const h=[s.sku,m.code,brandName(m.brand),m.brand,m.name_ko,s.name_ko,s.barcode,m.brand_part_no,...chAll(s).flatMap(c=>[c.channel_code,c.channel_sku])].join(' ').toLowerCase();if(!h.includes(q))return false}
     return true})}
 
@@ -1062,12 +1068,13 @@ async function showSkus(){cur.boardId=null;
     <select id="sk_kind"><option value="">부품·세트·제작품</option>${Object.entries(MKIND).map(([k,v])=>`<option value="${k}"${f.kind===k?' selected':''}>${v}</option>`).join('')}</select>
     <select id="sk_st"><option value="">전체 상태</option>${Object.entries(SST).map(([k,v])=>`<option value="${k}"${f.st===k?' selected':''}>${v}</option>`).join('')}</select>
     <select id="sk_cnt" aria-label="재고 센 여부"><option value="">재고 전체</option><option value="n"${f.cnt==='n'?' selected':''}>아직 안 셈</option><option value="y"${f.cnt==='y'?' selected':''}>센 것만</option></select>
+    <select id="sk_mg" aria-label="수익률"><option value="">수익률 전체</option>${[['lo',`수익률 ${MG.lo}% 미만`],['mid',`수익률 ${MG.mid}% 미만`],['all','수익률 낮은 순'],['x','수익률 모름']].map(([k,v])=>`<option value="${k}"${f.mg===k?' selected':''}>${v}</option>`).join('')}</select>
     <label class="chk" style="margin:0"><input type="checkbox" id="sk_low"${f.low?' checked':''}> 안전재고 이하만</label>
   </div>
   <div class="stats" id="sk_stats"></div>
   <div class="scroll" style="background:var(--panel);border:1px solid var(--line);border-radius:12px"><table class="sktab"><thead id="sk_head"></thead><tbody id="sk_body"></tbody></table></div>`;
-  const upd=()=>{f.q=$('#sk_q').value;f.cat=$('#sk_cat').value;f.kind=$('#sk_kind').value;f.st=$('#sk_st').value;f.low=$('#sk_low').checked;f.cnt=$('#sk_cnt').value;renderSkuTable()};
-  ['#sk_q','#sk_cat','#sk_kind','#sk_st','#sk_low','#sk_cnt'].forEach(s=>$(s).addEventListener('input',upd));
+  const upd=()=>{f.q=$('#sk_q').value;f.cat=$('#sk_cat').value;f.kind=$('#sk_kind').value;f.st=$('#sk_st').value;f.low=$('#sk_low').checked;f.cnt=$('#sk_cnt').value;if($('#sk_mg').value!==f.mg){f.mg=$('#sk_mg').value;if(f.mg&&f.view!=='s'){f.view='s';return showSkus()}}renderSkuTable()};
+  ['#sk_q','#sk_cat','#sk_kind','#sk_st','#sk_low','#sk_cnt','#sk_mg'].forEach(s=>$(s).addEventListener('input',upd));
   view.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{f.view=b.dataset.v;SK.nsKeep=new Set();showSkus()});
   renderSkuTable();
 }
@@ -1101,14 +1108,14 @@ function renderSkuTable(){
       +(list.length>500?'<tr><td colspan="8" class="empty">앞의 500개만 표시합니다. 검색이나 필터로 좁혀 보세요.</td></tr>':'')
       :`<tr><td colspan="8" class="empty">${SK.masters.length?'조건에 맞는 MASTER가 없습니다.':'아직 SKU가 없습니다. ‘+ 새 MASTER’ 또는 ‘CSV 가져오기’로 시작하세요.'}</td></tr>`;
   }else{
-    const list=sFiltered(),shown=list.slice(0,500);
-    $('#sk_head').innerHTML='<tr><th>SKU</th><th>MASTER 상품명</th><th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">재고</th><th class="n">원가(원)</th><th>채널</th><th>상태</th></tr>';
+    const list=sFiltered(),shown=(SK.f.mg&&SK.f.mg!=='x'?list.sort((a,b)=>mgOf(a)-mgOf(b)):list).slice(0,500);
+    $('#sk_head').innerHTML='<tr><th>SKU</th><th>MASTER 상품명</th><th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">재고</th><th class="n">원가(원)</th><th class="n">판매가</th><th class="n">수익률</th><th>채널</th><th>상태</th></tr>';
     $('#sk_body').innerHTML=list.length?shown.map(s=>{const m=mById(s.master_id)||{},t=stk(s);
       const chs=CH.map(c=>{const r=s.sku_channels.find(x=>x.channel===c.k);const y=r&&(r.channel_code||r.channel_sku);return `<span class="chb${y?' y':''}" title="${c.n}">${c.s}</span>`}).join('');
       return `<tr data-sku="${s.id}"><td class="code">${esc(s.sku)}</td><td>${esc(s.name_ko||m.name_ko)} ${m.kind!=='part'?kindTag(m.kind):''}</td><td style="white-space:nowrap">${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td>
-        <td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td style="white-space:nowrap">${chs}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span>${noSell(m)}${noTrack(m)}</td></tr>`}).join('')
-      +(list.length>500?'<tr><td colspan="9" class="empty">앞의 500개만 표시합니다.</td></tr>':'')
-      :'<tr><td colspan="9" class="empty">조건에 맞는 SKU가 없습니다.</td></tr>';
+        <td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td class="n">${priceTxt(s)}</td><td class="n">${mgTxt(s)}</td><td style="white-space:nowrap">${chs}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span>${noSell(m)}${noTrack(m)}</td></tr>`}).join('')
+      +(list.length>500?'<tr><td colspan="11" class="empty">앞의 500개만 표시합니다.</td></tr>':'')
+      :'<tr><td colspan="11" class="empty">조건에 맞는 SKU가 없습니다.</td></tr>';
   }
 }
 document.addEventListener('click',e=>{if(e.target.closest('input[data-cnt]'))return;const tr=e.target.closest('tr[data-sku]');if(tr){location.hash='#sku-'+tr.dataset.sku;return}
@@ -1173,8 +1180,8 @@ async function showMaster(id){cur.boardId=null;
   </form>
   ${isNew?'':`<section class="form slv" style="margin-top:16px">
     <h3 class="sh">SLAVE (KEY SKU) ${sl.length}개</h3>
-    <div class="scroll"><table><thead><tr><th>SKU</th>${canCnt?'<th class="n">센 수량</th>':''}<th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">재고</th><th class="n">원가(원)</th><th>상태</th></tr></thead><tbody>
-    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
+    <div class="scroll"><table><thead><tr><th>SKU</th>${canCnt?'<th class="n">센 수량</th>':''}<th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">재고</th><th class="n">원가(원)</th><th class="n">판매가</th><th class="n">수익률</th><th>상태</th></tr></thead><tbody>
+    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td class="n">${priceTxt(s)}</td><td class="n">${mgTxt(s)}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
     </tbody></table></div>
     ${canCnt?`<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0 4px"><span class="hint" style="flex:1 1 220px">창고에서 센 개수를 적으세요. 센 것만 적으면 되고, 없으면 0을 적습니다.</span><button type="button" class="btn pri" id="cntSave">센 수량 저장</button></div>`:''}
     <details class="addbox" id="nBox"${!sl.length||SK.addOpen===m.id?' open':''}><summary>SLAVE 추가</summary>
@@ -1229,7 +1236,7 @@ async function showSku(id){cur.boardId=null;
   view.innerHTML=`<div class="top"><a href="#m-${m.id}" class="btn" style="text-decoration:none">← ${esc(m.code)}</a><h2 class="code" style="font-size:22px">${esc(s.sku)}</h2>${kindTag(m.kind)}
     ${isAdmin()?'<button class="btn danger" data-act="skuDel">삭제</button>':''}</div>
   <div class="desc" style="margin:-6px 0 12px;color:var(--sub)">${esc(m.name_ko)} · ${esc(CAT[m.category]||m.category)}${m.brand!=='own'?' · '+esc(brandName(m.brand))+(m.brand_part_no?' '+esc(m.brand_part_no):''):''}</div>
-  <div class="stats"><span class="${isLow(s)?'w':''}"><b>${qv(s,'total')}</b>${isSet?'만들 수 있는 세트 수':'재고'} (안전재고 ${num(s.safety_stock||0)})</span>${s.counted_at&&!isSet?`<span><b>${esc(fmtFull(s.counted_at))}</b>마지막으로 센 때</span>`:''}<span><b>${costTxt(s)}</b>원가 (원) · ${esc(costSrc(s))}</span></div>
+  <div class="stats"><span class="${isLow(s)?'w':''}"><b>${qv(s,'total')}</b>${isSet?'만들 수 있는 세트 수':'재고'} (안전재고 ${num(s.safety_stock||0)})</span>${s.counted_at&&!isSet?`<span><b>${esc(fmtFull(s.counted_at))}</b>마지막으로 센 때</span>`:''}<span><b>${costTxt(s)}</b>원가 (원) · ${esc(costSrc(s))}</span>${cst(s).price_c24!=null?`<span><b>${priceTxt(s)}</b>카페24 판매가${Number(cst(s).price_c24_max)>Number(cst(s).price_c24)?` (가장 비싼 곳은 ${won(cst(s).price_c24_max)})`:''}</span><span title="(판매가 × 0.9 − 원가) ÷ 판매가"><b>${mgTxt(s)}</b>수익률</span>`:''}</div>
   ${!isSet&&tracked(s)?`<div class="form" style="margin-bottom:16px;display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="flex:0 1 180px"><label for="one_cnt">창고에서 센 수량</label><input id="one_cnt" data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1"></div><button type="button" class="btn pri" id="oneSave">센 수량 저장</button></div>`:''}
   ${isSet||isAsm?`<section class="form" style="margin-bottom:16px">
     <h3 class="sh">구성품 (BOM)</h3>
@@ -1471,12 +1478,12 @@ const CSV_COLS=[...M_COLS,...S_COLS,...CH.flatMap(c=>[c.k+'_code',c.k+'_sku',c.k
 const csvCell=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 async function skuExport(){
   const {data:bom,error}=await sb.from('sku_components').select('*');if(error)return fail(error);
-  const lines=[CSV_COLS.concat(['stock_domestic','stock_cost_latest','stock_cost_missing']).join(',')];
+  const lines=[CSV_COLS.concat(['stock_domestic','stock_cost_latest','stock_cost_missing','stock_price_cafe24','stock_margin_cafe24']).join(',')];
   sFiltered().forEach(s=>{const m=mById(s.master_id)||{};
     const comp=bom.filter(b=>b.parent_id===s.id).map(b=>`${skuById(b.component_id)?.sku}*${b.qty}`).join(';');
     const v={master_code:m.code,category:m.category,kind:m.kind,brand:m.brand,brand_part_no:m.brand_part_no,master_name_ko:m.name_ko,master_name_en:m.name_en,components:comp};
     const r=CSV_COLS.map(k=>{if(k in v)return v[k];const mm=k.match(/^(.+)_(code|sku|price)$/);if(mm&&CH.some(c=>c.k===mm[1])){const ch=s.sku_channels.find(x=>x.channel===mm[1]);return ch?ch[mm[2]==='code'?'channel_code':mm[2]==='sku'?'channel_sku':'price']:''}return s[k]});
-    const t=stk(s);lines.push(r.concat([isUnc(s)?'안 셈':t.domestic,cst(s).cost_krw??'',cst(s).missing||'']).map(csvCell).join(','))});
+    const t=stk(s);lines.push(r.concat([isUnc(s)?'안 셈':t.domestic,cst(s).cost_krw??'',cst(s).missing||'',cst(s).price_c24??'',cst(s).margin_c24??'']).map(csvCell).join(','))});
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`duri_sku_${today()}.csv`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
