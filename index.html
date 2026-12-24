@@ -203,6 +203,7 @@ td.nosku{background:#fff2d6}
 .csp{display:flex;gap:10px;align-items:center}.csp img,.csp i{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}.csp b{font-weight:600}
 .csm{min-width:112px}.csm.refill{background:#fff2d6;color:#7a5600}.csm.soldout,.csm.discontinued{background:#eee;color:#555}
 .cserr{background:var(--warn2);color:var(--warn);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px}
+.slv{min-width:0}@media(max-width:760px){.mduo{display:flex;flex-direction:column}.mduo>*{min-width:0}.mduo .slv{order:-1;margin-top:0!important;margin-bottom:16px}}
 </style>
 </head>
 <body>
@@ -1163,8 +1164,8 @@ async function showMaster(id){cur.boardId=null;
   </form>
   ${isNew?'':`<section class="form slv" style="margin-top:16px">
     <h3 class="sh">SLAVE (KEY SKU) ${sl.length}개</h3>
-    <div class="scroll"><table><thead><tr><th>SKU</th><th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">국내</th><th class="n">FBA US</th><th class="n">합계</th>${canCnt?'<th class="n">센 수량</th>':''}<th>상태</th></tr></thead><tbody>
-    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td><td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n">${qv(s,'domestic')}</td><td class="n">${qv(s,'fba_us')}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 국내창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
+    <div class="scroll"><table><thead><tr><th>SKU</th>${canCnt?'<th class="n">센 수량</th>':''}<th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">국내</th><th class="n">FBA US</th><th class="n">합계</th><th>상태</th></tr></thead><tbody>
+    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 국내창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n">${qv(s,'domestic')}</td><td class="n">${qv(s,'fba_us')}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
     </tbody></table></div>
     ${canCnt?`<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0 4px"><span class="hint" style="flex:1 1 220px">국내창고에서 센 개수를 적으세요. 센 것만 적으면 되고, 없으면 0을 적습니다.</span><button type="button" class="btn pri" id="cntSave">센 수량 저장</button></div>`:''}
     <details class="addbox" id="nBox"${!sl.length||SK.addOpen===m.id?' open':''}><summary>SLAVE 추가</summary>
