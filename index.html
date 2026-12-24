@@ -126,7 +126,7 @@ td select{width:auto;padding:4px 6px;font-size:14px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.low{color:var(--warn);font-weight:700}
 td.code,.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:nowrap}
-.sktab{min-width:900px;border:0}.sktab th{white-space:nowrap}.sktab tbody tr{cursor:pointer}.sktab tbody tr:hover,#mv_body tr[data-sku]:hover{background:#fafbf8;cursor:pointer}
+.sktab{min-width:900px;border:0}.sktab th,.sktab td.code{white-space:nowrap}.sktab tbody tr{cursor:pointer}.sktab tbody tr:hover,#mv_body tr[data-sku]:hover{background:#fafbf8;cursor:pointer}
 .chb{display:inline-block;font-size:11px;padding:1px 4px;border-radius:4px;margin-right:2px;background:#f0f1ee;color:#b4b9b1;font-weight:600}
 .chb.y{background:var(--brand2);color:var(--brand)}
 .ss-active{background:#e3f3e5;color:var(--ok)}.ss-soldout{background:#fff2d6;color:#7a5600}.ss-discontinued{background:#eee;color:#666}
@@ -137,7 +137,7 @@ td.code,.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-s
 /* MASTER 화면: 넓으면 왼쪽 정보, 오른쪽 SLAVE */
 .slv table{min-width:560px}
 @media(min-width:1280px){
-  main.wide{max-width:1800px}
+  main.wide{max-width:none}
   .mduo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
   .mduo .slv{position:sticky;top:16px;max-height:max(480px,calc(100vh - 155px));display:flex;flex-direction:column;margin-top:0!important;padding-left:20px;padding-right:20px}
   .mduo .slv>*{flex:none}
@@ -1059,7 +1059,7 @@ function sFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
     return true})}
 
 // 목록
-async function showSkus(){cur.boardId=null;
+async function showSkus(){cur.boardId=null;$('main').classList.add('wide');
   if(!SK.loaded){view.innerHTML='<div class="empty">SKU 불러오는 중…</div>';await loadSkus()}
   const f=SK.f;
   view.innerHTML=`<div class="top"><h2>SKU</h2>
