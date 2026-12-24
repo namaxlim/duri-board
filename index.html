@@ -1148,6 +1148,37 @@ async function saveCnt(items){const {data,error}=await sb.rpc('count_stock',{ite
   if(error){toast('저장하지 못했습니다. '+error.message);return false}
   await loadSkus();toast(`${num(data)}개 SKU의 재고를 저장했습니다`);return true}
 
+// 원가 한번에 입력: MASTER 값은 모든 SLAVE에, 사이즈(없으면 내경)별 값을 적으면 그 SLAVE만 그 값으로. 구성품이 있는 세트는 자동 계산이라 뺌
+const kstToday=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const costable=sl=>sl.filter(s=>cst(s).source!=='bom');
+function costGroups(sl){const g=k=>{const o={};sl.forEach(s=>{const v=s[k];if(v!=null&&v!=='')(o[v]=o[v]||[]).push(s)});return Object.keys(o).length>1?o:null};
+  const z=g('option_size'),d=z?null:g('inner_dia_mm'),o=z||d;if(!o)return null;
+  return {name:z?'사이즈':'내경',list:Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0],'ko',{numeric:true}))}}
+const costHint=l=>{const c=l.map(cst).filter(x=>x.cost_krw!=null).sort((a,b)=>String(b.cost_date).localeCompare(String(a.cost_date)))[0];return c?`최근 ${won(c.cost_krw)}원 (${c.cost_date||'날짜 없음'})`:'원가 없음'};
+function costBox(all){const sl=costable(all);if(!sl.length)return '';const g=costGroups(sl),none=sl.filter(s=>cst(s).cost_krw==null).length;
+  return `<details class="addbox" id="cBox"${none?' open':''}><summary>원가 한번에 입력 <span class="hint" style="font-weight:400">원가 없는 SLAVE ${none}개 / ${sl.length}개</span></summary>
+    <div class="g3" style="align-items:end">${fin('mc_all','모든 SLAVE의 원가 (원)','','number','',` min="0" placeholder="${esc(costHint(sl))}"`)}
+      <label class="chk w2" style="margin:0 0 10px"><input type="checkbox" id="mc_over"${none?'':' checked'}> 이미 원가가 있는 SLAVE도 바꾸기</label></div>
+    ${g?`<details${/guide|blank|carbon/.test((mById(all[0].master_id)||{}).category)?' open':''} style="margin-top:10px"><summary>${g.name}마다 원가가 다르면 여기에 적기</summary><div class="g3" style="margin-top:8px">${g.list.map(([v,l],i)=>`<div><label for="mc_${i}">${g.name} ${esc(v)} <span class="hint">(${l.length}개, ${esc(costHint(l))})</span></label><input id="mc_${i}" data-cg="${esc(v)}" type="number" inputmode="numeric" min="0" step="any"></div>`).join('')}</div></details>`:''}
+    <p class="hint">부가세와 물류까지 포함한 금액으로 적으세요. 하나만 다른 SLAVE는 그 SKU 화면에서 따로 고치면 됩니다. 나중에 새 발주가 들어오면 그 단가로 바뀝니다.</p>
+    <div id="mcErr" class="err"></div>
+    <div style="text-align:right"><button type="button" class="btn pri" id="mcSave" disabled>원가 입력</button></div></details>`}
+function wireCost(m,all){if(!$('#mcSave'))return;const sl=costable(all),g=costGroups(sl);
+  const plan=()=>{const over=$('#mc_over').checked,rd=el=>el.value.trim()===''?null:Number(el.value),base=rd($('#mc_all')),by={};
+    view.querySelectorAll('[data-cg]').forEach(el=>{const v=rd(el);if(v!==null)by[el.dataset.cg]=v});
+    const key=g&&(g.name==='사이즈'?'option_size':'inner_dia_mm'),out={};let bad=[base,...Object.values(by)].some(v=>v!==null&&!(v>0));
+    sl.forEach(s=>{if(!over&&cst(s).cost_krw!=null)return;const k=key?String(s[key]??''):'',v=k in by?by[k]:base;if(v!=null)(out[v]=out[v]||[]).push(s.id)});
+    return {out,n:Object.values(out).reduce((a,x)=>a+x.length,0),bad,any:base!==null||Object.keys(by).length>0}};
+  const upd=()=>{const p=plan();$('#mcErr').textContent=p.bad?'원가는 0보다 커야 합니다.':p.any&&!p.n?'바꿀 SLAVE가 없습니다. ‘이미 원가가 있는 SLAVE도 바꾸기’를 확인하세요.':'';
+    $('#mcSave').disabled=p.bad||!p.n;$('#mcSave').textContent=p.n&&!p.bad?`SLAVE ${p.n}개에 원가 입력`:'원가 입력'};
+  $('#cBox').addEventListener('input',upd);
+  $('#cBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=number]')){e.preventDefault();const a=[...$('#cBox').querySelectorAll('input[type=number]')];(a[a.indexOf(e.target)+1]||$('#mcSave')).focus()}});
+  $('#mcSave').onclick=async()=>{const p=plan();if(p.bad||!p.n)return;$('#mcSave').disabled=true;let done=0;
+    try{for(const [v,ids] of Object.entries(p.out))for(let i=0;i<ids.length;i+=100){
+        const {data,error}=await sb.from('skus').update({cost_krw:Number(v),cost_date:kstToday(),cost_note:null}).in('id',ids.slice(i,i+100)).select('id');if(error)throw error;done+=data.length}
+      await loadSkus();toast(`SLAVE ${num(done)}개에 원가를 넣었습니다`);showMaster(m.id)}
+    catch(e){await loadSkus();$('#mcErr').textContent=`${done}개까지 저장하고 멈췄습니다. ${e.message}`;$('#mcSave').disabled=false}}}
+
 // MASTER 화면
 async function showMaster(id){cur.boardId=null;
   if(!SK.loaded)await loadSkus();
@@ -1184,6 +1215,7 @@ async function showMaster(id){cur.boardId=null;
     ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td class="n">${priceTxt(s)}</td><td class="n">${mgTxt(s)}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
     </tbody></table></div>
     ${canCnt?`<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0 4px"><span class="hint" style="flex:1 1 220px">창고에서 센 개수를 적으세요. 센 것만 적으면 되고, 없으면 0을 적습니다.</span><button type="button" class="btn pri" id="cntSave">센 수량 저장</button></div>`:''}
+    ${costBox(sl)}
     <details class="addbox" id="nBox"${!sl.length||SK.addOpen===m.id?' open':''}><summary>SLAVE 추가</summary>
     <div class="g3" style="align-items:end">
       <div><label for="n_color">색상</label>${colorSelect('n_color',m,'')}</div>
@@ -1215,6 +1247,7 @@ async function showMaster(id){cur.boardId=null;
     $('#cntSave').onclick=async()=>{const items=readCnt(ins);if(!items)return;$('#cntSave').disabled=true;
       if(await saveCnt(items))showMaster(m.id);else $('#cntSave').disabled=false}}
   if(!isNew){
+    wireCost(m,sl);
     const sug=()=>{const el=$('#n_sku');if(el.dataset.touched)return;el.value=suggestCode(m,{color:$('#n_color').value,dia:$('#n_dia').value,size:$('#n_size').value,useDia:!!$('#n_usedia')?.checked})};
     ['#n_color','#n_dia','#n_size','#n_usedia'].forEach(s=>$(s)?.addEventListener('input',sug));sug();
     $('#n_sku').addEventListener('input',e=>e.target.dataset.touched=e.target.value?'1':'');
