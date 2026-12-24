@@ -1411,6 +1411,7 @@ async function showMoves(){cur.boardId=null;
 // ── 채널 재고 점검 (#stock): 채널에 등록된 수량이 적은 것만 모아 봄. 수량은 읽기만 하고 채널에는 쓰지 않음 ──
 const CSC={shopify:{n:'쇼피파이',fn:'sync-shopify-stock',url:r=>`https://admin.shopify.com/store/eca31d/products/${encodeURIComponent(r.product_id)}/variants/${encodeURIComponent(r.item_id)}`},
   cafe24:{n:'카페24',fn:'sync-cafe24-stock',auth:'cafe24-auth',url:r=>`https://durifs.cafe24.com/disp/admin/shop1/product/ProductRegister?product_no=${encodeURIComponent(r.product_id)}`},
+  ebay:{n:'이베이',fn:'sync-ebay-stock',auth:'ebay-auth',url:r=>`https://www.ebay.com/sl/list?mode=ReviseItem&itemId=${encodeURIComponent(r.product_id)}`},
   // 스마트스토어는 네이버가 등록된 IP만 받아서 사무실 NAS가 가져옴. 버튼은 요청만 남기고, NAS가 10분 안에 보고 시작함
   smartstore:{n:'스마트스토어',nas:true,url:r=>`https://sell.smartstore.naver.com/#/products/edit/${encodeURIComponent(String(r.item_id).split('-')[0])}`}};
 const csStatus=r=>({hidden:'진열 안 함',stopped:'판매 안 함'})[r.status]||'판매 중이 아님';
@@ -1444,7 +1445,7 @@ async function csLoad(){const c=CS.ch;
   if(!only.length&&CS.tab==='only')CS.tab='open';
   CS.rows=rows;CS.marks=Object.fromEntries(marks.map(m=>[m.item_id,m.mark]));CS.last=run.data[0];CS.run=run.data.find(r=>r.ok)}
 async function showStock(res){cur.boardId=null;
-  if(res){CS.ch='cafe24';history.replaceState(null,'','#stock');toast({ok:'카페24와 연결했습니다. ‘지금 새로 가져오기’를 눌러 주세요',expired:'승인 시간이 지났습니다. 다시 연결해 주세요'}[res]||'카페24 연결에 실패했습니다')}view.innerHTML='<div class="empty">불러오는 중…</div>';await csLoad();
+  if(res){const eb=res.startsWith('ebay_'),r=res.replace('ebay_','');CS.ch=eb?'ebay':'cafe24';const nm=eb?'이베이':'카페24';history.replaceState(null,'','#stock');toast({ok:`${nm}와 연결했습니다. ‘지금 새로 가져오기’를 눌러 주세요`,expired:'승인 시간이 지났습니다. 다시 연결해 주세요'}[r]||`${nm} 연결에 실패했습니다`)}view.innerHTML='<div class="empty">불러오는 중…</div>';await csLoad();
   view.innerHTML=`<div class="top"><h2>채널 재고 점검</h2><button class="btn" id="cs_xl">엑셀로 내려받기</button><button class="btn hide" id="cs_auth"></button><button class="btn pri" id="cs_sync">지금 새로 가져오기</button>
     <div class="desc">판매채널에 등록된 수량이 적은 상품만 모아 봅니다. 수량은 각 채널에서 고칩니다.</div></div>
   <div id="cs_err"></div>
