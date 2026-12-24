@@ -77,7 +77,12 @@ main{padding:20px clamp(14px,3vw,36px) 60px;max-width:1100px;width:100%}
 .tag.ch{background:#eef0fb;color:#33408f}
 .tag.vd{background:#f6efe4;color:#7a4b12}
 .st-todo{background:#fff2d6;color:#7a5600}.st-doing{background:#dcecff;color:#164b8c}.st-done{background:#e3f3e5;color:var(--ok)}.st-hold{background:#eee;color:#555}
-.more{display:block;margin:12px auto 0}
+.pager{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.pager .btn{min-width:38px;padding:6px 8px;text-align:center}.pager .btn[disabled]{opacity:.35;cursor:default}
+.filters #fn{margin-left:auto;min-width:110px}
+.row.num{grid-template-columns:auto minmax(0,1fr) auto}.row .n{min-width:30px;font-size:13px;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums;align-self:center}
+.row.num .m{grid-column:2/-1}
+@media(min-width:701px){.row.num{grid-template-columns:auto fit-content(72%) minmax(0,1fr) auto}.row.num .m{grid-column:auto}.row .n{min-width:36px}}
 
 /* 글 보기 */
 .post{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px clamp(14px,3vw,28px)}
@@ -284,7 +289,8 @@ const SUPABASE_URL = 'https://pfefraablqlbwrolifta.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmZWZyYWFibHFsYndyb2xpZnRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2MTk1ODEsImV4cCI6MjExMDE5NTU4MX0.UYV9s77pEwBx1HBp4N5VevxbPhznXnapvPicbUFH_6c';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const BUCKET = 'board-files';
-const PAGE = 40;
+const PAGES = [10,20,50,100]; // 목록에 한 번에 보일 글 수. 고른 값은 이 브라우저에 기억함
+const pageSize=()=>{try{const n=+localStorage.getItem('duri_page');if(PAGES.includes(n))return n}catch{}return 20};
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -360,6 +366,7 @@ async function route(){
   $('main').classList.remove('wide');
   $('#side').classList.remove('open');
   const h=location.hash.slice(1)||'home';const [k,id]=h.split('-');
+  cur.fromPost=['p','e'].includes(cur.k);cur.k=k;
   try{
     if(k==='b')await showBoard(+id);
     else if(k==='p')await showPost(+id);
@@ -392,9 +399,9 @@ window.addEventListener('hashchange',route);
 
 // ── 글 목록 ──
 const POST_SEL='id,legacy_author,thread_path,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
-function rowHtml(p,showBoard){
+function rowHtml(p,showBoard,no){
   const b=board(p.board_id);const cc=p.comments?.[0]?.count||0,fc=p.attachments?.[0]?.count||0;
-  return `<a class="row${p.is_pinned?' pin':''}" href="#p-${p.id}">
+  return `<a class="row${p.is_pinned?' pin':''}${no?' num':''}" href="#p-${p.id}">${no?`<span class="n">${no}</span>`:''}
     <span class="t">${p.is_pinned?'📌 ':''}${p.thread_path?`<span style="color:var(--sub);padding-left:${Math.min(p.thread_path.length-1,4)*16}px">↳ </span>`:''}${esc(p.title)}${cc?` <small style="color:var(--brand)">[${cc}]</small>`:''}${fc?' <small title="첨부">📎</small>':''}</span>
     <span class="d">${fmt(p.created_at)}</span>
     <span class="m">${showBoard&&b?`<span class="tag">${esc(b.name)}</span>`:''}
@@ -407,8 +414,8 @@ function rowHtml(p,showBoard){
 
 async function skuPostIds(q){const {data}=await sb.from('post_skus').select('post_id').ilike('sku_code',`%${q}%`).limit(500);return [...new Set((data||[]).map(r=>r.post_id))]}
 
-async function fetchPosts(o,offset){
-  let qy=sb.from('posts').select(POST_SEL).is('deleted_at',null);
+async function fetchPosts(o,offset,size){
+  let qy=sb.from('posts').select(POST_SEL,{count:'exact'}).is('deleted_at',null);
   if(o.boardId)qy=qy.eq('board_id',o.boardId).order('is_pinned',{ascending:false});
   else qy=qy.in('board_id',S.boards.map(b=>b.id).concat(0));
   if(o.mine)qy=qy.eq('author_id',S.me.id);
@@ -417,32 +424,42 @@ async function fetchPosts(o,offset){
   if(o.status==='open')qy=qy.in('status',['todo','doing','hold']);else if(o.status)qy=qy.eq('status',o.status);
   const q=clean(o.q||'');
   if(q){const ids=await skuPostIds(q);qy=qy.or(`title.ilike.%${q}%,body.ilike.%${q}%`+(ids.length?`,id.in.(${ids.join(',')})`:''))}
-  const {data,error}=await qy.order('thread_at',{ascending:false}).order('thread_path').order('id',{ascending:false}).range(offset,offset+PAGE-1);
-  if(error)throw error;return data;
+  const {data,error,count}=await qy.order('thread_at',{ascending:false}).order('thread_path').order('id',{ascending:false}).range(offset,offset+size-1);
+  if(error?.code==='PGRST103')return {rows:[],total:-1}; // 글이 줄어 그 페이지가 없어진 경우
+  if(error)throw error;return {rows:data,total:count||0};
 }
+// 글을 보고 목록으로 돌아오면 보던 페이지와 검색 조건을 그대로 보여 줌. 메뉴에서 새로 들어오면 1페이지부터
+const LS={key:'',o:null};
 async function showList(o){
+  const key=JSON.stringify([o.boardId,o.mine,o.vendor,o.q,o.title]);
+  if(cur.fromPost&&LS.key===key)o=LS.o;else{LS.key=key;LS.o=o;o.page=1}
   cur.boardId=o.boardId||null;const b=o.boardId&&board(o.boardId);
   view.innerHTML=`<div class="top"><h2>${esc(o.title)}</h2>
     ${b?`<button class="btn" data-act="boardSet" data-id="${b.id}">게시판 설정</button><a class="btn pri" href="#w-${b.id}" style="text-decoration:none">글쓰기</a>`:''}
     ${b&&b.description?`<div class="desc">${esc(b.description)}</div>`:''}</div>
-    ${b?`<div class="filters">
+    <div class="filters">${b?`
       <input id="fq" placeholder="이 게시판에서 검색" value="${esc(o.q||'')}">
       ${b.use_vendor?`<select id="fv"><option value="">거래처 전체</option>${S.vendors.map(v=>`<option value="${v.id}"${o.vendor==v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}
       ${b.use_channel?`<select id="fc"><option value="">채널 전체</option>${S.channels.map(c=>`<option value="${c.id}"${o.channel==c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}
-      ${b.use_status?`<select id="fs"><option value="">상태 전체</option><option value="open"${o.status==='open'?' selected':''}>미완료</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>`:''}
-    </div>`:''}
+      ${b.use_status?`<select id="fs"><option value="">상태 전체</option><option value="open"${o.status==='open'?' selected':''}>미완료</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>`:''}`:''}
+      <select id="fn" aria-label="한 페이지에 보일 글 수">${PAGES.map(n=>`<option value="${n}"${n===pageSize()?' selected':''}>${n}개씩</option>`).join('')}</select>
+    </div>
     <div class="list" id="plist"><div class="empty">불러오는 중…</div></div>
-    <button class="btn more hide" id="moreBtn">더 보기</button>`;
-  let offset=0;
-  const load=async(reset)=>{if(reset)offset=0;const rows=await fetchPosts(o,offset);
-    const html=rows.map(p=>rowHtml(p,!o.boardId)).join('');
-    if(reset)$('#plist').innerHTML=html||`<div class="empty">${o.q?'검색 결과가 없습니다.':'아직 글이 없습니다.'}</div>`;
-    else $('#plist').insertAdjacentHTML('beforeend',html);
-    offset+=rows.length;$('#moreBtn').classList.toggle('hide',rows.length<PAGE)};
-  $('#moreBtn').onclick=()=>load(false).catch(fail);
-  if(b){let t;const upd=()=>{o.q=$('#fq').value;o.vendor=$('#fv')?.value||'';o.channel=$('#fc')?.value||'';o.status=$('#fs')?.value||'';load(true).catch(fail)};
-    $('#fq').oninput=()=>{clearTimeout(t);t=setTimeout(upd,350)};['#fv','#fc','#fs'].forEach(s=>{const el=$(s);if(el)el.onchange=upd})}
-  await load(true);
+    <nav class="pager" id="pager" aria-label="페이지"></nav>`;
+  let seq=0;
+  const load=async(page,top)=>{const my=++seq,size=+$('#fn').value;let r=await fetchPosts(o,(page-1)*size,size);
+    if(r.total<0||(!r.rows.length&&page>1)){page=1;r=await fetchPosts(o,0,size)}
+    if(my!==seq||!$('#plist'))return;o.page=page;
+    const from=r.total-(page-1)*size,last=Math.max(1,Math.ceil(r.total/size));
+    $('#plist').innerHTML=r.rows.map((p,i)=>rowHtml(p,!o.boardId,from-i)).join('')||`<div class="empty">${o.q?'검색 결과가 없습니다.':'아직 글이 없습니다.'}</div>`;
+    const a=Math.max(1,Math.min(page-2,last-4)),z=Math.min(last,a+4),bt=(n,t,l,off)=>`<button class="btn${n===page&&!l?' pri':''}" data-pg="${n}"${off?' disabled':''}${l?` aria-label="${l}"`:n===page?' aria-current="page"':''}>${t}</button>`;
+    $('#pager').innerHTML=last>1?bt(1,'«','처음',page===1)+bt(page-1,'‹','이전',page===1)+Array.from({length:z-a+1},(_,i)=>bt(a+i,a+i)).join('')+bt(page+1,'›','다음',page===last)+bt(last,'»','마지막',page===last):'';
+    if(top)window.scrollTo(0,0)};
+  $('#pager').onclick=e=>{const x=e.target.closest('[data-pg]');if(x&&!x.disabled)load(+x.dataset.pg,true).catch(fail)};
+  $('#fn').onchange=e=>{try{localStorage.setItem('duri_page',e.target.value)}catch{}load(1).catch(fail)};
+  if(b){let t;const upd=()=>{o.q=$('#fq').value;o.vendor=$('#fv')?.value||'';o.channel=$('#fc')?.value||'';o.status=$('#fs')?.value||'';load(1).catch(fail)};
+    $('#fq').oninput=()=>{clearTimeout(t);t=setTimeout(()=>{if($('#fq'))upd()},350)};['#fv','#fc','#fs'].forEach(s=>{const el=$(s);if(el)el.onchange=upd})}
+  await load(o.page||1);
 }
 async function showBoard(id){const b=board(id);if(!b){view.innerHTML='<div class="empty">없거나 삭제된 게시판입니다.</div>';return}
   await showList({title:b.name,boardId:id})}
