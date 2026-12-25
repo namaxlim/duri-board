@@ -210,6 +210,7 @@ td.nosku{background:#fff2d6}
 .cstab .so2{font-weight:700;color:var(--brand);font-size:17px}
 .csm{min-width:112px}.csm.refill{background:#fff2d6;color:#7a5600}.csm.soldout,.csm.discontinued{background:#eee;color:#555}
 .infm{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:end;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.infm>b{flex:1 0 100%;font-size:13px}.infm label{margin:0;font-size:12px}.infm input,.infm select{display:block;width:100%;margin-top:3px;padding:6px 8px;font-size:15px}
+.infm.in5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:0;padding-top:0}.in5 label{min-width:0!important;white-space:nowrap}
 .cserr{background:var(--warn2);color:var(--warn);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px}
 .slv{min-width:0}@media(max-width:760px){.mduo{display:flex;flex-direction:column}.mduo>*{min-width:0}.mduo .slv{order:-1;margin-top:0!important;margin-bottom:16px}}
 </style>
@@ -1653,7 +1654,7 @@ function soDraw(){const list=soList(),pick=soPick(),ready=SO.tab==='ready',done=
 const inTabs={ready:['보낼 주문',(i,o)=>i.status_code==='N20'&&!o.exported_at],done:['출력완료',(i,o)=>!!o.exported_at&&(soToday(o.exported_at)||i.status_code==='N20')],unpaid:['입금전',i=>i.status_code==='N00'],ship:['발송완료',i=>i.status_code==='N40'],claim:['취소·환불',i=>/^[CRE]/.test(i.status_code)],all:['최근 30일 전체',()=>true]};
 const IN={tab:'ready',ch:'',q:'',orders:[],items:[],off:new Set(),on:new Set(),can:false,runs:{},c:{},r:{},rs:'',seq:0};
 // 손으로 적는 칸: [이름, 제목, 숫자인지, 처음 값, 너비]
-const INF=[['svc','우편 종류',0,'K','4em'],['mail','세부 종류',0,'rl','4em'],['item_name','내용품명 (영문)',0,'Rod Building Supplies','15em'],['content','물품 구분',0,'Merchandise','12em'],['qty','개수',1,null,'5em'],['value','신고 금액',1,null,'7em'],['gross_g','총중량 (g)',1,null,'6.5em'],['net_g','순중량 (g)',1,null,'6.5em'],['origin','생산지',0,'KR','4em'],['hs_code','HS코드',0,'9507901000','9em'],['len_cm','가로 (cm)',1,null,'5.5em'],['wid_cm','세로 (cm)',1,null,'5.5em'],['hei_cm','높이 (cm)',1,null,'5.5em']];
+const INF=[['svc','우편 종류',0,'K','4em'],['mail','세부 종류',0,'rl','4em'],['item_name','내용품명 (영문)',0,'Rod Building Supplies','15em'],['content','물품 구분',0,'Merchandise','12em'],['qty','개수',1,null,'5em'],['value','신고 금액',1,null,'7em'],['origin','생산지',0,'KR','4em'],['hs_code','HS코드',0,'9507901000','9em'],['gross_g','총중량 (g)',1,null,'6.5em'],['net_g','순중량 (g)',1,null,'6.5em'],['len_cm','가로 (cm)',1,null,'5.5em'],['wid_cm','세로 (cm)',1,null,'5.5em'],['hei_cm','높이 (cm)',1,null,'5.5em']];
 const INA=[['name','이름'],['phone','전화번호'],['addr1','주소 1'],['addr2','주소 2'],['city','도시'],['state','주'],['zip','우편번호'],['country','나라']];
 const inCur=(v,c)=>c==='USD'?'$'+Number(v||0).toFixed(2):`${num(v||0)} ${esc(c)}`;
 const inN=v=>{const t=String(v??'').replace(/[,\s]/g,'');return t===''?NaN:Number(t)};
@@ -1671,7 +1672,7 @@ function inWarn(o){const c=inC(o),r=IN.r[soK(o)],w=[],g=inN(c.gross_g),v=inN(c.l
   if(r){const bad=INA.filter(([f])=>/[^\x20-\x7e]/.test(r[f]||'')).map(x=>x[1]);if(bad.length)w.push(`${bad.join(', ')}에 영문이 아닌 글자가 있습니다`);
     const same=inList().filter(x=>soK(x)!==soK(o)&&IN.r[soK(x)]&&['name','addr1','zip'].every(f=>(IN.r[soK(x)][f]||'').toLowerCase()===(r[f]||'').toLowerCase()));if(same.length)w.push(`받는 분이 같은 주문이 있습니다: ${same.map(x=>x.order_no).join(', ')}`)}
   return w}
-const inPick=()=>IN.can&&IN.rs==='ok'?inList().filter(o=>IN.r[soK(o)]&&!inMiss(o).length&&(IN.tab==='ready'?!IN.off.has(soK(o)):IN.tab==='done'&&IN.on.has(soK(o)))):[];
+const inPick=()=>IN.can&&IN.rs==='ok'?inList().filter(o=>IN.r[soK(o)]&&(IN.tab==='ready'?!IN.off.has(soK(o)):IN.tab==='done'&&IN.on.has(soK(o)))):[];
 async function inFetch(){await soLoad(IN,INC);const {data,error}=await sb.from('sales_customs').select('*').in('channel',Object.keys(INC)).order('updated_at',{ascending:false}).limit(1000);if(error)throw error;
   IN.c={};data.forEach(x=>IN.c[soK(x)]=x);const u=f=>[...new Set(data.map(x=>x[f]).filter(Boolean))].slice(0,30);IN.names=u('item_name');IN.hs=u('hs_code')}
 // 받는 분 읽기 (대표와 권명희만). 이미 읽은 것은 다시 읽지 않아 고친 주소가 남음
@@ -1707,7 +1708,7 @@ IN.w={};function inSave(k){const st=t=>{const el=document.querySelector(`[data-s
     if(bad){st(`${bad[1]}: 숫자를 확인해 주세요`);return false}
     const {error}=await sb.from('sales_customs').upsert(row);if(error){st('저장하지 못했습니다');toast('저장하지 못했습니다: '+error.message);return false}st('저장됨');return true})}
 function inMark(k){const o=inList().find(x=>soK(x)===k),el=document.querySelector(`[data-msg="${CSS.escape(k)}"]`);if(!o||!el)return;el.innerHTML=inMsg(o);
-  const cb=document.querySelector(`[data-o="${CSS.escape(k)}"]`),m=inMiss(o).length;if(cb){cb.disabled=!!m||!IN.r[k];cb.checked=!cb.disabled&&(IN.tab==='done'?IN.on.has(k):!IN.off.has(k))}inHead()}
+  const cb=document.querySelector(`[data-o="${CSS.escape(k)}"]`);if(cb)cb.disabled=!IN.r[k];inHead()}
 const inMsg=o=>{const m=inMiss(o),w=inWarn(o);return (m.length?`<div class="hint" style="color:var(--warn);font-size:13px">적어 주세요: ${esc(m.join(', '))}</div>`:'')+w.map(t=>`<div class="hint" style="font-size:13px">• ${esc(t)}</div>`).join('')};
 function inHead(){const list=inList(),pick=inPick(),done=IN.tab==='done',b=$('#in_xl'),by={};
   b.textContent=`K-Packet 엑셀 ${done?'다시 ':''}만들기 (${pick.length}건)`;b.disabled=!pick.length;b.classList.toggle('hide',!IN.can||!['ready','done'].includes(IN.tab));
@@ -1716,16 +1717,20 @@ function inDraw(){const list=inList(),edit=['ready','done'].includes(IN.tab),don
   $('#in_err').innerHTML=Object.entries(IN.runs).map(([k,l])=>l&&!l.ok?`<div class="cserr">${INC[k]} 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 주문입니다.<br>${esc(l.error)}</div>`:'').join('')+(edit&&IN.rs==='err'?`<div class="cserr">받는 분 정보를 읽지 못했습니다. ${esc(IN.re||'')}</div>`:'');
   $('#in_stats').innerHTML=`<span><b>${num(list.length)}</b>주문</span><span><b>${num(L.length)}</b>상품</span><span><b>${num(L.reduce((a,i)=>a+i.qty,0))}</b>총 수량</span><span style="margin-left:auto;align-self:end">${Object.entries(IN.runs).filter(([,l])=>l).map(([k,l])=>`${INC[k]} ${fmtFull(l.finished_at).slice(11)}`).join(' · ')} 기준</span>`;
   $('#in_tabs').innerHTML=Object.entries(inTabs).map(([k,[t]])=>`<button class="tab${IN.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(inList(k).length)}</button>`).join('');
-  $('#in_body').innerHTML=list.map(o=>{const k=soK(o),c=inC(o),r=IN.r[k],miss=inMiss(o).length,K=esc(k);
+  $('#in_body').innerHTML=list.map(o=>{const k=soK(o),c=inC(o),r=IN.r[k],K=esc(k);
     const it=o.items.map(i=>`<div style="display:flex;gap:4px 12px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="code">${i.sku_id?`<a href="#sku-${i.sku_id}">${esc(i.sku_text)}</a>`:'<span class="mut">SKU 없음</span>'}</span><span style="flex:1 1 220px">${esc(i.product_name)}${i.option_name?` <span class="mut">· ${esc(i.option_name)}</span>`:''}${IN.tab==='ready'?'':` <span class="tag">${esc(i.status_text||'')}</span>`}</span><span><b${i.qty>1?' style="color:var(--brand);font-size:17px"':''}>${num(i.qty)}</b>개 · ${inCur(i.unit_price*i.qty-(i.discount||0),o.currency)}</span></div>`).join('');
     const inp=(t,a,v,w,x='')=>`<label style="flex:1 1 ${w};min-width:${w}">${t}<input ${a} data-k="${K}" value="${esc(String(v??''))}" autocomplete="off" ${x}></label>`;
-    const form=edit?`<div class="infm"><b>포장·통관</b>${INF.map(([f,t,n,,w])=>f==='content'?`<label style="flex:1 1 ${w};min-width:${w}">${t}<select data-c="content" data-k="${K}">${[['Merchandise','상품'],['Gift','선물'],['Sample','견본'],['Document','서류']].map(([v,l])=>`<option value="${v}"${c.content===v?' selected':''}>${v} (${l})</option>`).join('')}</select></label>`
-        :inp(f==='value'?`${t} (${esc(c.currency||o.currency)})`:t,`data-c="${f}"`,c[f],w,(n?'inputmode="decimal" ':'')+(f==='item_name'?'list="in_names"':f==='hs_code'?'list="in_hs" inputmode="numeric"':''))).join('')}</div>`:'';
+    const inF=l=>l.map(([f,t,n,,w])=>f==='content'?`<label style="flex:1 1 ${w};min-width:${w}">${t}<select data-c="content" data-k="${K}">${[['Merchandise','상품'],['Gift','선물'],['Sample','견본'],['Document','서류']].map(([v,l])=>`<option value="${v}"${c.content===v?' selected':''}>${v} (${l})</option>`).join('')}</select></label>`
+        :inp(f==='value'?`${t} (${esc(c.currency||o.currency)})`:t,`data-c="${f}"`,c[f],w,(n?'inputmode="decimal" ':'')+(f==='item_name'?'list="in_names"':f==='hs_code'?'list="in_hs" inputmode="numeric"':''))).join('');
+    const form=edit?`<div class="infm"><b>포장·통관</b>${inF(INF.slice(0,-5))}</div><div class="infm in5">${inF(INF.slice(-5))}</div>`:'';
     const ppl=!edit||!IN.can?'':r?`<div class="infm"><b>받는 분</b>${INA.map(([f,t])=>inp(t,`data-r="${f}"`,r[f],f==='addr1'?'15em':['name','addr2','phone'].includes(f)?'10em':f==='country'||f==='state'?'4em':'7em')).join('')}</div>${r.tax?`<div class="hint" style="font-size:13px">${esc(r.tax.name)} 번호 <b class="code">${esc(r.tax.value)}</b> (엑셀에는 들어가지 않습니다)</div>`:''}${r.note?`<div class="hint" style="font-size:13px">구매자 메모: ${esc(r.note)}</div>`:''}`
       :`<div class="hint" style="font-size:13px">${IN.rs==='load'?'받는 분 정보를 읽는 중…':IN.rs==='err'?'받는 분 정보를 읽지 못했습니다. <button class="btn sm" id="in_retry">다시 읽기</button>':'판매처에서 받는 분을 찾지 못했습니다. 이미 발송했거나 취소된 주문일 수 있으니 새로 가져오기를 눌러 주세요.'}</div>`;
-    return `<section class="ditem" style="padding-top:12px"><div style="display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">${edit&&IN.can?`<input type="checkbox" data-o="${K}"${miss||!r?' disabled':(done?IN.on.has(k):!IN.off.has(k))?' checked':''} aria-label="${esc(o.order_no)} 엑셀에 넣기" style="width:22px;height:22px;min-height:0">`:''}<span class="tag ch">${esc(INC[o.channel]||o.channel)}</span><b>${esc(o.order_no)}</b><span class="tag">${esc(o.country||'나라 모름')}</span><span class="mut">${fmtFull(o.ordered_at)}</span>${o.exported_at?`<span class="tag st-done">출력 ${fmtFull(o.exported_at).slice(5)}</span>`:''}${done&&!soToday(o.exported_at)?'<span class="tag" style="background:var(--warn2);color:var(--warn)">아직 발송 처리 안 됨</span>':''}<span style="margin-left:auto">결제 <b>${inCur(o.payment_amount,o.currency)}</b> <span class="mut">(배송비 ${inCur(o.shipping_fee,o.currency)})</span></span></div>${it}${form}${ppl}${edit?`<div data-msg="${K}">${inMsg(o)}</div><div class="hint" data-st="${K}"></div>`:''}</section>`}).join('')
+    return `<section class="ditem" style="padding-top:12px"><div style="display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">${edit&&IN.can?`<input type="checkbox" data-o="${K}"${!r?' disabled':(done?IN.on.has(k):!IN.off.has(k))?' checked':''} aria-label="${esc(o.order_no)} 엑셀에 넣기" style="width:22px;height:22px;min-height:0">`:''}<span class="tag ch">${esc(INC[o.channel]||o.channel)}</span><b>${esc(o.order_no)}</b><span class="tag">${esc(o.country||'나라 모름')}</span><span class="mut">${fmtFull(o.ordered_at)}</span>${o.exported_at?`<span class="tag st-done">출력 ${fmtFull(o.exported_at).slice(5)}</span>`:''}${done&&!soToday(o.exported_at)?'<span class="tag" style="background:var(--warn2);color:var(--warn)">아직 발송 처리 안 됨</span>':''}<span style="margin-left:auto">결제 <b>${inCur(o.payment_amount,o.currency)}</b> <span class="mut">(배송비 ${inCur(o.shipping_fee,o.currency)})</span></span></div>${it}${form}${ppl}${edit?`<div data-msg="${K}">${inMsg(o)}</div><div class="hint" data-st="${K}"></div>`:''}</section>`}).join('')
     ||`<div class="empty">${IN.q?'조건에 맞는 주문이 없습니다.':IN.tab==='ready'?'보낼 주문이 없습니다.':done?'오늘 엑셀로 만든 주문이 없습니다.':'주문이 없습니다.'}</div>`}
-async function inExport(){const pick=inPick(),again=IN.tab==='done',b=$('#in_xl');if(!pick.length)return;b.disabled=true;b.textContent='만드는 중…';
+function inExport(){const pick=inPick(),bad=pick.filter(o=>inMiss(o).length),ok=pick.filter(o=>!inMiss(o).length);if(!pick.length)return;if(!bad.length)return inMake(pick);
+  modal(`<h3>아직 적지 않은 칸이 있습니다</h3>${bad.map(o=>`<p style="margin:6px 0"><b>${esc(o.order_no)}</b><br><span class="hint" style="font-size:13px">${esc(inMiss(o).join(', '))}</span></p>`).join('')}<div class="acts" style="margin-top:14px"><button class="btn" id="inX">돌아가서 적기</button><button class="btn" id="inAll">빈칸 그대로 ${pick.length}건 만들기</button>${ok.length?`<button class="btn pri" id="inOk">다 적은 ${ok.length}건만 만들기</button>`:''}</div>`);
+  $('#inX').onclick=closeModal;$('#inAll').onclick=()=>{closeModal();inMake(pick)};if(ok.length)$('#inOk').onclick=()=>{closeModal();inMake(ok)}}
+async function inMake(pick){const again=IN.tab==='done',b=$('#in_xl');b.disabled=true;b.textContent='만드는 중…';
   try{const ok=await Promise.all(pick.map(o=>inSave(soK(o))));if(ok.includes(false))throw new Error('저장하지 못한 주문이 있어 멈췄습니다. 빨간 글씨를 확인해 주세요');
     const ref=l=>l.map(o=>({channel:o.channel,order_no:o.order_no}));
     // 그사이 취소되거나 발송한 주문이 없는지 다시 확인. 주소는 화면에서 고친 것을 씀
@@ -1740,7 +1745,7 @@ async function inExport(){const pick=inPick(),again=IN.tab==='done',b=$('#in_xl'
   if($('#in_xl'))inPeople()}
 // 우체국에 올리던 파일의 A~U 칸 그대로. 제목 줄 없이 주문마다 한 줄
 function inBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('order_list');[22,16,30,14,18,8,11,6,5,26,13,5,6,9,8,8,6,13,6,6,6].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  list.forEach(o=>{const r=IN.r[soK(o)],c=inC(o),n=f=>inN(c[f]),t=v=>String(v??'').trim()||null;
+  list.forEach(o=>{const r=IN.r[soK(o)],c=inC(o),n=f=>{const v=inN(c[f]);return Number.isFinite(v)?v:null},t=v=>String(v??'').trim()||null;
     const x=ws.addRow([t(r.name),t(r.phone),t(r.addr1),t(r.addr2),t(r.city),t(r.state),t(r.zip),t(r.country),t(c.svc),t(c.item_name),t(c.content),t(c.mail),n('qty'),n('value'),n('gross_g'),n('net_g'),t(c.origin),t(c.hs_code),n('len_cm'),n('wid_cm'),n('hei_cm')]);
     [2,7,18].forEach(i=>x.getCell(i).numFmt='@');x.getCell(14).numFmt='0.00'});return wb}
 
