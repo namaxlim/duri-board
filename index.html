@@ -263,6 +263,7 @@ td.nosku{background:#fff2d6}
     <div class="grp">기초정보</div>
     <a class="nav" href="#vendors">거래처</a>
     <a class="nav" href="#channels">판매채널</a>
+    <a class="nav" href="#rates">환율·비율 설정</a>
     <div id="adminNav" class="hide">
       <div class="grp">관리자</div>
       <a class="nav" href="#staff">직원 관리</a>
@@ -390,6 +391,7 @@ async function route(){
     else if(k==='oe')await showOrderForm(+id);
     else if(k==='vendors')await showVendors();
     else if(k==='channels')showChannels();
+    else if(k==='rates')await showRates();
     else if(k==='staff'&&isAdmin())await showStaff();
     else if(k==='trash'&&isAdmin())await showTrash();
     else if(k==='backup'&&isAdmin())await showBackup();
@@ -631,6 +633,50 @@ function showChannels(){cur.boardId=null;
   <table><thead><tr><th>코드</th><th>채널</th><th>지역</th></tr></thead><tbody>
   ${S.channels.map(c=>`<tr><td><code>${esc(c.code)}</code></td><td>${esc(c.name)}</td><td>${c.region==='KR'?'국내':'해외'}</td></tr>`).join('')}</tbody></table>
   <p class="hint">채널 코드는 SKU 채널 매핑과 재고 연동에서 기준으로 쓰입니다.</p>`}
+
+// ── 환율·비율 설정 (#rates): 원가와 수익률 계산에 쓰는 값. 고칠 때마다 한 줄씩 쌓이고(cost_settings) 마지막 줄이 지금 값 ──
+const RTF=[['cny','위안 (1위안)','원',1],['usd','달러 (1달러)','원',1],['jpy100','엔 (100엔)','원',1],['vat','부가세','%'],['logistics','물류·통관','%'],['fee_cafe24','카페24 수수료·포장 등','%'],['fee_paypal','페이팔 수수료','%'],['fee_shopify','쇼피파이 수수료','%']];
+const rtN=v=>v===null||v===undefined||v===''?'':Number(Number(v).toFixed(2)).toLocaleString('ko-KR',{maximumFractionDigits:2});
+async function rtLoad(n){const {data,error}=await sb.from('cost_settings').select('*').order('id',{ascending:false}).limit(n);if(error)throw error;return data}
+async function showRates(){cur.boardId=null;
+  const [log,fx]=await Promise.all([rtLoad(30),sb.from('exchange_rates').select('*').in('currency',['CNY','USD','JPY']).order('month',{ascending:false}).limit(9)]);if(fx.error)throw fx.error;
+  const now=log[0]||{},adm=isAdmin(),ref={};
+  for(const [k,c] of [['cny','CNY'],['usd','USD'],['jpy100','JPY']])ref[k]=fx.data.filter(x=>x.currency===c).slice(0,3).map(x=>({m:Number(x.month.slice(5,7)),v:Number(x.krw_per_unit)/x.unit*(c==='JPY'?100:1)}));
+  const fld=([k,l,u,cu])=>`<div><label for="rt_${k}">${l}${cu?'':' ('+u+')'}</label><div style="display:flex;align-items:center;gap:8px"><input id="rt_${k}" inputmode="decimal" autocomplete="off" value="${esc(rtN(now[k]))}" ${adm?'':'disabled'} placeholder="${cu?'비우면 월평균':''}" style="text-align:right"><span>${u}</span></div>${cu?`<div class="hint">월평균: ${ref[k].map(x=>`${x.m}월 ${rtN(x.v)}`).join(' · ')||'자료 없음'}</div>`:''}</div>`;
+  const sec=(t,d,ks)=>`<h3 class="sh" style="margin-top:18px">${t}</h3><p class="hint" style="margin:0 0 4px">${d}</p><div class="g3">${RTF.filter(f=>ks.includes(f[0])).map(fld).join('')}</div>`;
+  const diff=(a,b)=>!b?esc(a.memo||'처음 값'):RTF.filter(([k])=>Number(a[k]??-1)!==Number(b[k]??-1)).map(([k,l,u])=>`${esc(l)} ${b[k]==null?'월평균':rtN(b[k])+u} → <b>${a[k]==null?'월평균':rtN(a[k])+u}</b>`).join('<br>')+(a.memo?`<br><small>${esc(a.memo)}</small>`:'');
+  view.innerHTML=`<div class="top"><h2>환율·비율 설정</h2><div class="desc">여기 적은 값으로 SKU의 원가와 수익률을 계산합니다. 지난 발주 금액은 바뀌지 않습니다.${adm?'':' 고치기는 관리자만 할 수 있습니다.'}</div></div>
+  <div class="form">
+    ${sec('예상 환율','앞으로의 가격을 정할 때 쓸 환율입니다. 비워 두면 월평균으로 계산합니다.',['cny','usd','jpy100'])}
+    ${sec('해외에서 살 때 더하는 비용','공장 단가에 더합니다. 국내 매입에는 더하지 않습니다.',['vat','logistics'])}
+    ${sec('팔 때 빠지는 비용','판매가에서 뺀 뒤 수익률을 계산합니다.',['fee_cafe24','fee_paypal','fee_shopify'])}
+    ${adm?`<label for="rt_memo">메모 (선택)</label><input id="rt_memo" maxlength="200" placeholder="예: 2027년 상반기 예상 환율">
+    <div id="rt_out" aria-live="polite"></div>
+    <div class="acts" style="margin-top:16px"><button type="button" class="btn" id="rt_prev">결과 미리 보기</button><button type="button" class="btn pri" id="rt_save" disabled>저장</button></div>`:''}
+  </div>
+  <h3 class="sh" style="margin-top:20px">바꾼 기록</h3>
+  <table class="stack"><thead><tr><th>날짜</th><th>바뀐 값</th><th></th></tr></thead><tbody>${log.map((r,i)=>`<tr><td style="white-space:nowrap">${esc(fmtFull(r.created_at))}</td><td>${i===log.length-1&&log.length===30?'더 이전 기록은 생략':diff(r,log[i+1])}</td><td>${adm&&i?`<button type="button" class="btn sm" data-rt="${i}">이 값 불러오기</button>`:i?'':'<span class="tag">지금 값</span>'}</td></tr>`).join('')}</tbody></table>`;
+  if(!adm)return;
+  const out=$('#rt_out'),sv=$('#rt_save'),pv=$('#rt_prev');let ok=null,seq=0;
+  const read=()=>{const o={};for(const [k,l,,cu] of RTF){const t=$('#rt_'+k).value.replace(/[,\s원%]/g,'');if(t===''){if(!cu)throw new Error(`${l} 값을 적어 주세요. 없으면 0을 적습니다.`);o[k]=null;continue}
+      const n=Number(t);if(!Number.isFinite(n)||n<0||(cu&&n===0))throw new Error(`${l}: 숫자를 확인해 주세요.`);if(!cu&&n>(k==='fee_paypal'||k==='fee_shopify'?45:k==='fee_cafe24'?90:100))throw new Error(`${l}: 너무 큰 숫자입니다.`);o[k]=n}return o};
+  const stale=()=>{seq++;ok=null;sv.disabled=true;out.innerHTML='';pv.disabled=false};
+  RTF.forEach(([k])=>$('#rt_'+k).oninput=stale);
+  view.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{const r=log[b.dataset.rt];RTF.forEach(([k])=>$('#rt_'+k).value=rtN(r[k]));stale();toast('불러왔습니다. 미리 보고 저장하세요');window.scrollTo({top:0})});
+  pv.onclick=async()=>{let o;try{o=read()}catch(e){out.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+    if(RTF.every(([k])=>Number(o[k]??-1)===Number(now[k]??-1))){out.innerHTML='<p class="hint">지금 값과 같습니다.</p>';return}
+    const my=++seq;pv.disabled=true;out.innerHTML='<p class="hint">계산하는 중…</p>';
+    const {data:d,error}=await sb.rpc('cost_preview',{p:o});if(my!==seq)return;pv.disabled=false;
+    if(error){out.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+    const far=RTF.filter(([k,,,cu])=>cu&&o[k]!=null&&ref[k][0]&&Math.abs(o[k]/ref[k][0].v-1)>.2).map(([k,l])=>`${l} ${rtN(o[k])}원은 최근 월평균 ${rtN(ref[k][0].v)}원과 많이 다릅니다.`);
+    const row=(n,x)=>[['60% 미만','a60','b60'],['40% 미만','a40','b40']].map(([t,a,b],i)=>`<tr>${i?'':`<td rowspan="2"><b>${n}</b><br><small>${num(x.n)}개, 중간값 ${rtN(x.am)}% → ${rtN(x.bm)}%</small></td>`}<td style="white-space:nowrap">${t}</td><td class="n">${num(x[a])}</td><td class="n"><b>${num(x[b])}</b></td></tr>`).join('');
+    out.innerHTML=`<h3 class="sh" style="margin-top:18px">이렇게 바뀝니다</h3>${far.map(t=>`<p class="err">${esc(t)} 맞는지 확인하세요.</p>`).join('')}
+      <p style="margin:0 0 8px">원가가 있는 SKU ${num(d.total)}개 중 <b>${num(d.changed)}개</b>의 원가가 바뀝니다${d.changed?` (오름 ${num(d.up)}, 내림 ${num(d.down)}, 중간값 ${d.pct>0?'+':''}${rtN(d.pct)}%)`:''}.</p>
+      <table><thead><tr><th>수익률</th><th></th><th class="n">지금</th><th class="n">바꾼 뒤</th></tr></thead><tbody>${row('카페24',d.c24)}${row('쇼피파이',d.shop)}</tbody></table>`;
+    ok=o;sv.disabled=false};
+  sv.onclick=async()=>{if(!ok)return;sv.disabled=true;const {error}=await sb.from('cost_settings').insert({...ok,memo:$('#rt_memo').value.trim()||null});
+    if(error){fail(error);sv.disabled=false;return}SK.loaded=false;await showRates();toast('저장했습니다. 원가와 수익률에 바로 적용됩니다')};
+}
 
 // ── 발주 (목록 #orders, 상세 #o-12, 새 발주 #on, 수정 #oe-12, SKU 조회 #prices · #pr-품목번호) ──
 const PO={rows:null,sk:{},cm:{},f:{q:'',y:'',v:'',t:''},pf:{q:'',t:'',s:'date'},sel:null,col:'',d:null};
@@ -1033,7 +1079,7 @@ const qv=(s,k)=>!tracked(s)?'—':isUnc(s)?UNC:num(stk(s)[k]);
 const cst=s=>SK.cost[s.id]||{};
 const costTxt=s=>{const c=cst(s);if(c.cost_krw==null)return '<span class="hint">—</span>';
   return c.missing?`<span class="hint" title="원가를 모르는 구성품 ${c.missing}개는 빠진 금액">${won(c.cost_krw)}+</span>`:won(c.cost_krw)};
-// 수익률 = (카페24 판매가 × 0.9 − 원가) ÷ 판매가. 원가를 모르면 비움
+// 수익률 = (카페24 판매가 − 카페24 비용 − 원가) ÷ 판매가. 비율은 cost_settings(#rates). 원가를 모르면 비움
 const MG={lo:40,mid:60};
 const mgOf=(s,k='margin_c24')=>{const v=cst(s)[k];return v==null?null:Number(v)};
 // 수익률 필터 값: 앞에 s가 붙으면 쇼피파이, b는 두 곳 모두
@@ -1045,9 +1091,10 @@ const shopTxt=s=>cst(s).price_shop==null?'<span class="hint">—</span>':`<span 
 const mgOk=(s,f)=>{if(f==='bmid')return mgOk(s,'mid')&&mgOk(s,'smid');const v=mgOf(s,mgKey(f));if(f[0]==='s')f=f.slice(1);return f==='x'?v==null:v!=null&&(f==='lo'?v<MG.lo:f==='mid'?v<MG.mid:true)};
 const costSrc=s=>{const c=cst(s),d=c.cost_date||'';
   if(c.source==='bom')return c.missing?`구성품 합계. ${c.missing}개는 원가를 몰라 빠짐`:`구성품 합계. 가장 오래된 단가 ${d}`;
-  if(c.source==='purchase')return `공장 단가 ${Number(c.unit_price)} ${c.currency} (발주 ${d})${Number(c.markup)>1?' + 부가세·물류 '+Math.round((c.markup-1)*100)+'%':''}`;
-  if(c.source==='manual')return `직접 입력 ${d}${c.note?' · '+c.note:''}`;
+  if(c.source==='purchase')return `공장 단가 ${Number(c.unit_price)} ${c.currency}${c.currency!=='KRW'&&c.fx_rate?` × ${rtN(c.fx_rate)}원`:''} (발주 ${d})${Number(c.markup)>1?' + 부가세·물류 '+Math.round((c.markup-1)*100)+'%':''}`;
+  if(c.source==='manual')return `직접 입력 ${d}${c.note?' · '+c.note:''}${rtMoved(s)?` (지금 설정으로 다시 계산함. 처음 넣은 값 ${won(s.cost_krw)}원)`:''}`;
   return '발주 이력도, 직접 입력한 값도 없음'};
+const rtMoved=s=>{const c=cst(s);return c.source==='manual'&&c.follows&&Math.abs(Number(c.cost_krw)-Number(s.cost_krw))>0.5};
 const skuById=id=>SK.rows.find(s=>s.id==id);
 const mById=id=>SK.masters.find(m=>m.id==id);
 const slavesOf=m=>SK.rows.filter(s=>s.master_id===m.id);
@@ -1064,10 +1111,10 @@ const id3=v=>v===null||v===undefined||v===''?'':String(Math.round(Number(v)*10))
 
 async function fetchAll(q){let out=[],from=0;for(;;){const {data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out;from+=1000}}
 async function loadSkus(){
-  const [ms,rows,st,co,cs]=await Promise.all([fetchAll(()=>sb.from('sku_masters').select('*').order('code')),
+  const [ms,rows,st,co,cs,cr]=await Promise.all([fetchAll(()=>sb.from('sku_masters').select('*').order('code')),
     fetchAll(()=>sb.from('skus').select('*,sku_channels(*),sku_channel_links(*)').order('sku')),fetchAll(()=>sb.from('sku_stock').select('*').order('sku_id')),
-    fetchAll(()=>sb.from('sku_margin').select('*').order('sku_id')),sb.from('color_codes').select('*').order('grp').order('sort')]);
-  if(cs.error)throw cs.error;
+    fetchAll(()=>sb.from('sku_margin').select('*').order('sku_id')),sb.from('color_codes').select('*').order('grp').order('sort'),rtLoad(1)]);
+  if(cs.error)throw cs.error;SK.rate=cr[0]||null;
   SK.masters=ms;SK.rows=rows;SK.colors=cs.data;SK.kits=null;SK.stock={};st.forEach(s=>SK.stock[s.sku_id]=s);SK.cost={};co.forEach(c=>SK.cost[c.sku_id]=c);SK.loaded=true;PO.rows=null;
 }
 function hay(m){return [m.code,brandName(m.brand),m.brand,m.name_ko,m.name_en,m.brand_part_no,...slavesOf(m).flatMap(s=>[s.sku,s.barcode,...chAll(s).flatMap(c=>[c.channel_code,c.channel_sku])])].join(' ').toLowerCase()}
@@ -1295,7 +1342,7 @@ async function showSku(id){cur.boardId=null;
   view.innerHTML=`<div class="top"><a href="#m-${m.id}" class="btn" style="text-decoration:none">← ${esc(m.code)}</a><h2 class="code" style="font-size:22px">${esc(s.sku)}</h2>${kindTag(m.kind)}
     ${isAdmin()?'<button class="btn danger" data-act="skuDel">삭제</button>':''}</div>
   <div class="desc" style="margin:-6px 0 12px;color:var(--sub)">${esc(m.name_ko)} · ${esc(CAT[m.category]||m.category)}${m.brand!=='own'?' · '+esc(brandName(m.brand))+(m.brand_part_no?' '+esc(m.brand_part_no):''):''}</div>
-  <div class="stats"><span class="${isLow(s)?'w':''}"><b>${qv(s,'total')}</b>${isSet?'만들 수 있는 세트 수':'재고'} (안전재고 ${num(s.safety_stock||0)})</span>${s.counted_at&&!isSet?`<span><b>${esc(fmtFull(s.counted_at))}</b>마지막으로 센 때</span>`:''}<span><b>${costTxt(s)}</b>원가 (원) · ${esc(costSrc(s))}</span>${cst(s).price_c24!=null?`<span><b>${priceTxt(s)}</b>카페24 판매가${Number(cst(s).price_c24_max)>Number(cst(s).price_c24)?` (가장 비싼 곳은 ${won(cst(s).price_c24_max)})`:''}</span><span title="(판매가 × 0.9 − 원가) ÷ 판매가"><b>${mgTxt(s)}</b>카페24 수익률</span>`:''}${cst(s).price_shop!=null?`<span><b>${shopTxt(s)}</b>쇼피파이 판매가${Number(cst(s).price_shop_max)>Number(cst(s).price_shop)?` (가장 비싼 곳은 ${usd(cst(s).price_shop_max)})`:''}</span><span title="(판매가 × 월평균 환율 × 0.93 − 원가) ÷ 판매가. 수수료 7%, 배송비는 고객 부담"><b>${mgTxt(s,'margin_shop')}</b>쇼피파이 수익률</span>`:''}</div>
+  <div class="stats"><span class="${isLow(s)?'w':''}"><b>${qv(s,'total')}</b>${isSet?'만들 수 있는 세트 수':'재고'} (안전재고 ${num(s.safety_stock||0)})</span>${s.counted_at&&!isSet?`<span><b>${esc(fmtFull(s.counted_at))}</b>마지막으로 센 때</span>`:''}<span><b>${costTxt(s)}</b>원가 (원) · ${esc(costSrc(s))}</span>${cst(s).price_c24!=null?`<span><b>${priceTxt(s)}</b>카페24 판매가${Number(cst(s).price_c24_max)>Number(cst(s).price_c24)?` (가장 비싼 곳은 ${won(cst(s).price_c24_max)})`:''}</span><span title="(판매가 − 카페24 비용 ${rtN(SK.rate?.fee_cafe24)}% − 원가) ÷ 판매가"><b>${mgTxt(s)}</b>카페24 수익률</span>`:''}${cst(s).price_shop!=null?`<span><b>${shopTxt(s)}</b>쇼피파이 판매가${Number(cst(s).price_shop_max)>Number(cst(s).price_shop)?` (가장 비싼 곳은 ${usd(cst(s).price_shop_max)})`:''}</span><span title="(판매가 × ${rtN(cst(s).usd_krw)}원 − 수수료 ${rtN(Number(SK.rate?.fee_paypal||0)+Number(SK.rate?.fee_shopify||0))}% − 원가) ÷ 판매가. 배송비는 고객 부담"><b>${mgTxt(s,'margin_shop')}</b>쇼피파이 수익률</span>`:''}</div>
   ${!isSet&&tracked(s)?`<div class="form" style="margin-bottom:16px;display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="flex:0 1 180px"><label for="one_cnt">창고에서 센 수량</label><input id="one_cnt" data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1"></div><button type="button" class="btn pri" id="oneSave">센 수량 저장</button></div>`:''}
   ${isSet||isAsm?`<section class="form" style="margin-bottom:16px">
     <h3 class="sh">구성품 (BOM)</h3>
