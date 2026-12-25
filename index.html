@@ -36,14 +36,21 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 #app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
 #side{background:var(--side);color:#dfeceb;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
 #side .logo{font-weight:800;font-size:17px;padding:0 8px 14px;color:#fff}
-#side .grp{font-size:12px;color:#8fb0ad;margin:16px 8px 6px;display:flex;justify-content:space-between;align-items:center}
-#side .grp button{background:none;border:0;color:#bfe0dc;font-size:18px;line-height:1;padding:0 4px}
+#side{display:flex;flex-direction:column}#side>*{flex:none}
+#side .mg{border-top:1px solid #23413f}#side .mg:last-of-type{border-bottom:1px solid #23413f}
+#side .mh{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 10px;background:none;border:0;color:#fff;font-weight:700;font-size:15px;text-align:left}
+#side .mh:hover{background:#1b3a3e}#side .mh:focus-visible{outline:2px solid #8fd0c8;outline-offset:-2px}
+#side .mh i{width:8px;height:8px;border-right:1.5px solid #a9c6c3;border-bottom:1.5px solid #a9c6c3;transform:translateY(-2px) rotate(45deg)}
+#side .mg.open .mh i{transform:translateY(2px) rotate(225deg)}
+#side .mb{display:none;padding:2px 0 10px}#side .mg.open .mb{display:block}
+#side .mg.alert:not(.open) .mh::after{content:"";width:8px;height:8px;border-radius:50%;background:#f0705f;order:1;margin-left:8px}#side .mg.alert .mh i{order:2;margin-left:auto}
+#side .mnew{background:none;border:0;color:#a9c6c3;font-size:13px;padding:8px 10px}#side .mnew:hover{color:#fff}
 #side a.nav{display:flex;justify-content:space-between;gap:6px;color:#dfeceb;text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
 #side a.nav:hover{background:#1b3a3e}
 #side a.nav.on{background:#23514f;color:#fff;font-weight:600}
 #side a.nav small{color:#8fb0ad}
 #side .me .btn{color:var(--ink)}
-#side .me{margin-top:20px;padding:10px;border-top:1px solid #23413f;font-size:13px;color:#a9c6c3}
+#side .me{margin-top:auto;padding:14px 10px 0;font-size:13px;color:#a9c6c3}
 main{padding:20px clamp(14px,3vw,36px) 60px;max-width:1100px;width:100%}
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .top h2{margin:0;font-size:22px;flex:1 1 auto}
@@ -253,33 +260,38 @@ td.nosku{background:#fff2d6}
 <div id="app" class="hide">
   <nav id="side">
     <div class="logo">두리피싱 업무</div>
-    <a class="nav" href="#home">전체 최근 글</a>
-    <a class="nav" href="#mine">내가 쓴 글</a>
-    <div class="grp">제품</div>
-    <a class="nav" href="#skus">SKU (MASTER·SLAVE)</a>
-    <a class="nav" href="#moves">입출고 기록</a>
-    <a class="nav" href="#stock">채널 재고 점검</a>
-    <div class="grp">판매</div>
-    <a class="nav" href="#sales">판매 주문 (국내)</a>
-    <a class="nav" href="#intl">판매 주문 (해외)</a>
-    <div class="grp">발주</div>
-    <a class="nav" href="#orders">발주 목록</a>
-    <a class="nav" href="#prices">SKU 조회</a>
-    <div class="grp">게시판 <button type="button" data-act="newBoard" title="새 게시판" aria-label="새 게시판">+</button></div>
-    <div id="boardNav"></div>
-    <div class="grp">기초정보</div>
-    <a class="nav" href="#vendors">거래처</a>
-    <a class="nav" href="#channels">판매채널</a>
-    <a class="nav" href="#rates">환율·비율 설정</a>
-    <a class="nav" href="#boxes">박스</a>
-    <a class="nav" href="#packs">자주 나가는 물품</a>
-    <div id="adminNav" class="hide">
-      <div class="grp">관리자</div>
+    <section class="mg"><button type="button" class="mh" aria-expanded="false">판매<i aria-hidden="true"></i></button><div class="mb">
+      <a class="nav" href="#sales">판매 주문 (국내)</a>
+      <a class="nav" href="#intl">판매 주문 (해외)</a>
+    </div></section>
+    <section class="mg"><button type="button" class="mh" aria-expanded="false">제품<i aria-hidden="true"></i></button><div class="mb">
+      <a class="nav" href="#skus">SKU (MASTER·SLAVE)</a>
+      <a class="nav" href="#moves">입출고 기록</a>
+      <a class="nav" href="#stock">채널 재고 점검</a>
+    </div></section>
+    <section class="mg"><button type="button" class="mh" aria-expanded="false">발주<i aria-hidden="true"></i></button><div class="mb">
+      <a class="nav" href="#orders">발주 목록</a>
+      <a class="nav" href="#prices">SKU 조회</a>
+    </div></section>
+    <section class="mg"><button type="button" class="mh" aria-expanded="false">게시판<i aria-hidden="true"></i></button><div class="mb">
+      <a class="nav" href="#home">전체 최근 글</a>
+      <a class="nav" href="#mine">내가 쓴 글</a>
+      <div id="boardNav"></div>
+      <button type="button" class="mnew" data-act="newBoard">+ 새 게시판</button>
+    </div></section>
+    <section class="mg"><button type="button" class="mh" aria-expanded="false">기초정보<i aria-hidden="true"></i></button><div class="mb">
+      <a class="nav" href="#boxes">박스</a>
+      <a class="nav" href="#packs">자주 나가는 물품</a>
+      <a class="nav" href="#rates">환율·비율 설정</a>
+      <a class="nav" href="#vendors">거래처</a>
+      <a class="nav" href="#channels">판매채널</a>
+    </div></section>
+    <section class="mg hide" id="adminNav"><button type="button" class="mh" aria-expanded="false">관리자<i aria-hidden="true"></i></button><div class="mb">
+      <a class="nav" href="#tax">세금 대조</a>
+      <a class="nav" href="#backup" id="bkNav">백업</a>
       <a class="nav" href="#staff">직원 관리</a>
       <a class="nav" href="#trash">휴지통</a>
-      <a class="nav" href="#backup" id="bkNav">백업</a>
-      <a class="nav" href="#tax">세금 대조</a>
-    </div>
+    </div></section>
     <div class="me"><div id="meName"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="changePw">비밀번호 변경</button><button class="btn sm" data-act="logout">로그아웃</button></div></div>
   </nav>
   <main>
@@ -372,7 +384,10 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})}
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
+// 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
+function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
 
 // ── 라우팅 (#b-3, #p-12, #w-3 새글, #e-12 수정) ──
 const cur={boardId:null};
@@ -1080,7 +1095,7 @@ function bkRestore(x){ // 자료 복구용 SQL. 숫자가 바뀌지 않도록 DB
 const mb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.ceil(n/1024)+'KB';
 async function bkLast(){const {data,error}=await sb.from('backup_logs').select('*').order('created_at',{ascending:false}).limit(10);if(error)throw error;return data}
 async function bkNag(){try{const l=(await bkLast())[0],n=l?Math.floor((Date.now()-new Date(l.created_at))/864e5):null,el=$('#bkNav');
-  el.innerHTML='백업'+(n===null?' <span class="tag" style="background:#fbe3e0;color:#8f2a1e">아직 없음</span>':n>=7?` <span class="tag" style="background:#fbe3e0;color:#8f2a1e">${n}일 지남</span>`:'')}catch(e){console.error(e)}}
+  el.innerHTML='백업'+(n===null?' <span class="tag" style="background:#fbe3e0;color:#8f2a1e">아직 없음</span>':n>=7?` <span class="tag" style="background:#fbe3e0;color:#8f2a1e">${n}일 지남</span>`:'');$('#adminNav').classList.toggle('alert',n===null||n>=7)}catch(e){console.error(e)}}
 // ── 세금 대조 (#tax): tax.html을 끼워 보여 줌. 자료는 tax_docs 표에만 있고 관리자만 읽을 수 있음 ──
 function showTax(){$('main').classList.add('wide');view.innerHTML='<iframe id="taxF" src="tax.html?v=5" title="세금 대조" style="display:block;width:100%;height:80vh;border:0;border-radius:12px"></iframe>';
   const f=$('#taxF');f.onload=()=>{const d=f.contentDocument;new f.contentWindow.ResizeObserver(()=>{f.style.height=d.body.offsetHeight+2+'px'}).observe(d.body)}}
@@ -2085,7 +2100,7 @@ function gsearch(){const q=$('#gq').value.trim();if(!q)return;sessionStorage.set
   if(location.hash==='#search')route();else location.hash='#search'}
 $('#gq').addEventListener('keydown',e=>{if(e.key==='Enter')gsearch()});
 $('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
-$('#side').addEventListener('click',e=>{if(e.target.id==='side'&&innerWidth<=800)$('#side').classList.remove('open')});
+$('#side').addEventListener('click',e=>{const h=e.target.closest('.mh');if(h){const g=h.parentElement;openNav(g.classList.contains('open')?null:g);return}if(e.target.id==='side'&&innerWidth<=800)$('#side').classList.remove('open')});
 // ── 비밀번호 변경 / 찾기 ──
 const PW_ERR={'New password should be different from the old password.':'지금 쓰는 비밀번호와 다른 비밀번호를 입력하세요.',
   'Password should be at least 6 characters.':'비밀번호는 6자 이상이어야 합니다.'};
