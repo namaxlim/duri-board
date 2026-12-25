@@ -144,7 +144,7 @@ td.code,.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-s
 @media(min-width:1280px){
   main.wide{max-width:none}
   .mduo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
-  .mduo .slv{position:sticky;top:16px;max-height:max(480px,calc(100vh - 155px));display:flex;flex-direction:column;margin-top:0!important;padding-left:20px;padding-right:20px}
+  .mduo .slv{position:sticky;top:16px;max-height:max(480px,calc(100vh - 155px));display:flex;flex-direction:column;overflow-y:auto;margin-top:0!important;padding-left:20px;padding-right:20px}
   .mduo .slv>*{flex:none}
   .mduo .slv>.scroll{flex:0 1 auto;min-height:160px;overflow:auto;border:1px solid var(--line);border-radius:12px}
   .mduo .slv>.scroll table{overflow:visible;border:0}
@@ -210,7 +210,7 @@ td.nosku{background:#fff2d6}
 .cstab .so2{font-weight:700;color:var(--brand);font-size:17px}
 .csm{min-width:112px}.csm.refill{background:#fff2d6;color:#7a5600}.csm.soldout,.csm.discontinued{background:#eee;color:#555}
 .infm{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:end;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.infm>b{flex:1 0 100%;font-size:13px}.infm label{margin:0;font-size:12px}.infm input,.infm select{display:block;width:100%;margin-top:3px;padding:6px 8px;font-size:15px}
-.infm.in5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:0;padding-top:0}.in5 label{min-width:0!important;white-space:nowrap}
+.infm.inbx{border-top:0;padding-top:0}.inbx label{white-space:nowrap}.inbx input::placeholder{color:var(--brand);opacity:1}.wgin{width:92px;min-height:0;padding:3px 8px;font-size:14px}
 .cserr{background:var(--warn2);color:var(--warn);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px}
 .slv{min-width:0}@media(max-width:760px){.mduo{display:flex;flex-direction:column}.mduo>*{min-width:0}.mduo .slv{order:-1;margin-top:0!important;margin-bottom:16px}}
 </style>
@@ -267,6 +267,7 @@ td.nosku{background:#fff2d6}
     <a class="nav" href="#vendors">거래처</a>
     <a class="nav" href="#channels">판매채널</a>
     <a class="nav" href="#rates">환율·비율 설정</a>
+    <a class="nav" href="#boxes">박스</a>
     <div id="adminNav" class="hide">
       <div class="grp">관리자</div>
       <a class="nav" href="#staff">직원 관리</a>
@@ -396,6 +397,7 @@ async function route(){
     else if(k==='vendors')await showVendors();
     else if(k==='channels')showChannels();
     else if(k==='rates')await showRates();
+    else if(k==='boxes')await showBoxes();
     else if(k==='staff'&&isAdmin())await showStaff();
     else if(k==='trash'&&isAdmin())await showTrash();
     else if(k==='backup'&&isAdmin())await showBackup();
@@ -637,6 +639,39 @@ function showChannels(){cur.boardId=null;
   <table><thead><tr><th>코드</th><th>채널</th><th>지역</th></tr></thead><tbody>
   ${S.channels.map(c=>`<tr><td><code>${esc(c.code)}</code></td><td>${esc(c.name)}</td><td>${c.region==='KR'?'국내':'해외'}</td></tr>`).join('')}</tbody></table>
   <p class="hint">채널 코드는 SKU 채널 매핑과 재고 연동에서 기준으로 쓰입니다.</p>`}
+
+// ── 박스 (#boxes): 해외 발송용 박스의 바깥 치수와 빈 박스 무게. 지우지 않고 '안 씀'으로 숨김 ──
+const BXK={box:'상자',tube:'지관',bag:'봉투'};
+const bxVol=b=>b.len_cm*b.wid_cm*b.hei_cm/6; // 부피무게(g) = 가로×세로×높이÷6000 (K-Packet)
+const gT=g=>Math.ceil(g/100-1e-9)*100; // K-Packet 요금 구간 (100g마다)
+const bxBig=b=>Math.max(b.len_cm,b.wid_cm,b.hei_cm)>60||(+b.len_cm)+(+b.wid_cm)+(+b.hei_cm)>90; // K-Packet: 긴 변 60cm, 세 변 합 90cm까지
+const g1=v=>num(Math.round(v*10)/10);
+// 무게 읽기: 23.5 또는 23/10 (10개를 재서 나눔)
+const wgv=t=>{t=String(t??'').replace(/[,\s]|g$/gi,'');if(t==='')return null;const m=t.match(/^(\d*\.?\d+)(?:\/(\d+))?$/);if(!m)return NaN;const v=Math.round(+m[1]/(m[2]===undefined?1:+m[2])*100)/100;return v>0&&Number.isFinite(v)?v:NaN};
+async function bxLoad(){const {data,error}=await sb.from('shipping_boxes').select('*').limit(500);if(error)throw error;return data.sort((a,b)=>bxVol(a)-bxVol(b)||a.code.localeCompare(b.code,'ko',{numeric:true}))}
+async function showBoxes(){cur.boardId=null;const L=await bxLoad();
+  view.innerHTML=`<div class="top"><h2>박스</h2><button class="btn pri" id="bxNew">박스 추가</button><div class="desc">해외 발송에 쓰는 박스입니다. 판매 주문 (해외)에서 고르면 치수와 박스 무게가 들어갑니다.</div></div>
+  <div class="scroll"><table><thead><tr><th>박스</th><th>종류</th><th class="n">바깥 치수 (cm)</th><th class="n">부피무게</th><th class="n">요금 구간</th><th class="n">박스 무게</th><th class="n">담을 수 있는 무게</th><th>메모</th><th></th></tr></thead><tbody>
+  ${L.map(b=>{const v=bxVol(b),t=gT(v),big=bxBig(b)||v>2000;return `<tr${b.is_active?'':' style="opacity:.55"'}><td><b>${esc(b.code)}</b>${b.is_active?'':' (안 씀)'}</td><td>${BXK[b.kind]}</td><td class="n" style="white-space:nowrap">${+b.len_cm} × ${+b.wid_cm} × ${+b.hei_cm}</td><td class="n">${g1(v)}g</td><td class="n">${big?'<span class="hint">K-Packet 안 됨</span>':num(t)+'g'}</td><td class="n">${b.weight_g?g1(b.weight_g)+'g':'<span class="low">모름</span>'}</td><td class="n">${big||!b.weight_g?'<span class="hint">—</span>':g1(t-b.weight_g)+'g'}</td><td><small>${esc(b.memo||'')}</small></td><td><button class="btn sm" data-bx="${b.id}">수정</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">등록된 박스가 없습니다.</td></tr>'}
+  </tbody></table></div>
+  <p class="hint">부피무게는 가로×세로×높이÷6,000입니다. ‘담을 수 있는 무게’는 이 박스의 가장 싼 요금 구간 안에서 담을 수 있는 내용물과 완충재의 무게입니다.</p>`;
+  $('#bxNew').onclick=()=>boxForm();view.querySelectorAll('[data-bx]').forEach(e=>e.onclick=()=>boxForm(L.find(b=>b.id==e.dataset.bx)))}
+function boxForm(v){v=v||{code:'',kind:'box',len_cm:'',wid_cm:'',hei_cm:'',weight_g:'',memo:'',is_active:true};
+  modal(`<h3>${v.id?'박스 수정':'박스 추가'}</h3><div class="g2"><div><label for="bx_code">품번</label><input id="bx_code" value="${esc(v.code)}" maxlength="60"></div>
+    <div><label for="bx_kind">종류</label><select id="bx_kind">${Object.entries(BXK).map(([k,t])=>`<option value="${k}"${v.kind===k?' selected':''}>${t}</option>`).join('')}</select></div></div>
+    <div class="g3">${[['len_cm','가로'],['wid_cm','세로'],['hei_cm','높이']].map(([f,t])=>`<div><label for="bx_${f}">${t} (바깥, cm)</label><input id="bx_${f}" inputmode="decimal" value="${v[f]===''?'':+v[f]}"></div>`).join('')}</div>
+    <label for="bx_weight_g">빈 박스 무게 (g)</label><input id="bx_weight_g" inputmode="decimal" value="${v.weight_g?+v.weight_g:''}" placeholder="모르면 비워 두세요">
+    <label for="bx_memo">메모</label><input id="bx_memo" value="${esc(v.memo||'')}" maxlength="200">
+    ${v.id?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="bx_act"${v.is_active?' checked':''}> 사용 중</label>`:''}
+    <div class="hint" id="bxCalc" style="margin-top:10px;font-size:13px"></div><div id="bxErr" class="err"></div>
+    <div class="acts" style="margin-top:14px"><button class="btn" id="bxNo">취소</button><button class="btn pri" id="bxOk">저장</button></div>`);
+  const nf=['len_cm','wid_cm','hei_cm','weight_g'],rd=()=>Object.fromEntries(nf.map(f=>[f,inN($('#bx_'+f).value)]));
+  const calc=()=>{const r=rd(),vol=bxVol(r);$('#bxCalc').textContent=vol>0?`부피무게 ${g1(vol)}g · ${bxBig(r)||vol>2000?'K-Packet으로 보낼 수 없는 크기':`요금 구간 ${num(gT(vol))}g`}`:''};calc();$('#modalBox').oninput=calc;
+  $('#bxNo').onclick=closeModal;$('#bxOk').onclick=async()=>{const r=rd(),row={code:$('#bx_code').value.trim(),kind:$('#bx_kind').value,memo:$('#bx_memo').value.trim()||null,...r};if(v.id)row.is_active=$('#bx_act').checked;
+    if($('#bx_weight_g').value.trim()==='')row.weight_g=null;const err=t=>$('#bxErr').textContent=t;
+    if(!row.code)return err('품번을 적어 주세요.');if(nf.some(f=>row[f]!==null&&!(row[f]>0&&Number.isFinite(row[f]))))return err('치수와 무게는 0보다 큰 숫자로 적어 주세요.');
+    $('#bxOk').disabled=true;const {error}=v.id?await sb.from('shipping_boxes').update(row).eq('id',v.id):await sb.from('shipping_boxes').insert(row);
+    if(error){$('#bxOk').disabled=false;return err(error.code==='23505'?'같은 품번이 이미 있습니다.':error.message)}closeModal();await showBoxes();toast('저장했습니다')}}
 
 // ── 환율·비율 설정 (#rates): 원가와 수익률 계산에 쓰는 값. 고칠 때마다 한 줄씩 쌓이고(cost_settings) 마지막 줄이 지금 값 ──
 const RTF=[['cny','위안 (1위안)','원',1],['usd','달러 (1달러)','원',1],['jpy100','엔 (100엔)','원',1],['vat','부가세','%'],['logistics','물류·통관','%'],['fee_cafe24','카페24 수수료·포장 등','%'],['fee_paypal','페이팔 수수료','%'],['fee_shopify','쇼피파이 수수료','%']];
@@ -1256,12 +1291,37 @@ function wireCost(m,all){if(!$('#mcSave'))return;const sl=costable(all),g=costGr
       await loadSkus();toast(`SLAVE ${num(done)}개에 원가를 넣었습니다`);showMaster(m.id)}
     catch(e){await loadSkus();$('#mcErr').textContent=`${done}개까지 저장하고 멈췄습니다. ${e.message}`;$('#mcSave').disabled=false}}}
 
+// 무게 한번에 입력: 원가와 같은 방식. 구성품이 있는 세트는 구성품 합계로 계산되므로 뺌
+const wtAble=(all,W)=>all.filter(s=>!W[s.id]?.has_bom);
+const wtHint=l=>{const v=[...new Set(l.map(s=>s.weight_g).filter(x=>x!=null).map(Number))].sort((a,b)=>a-b);return !v.length?'무게 없음':v.length===1?`지금 ${g1(v[0])}g`:`지금 ${g1(v[0])}~${g1(v.at(-1))}g`};
+const wtTxt=w=>!w||w.weight_g==null?'<span class="hint">—</span>':`<span${w.source==='bom'?` class="hint" title="구성품 합계${w.missing?`. 무게를 모르는 구성품 ${w.missing}개는 빠짐`:''}"`:''}>${g1(w.weight_g)}${w.missing?'+':''}</span>`;
+function wtBox(all,W){const sl=wtAble(all,W);if(!sl.length)return '';const g=costGroups(sl),none=sl.filter(s=>s.weight_g==null).length;
+  return `<details class="addbox" id="wBox"><summary>무게 한번에 입력 <span class="hint" style="font-weight:400">무게 없는 SLAVE ${none}개 / ${sl.length}개</span></summary>
+    <div class="g3" style="align-items:end">${fin('mw_all','모든 SLAVE의 한 개 무게 (g)','','text','',` autocomplete="off" placeholder="${esc(wtHint(sl))}"`)}
+      <label class="chk w2" style="margin:0 0 10px"><input type="checkbox" id="mw_over"${none?'':' checked'}> 이미 무게가 있는 SLAVE도 바꾸기</label></div>
+    ${g?`<details open style="margin-top:10px"><summary>${g.name}마다 무게가 다르면 여기에 적기</summary><div class="g3" style="margin-top:8px">${g.list.map(([v,l],i)=>`<div><label for="mw_${i}">${g.name} ${esc(v)} <span class="hint">(${l.length}개, ${esc(wtHint(l))})</span></label><input id="mw_${i}" data-wq="${esc(v)}" type="text" autocomplete="off"></div>`).join('')}</div></details>`:''}
+    <p class="hint">가벼운 것은 10개를 재서 <b>23/10</b>처럼 적으면 나누어 저장합니다. 판매 포장까지 합친 무게로 적으세요.</p>
+    <div id="mwErr" class="err"></div><div style="text-align:right"><button type="button" class="btn pri" id="mwSave" disabled>무게 입력</button></div></details>`}
+function wireWt(m,all,W){if(!$('#mwSave'))return;const sl=wtAble(all,W),g=costGroups(sl);
+  const plan=()=>{const over=$('#mw_over').checked,base=wgv($('#mw_all').value),by={};view.querySelectorAll('[data-wq]').forEach(el=>{const v=wgv(el.value);if(v!==null)by[el.dataset.wq]=v});
+    const key=g&&(g.name==='사이즈'?'option_size':'inner_dia_mm'),out={},bad=[base,...Object.values(by)].some(v=>Number.isNaN(v));
+    if(!bad)sl.forEach(s=>{if(!over&&s.weight_g!=null)return;const k=key?String(s[key]??''):'',v=k in by?by[k]:base;if(v!=null)(out[v]=out[v]||[]).push(s.id)});
+    return {out,n:Object.values(out).reduce((a,x)=>a+x.length,0),bad,any:base!==null||Object.keys(by).length>0}};
+  const upd=()=>{const p=plan();$('#mwErr').textContent=p.bad?'무게는 23.5 또는 23/10처럼 적어 주세요.':p.any&&!p.n?'바꿀 SLAVE가 없습니다. ‘이미 무게가 있는 SLAVE도 바꾸기’를 확인하세요.':'';$('#mwSave').disabled=p.bad||!p.n;$('#mwSave').textContent=p.n&&!p.bad?`SLAVE ${p.n}개에 무게 입력`:'무게 입력'};
+  $('#wBox').addEventListener('input',upd);
+  $('#wBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=text]')){e.preventDefault();const a=[...$('#wBox').querySelectorAll('input[type=text]')];(a[a.indexOf(e.target)+1]||$('#mwSave')).focus()}});
+  $('#mwSave').onclick=async()=>{const p=plan();if(p.bad||!p.n)return;$('#mwSave').disabled=true;let done=0;
+    try{for(const [v,ids] of Object.entries(p.out))for(let i=0;i<ids.length;i+=100){const {data,error}=await sb.from('skus').update({weight_g:Number(v)}).in('id',ids.slice(i,i+100)).select('id');if(error)throw error;done+=data.length}
+      await loadSkus();toast(`SLAVE ${num(done)}개에 무게를 넣었습니다`);showMaster(m.id)}
+    catch(e){await loadSkus();$('#mwErr').textContent=`${done}개까지 저장하고 멈췄습니다. ${e.message}`;$('#mwSave').disabled=false}}}
+
 // MASTER 화면
 async function showMaster(id){cur.boardId=null;
   if(!SK.loaded)await loadSkus();
   const isNew=id==='new';
   const m=isNew?{code:'',category:'grip',kind:'part',brand:'own',status:'active',attrs:{}}:mById(id);
   if(!m){view.innerHTML='<div class="empty">없거나 삭제된 MASTER입니다. <a href="#skus">SKU 목록</a></div>';return}
+  const W=isNew?{}:Object.fromEntries((await fetchAll(()=>sb.from('sku_weight').select('*').eq('master_id',m.id).order('sku_id'))).map(w=>[w.sku_id,w]));
   const sl=isNew?[]:slavesOf(m),canCnt=sl.length>0&&m.kind!=='set'&&m.track_stock!==false;
   const attrKeys=[...new Set([...(CAT_ATTRS[m.category]||[]),...Object.keys(m.attrs||{})])];
   view.innerHTML=`<div class="top"><a href="#skus" class="btn" style="text-decoration:none">← SKU 목록</a><h2 class="code" style="font-size:22px">${isNew?'새 MASTER':esc(m.code)}</h2>
@@ -1288,11 +1348,12 @@ async function showMaster(id){cur.boardId=null;
   </form>
   ${isNew?'':`<section class="form slv" style="margin-top:16px">
     <h3 class="sh">SLAVE (KEY SKU) ${sl.length}개</h3>
-    <div class="scroll"><table><thead><tr><th>SKU</th>${canCnt?'<th class="n">센 수량</th>':''}<th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">재고</th><th class="n">원가(원)</th><th class="n">카페24</th><th class="n">수익률</th><th class="n">쇼피파이</th><th class="n">수익률</th><th>상태</th></tr></thead><tbody>
-    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td class="n">${priceTxt(s)}</td><td class="n">${mgTxt(s)}</td><td class="n">${shopTxt(s)}</td><td class="n">${mgTxt(s,'margin_shop')}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="12" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
+    <div class="scroll"><table><thead><tr><th>SKU</th>${canCnt?'<th class="n">센 수량</th>':''}<th>색상</th><th class="n">내경</th><th>사이즈</th><th class="n">무게(g)</th><th class="n">재고</th><th class="n">원가(원)</th><th class="n">카페24</th><th class="n">수익률</th><th class="n">쇼피파이</th><th class="n">수익률</th><th>상태</th></tr></thead><tbody>
+    ${sl.map(s=>{return `<tr data-sku="${s.id}" style="cursor:pointer"><td class="code">${esc(s.sku)}</td>${canCnt?`<td class="n"><input data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1" aria-label="${esc(s.sku)} 창고에서 센 수량" style="width:84px;margin:0;text-align:right;padding:6px 8px"></td>`:''}<td>${esc(colorName(m,s.color))}</td><td class="n">${s.inner_dia_mm??''}</td><td>${esc(s.option_size)}</td><td class="n">${wtTxt(W[s.id])}</td><td class="n${isLow(s)?' low':''}">${qv(s,'total')}</td><td class="n" title="${esc(costSrc(s))}">${costTxt(s)}</td><td class="n">${priceTxt(s)}</td><td class="n">${mgTxt(s)}</td><td class="n">${shopTxt(s)}</td><td class="n">${mgTxt(s,'margin_shop')}</td><td><span class="tag ss-${esc(s.status)}">${esc(SST[s.status]||s.status)}</span></td></tr>`}).join('')||'<tr><td colspan="13" class="empty">아직 SLAVE가 없습니다. 아래에서 추가하세요.</td></tr>'}
     </tbody></table></div>
     ${canCnt?`<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0 4px"><span class="hint" style="flex:1 1 220px">창고에서 센 개수를 적으세요. 센 것만 적으면 되고, 없으면 0을 적습니다.</span><button type="button" class="btn pri" id="cntSave">센 수량 저장</button></div>`:''}
     ${costBox(sl)}
+    ${wtBox(sl,W)}
     <details class="addbox" id="nBox"${!sl.length||SK.addOpen===m.id?' open':''}><summary>SLAVE 추가</summary>
     <div class="g3" style="align-items:end">
       <div><label for="n_color">색상</label>${colorSelect('n_color',m,'')}</div>
@@ -1324,7 +1385,7 @@ async function showMaster(id){cur.boardId=null;
     $('#cntSave').onclick=async()=>{const items=readCnt(ins);if(!items)return;$('#cntSave').disabled=true;
       if(await saveCnt(items))showMaster(m.id);else $('#cntSave').disabled=false}}
   if(!isNew){
-    wireCost(m,sl);
+    wireCost(m,sl);wireWt(m,sl,W);
     const sug=()=>{const el=$('#n_sku');if(el.dataset.touched)return;el.value=suggestCode(m,{color:$('#n_color').value,dia:$('#n_dia').value,size:$('#n_size').value,useDia:!!$('#n_usedia')?.checked})};
     ['#n_color','#n_dia','#n_size','#n_usedia'].forEach(s=>$(s)?.addEventListener('input',sug));sug();
     $('#n_sku').addEventListener('input',e=>e.target.dataset.touched=e.target.value?'1':'');
@@ -1366,7 +1427,7 @@ async function showSku(id){cur.boardId=null;
       ${fin('f_name_ko','상품명 (비우면 MASTER 이름)',s.name_ko,'text','w2')}
       ${fin('f_name_en','상품명 (영문)',s.name_en,'text','w2')}${fin('f_barcode','바코드',s.barcode)}
       ${fin('f_spec','규격/사양',s.spec,'text','w3')}
-      ${cst(s).source==='bom'?'':fin('f_cost_krw','원가 직접 입력 (원)',s.cost_krw,'number')}${fin('f_price_krw','국내 판매가 (원)',s.price_krw,'number')}${fin('f_weight_g','무게 (g)',s.weight_g,'number')}
+      ${cst(s).source==='bom'?'':fin('f_cost_krw','원가 직접 입력 (원)',s.cost_krw,'number')}${fin('f_price_krw','국내 판매가 (원)',s.price_krw,'number')}${fin('f_weight_g','무게 (g, 세트는 비우면 구성품 합계)',s.weight_g,'number')}
       ${fin('f_safety_stock','안전재고',s.safety_stock,'number')}
       <div><label for="f_status">상태</label><select id="f_status">${Object.entries(SST).map(([k,v])=>`<option value="${k}"${s.status===k?' selected':''}>${v}</option>`).join('')}</select></div>
       <div class="w3"><label for="f_memo">메모</label><textarea id="f_memo" style="min-height:60px">${esc(s.memo)}</textarea></div>
@@ -1652,7 +1713,7 @@ function soDraw(){const list=soList(),pick=soPick(),ready=SO.tab==='ready',done=
 // ── 판매 주문 해외 (#intl): 포장·통관 정보를 손으로 적고 우체국 K-Packet 엑셀을 만듦.
 // 받는 분 정보는 열 때 판매처에서 읽어 이 화면(IN.r)에만 있고, 다른 메뉴로 가면 지워짐. 손으로 적은 포장·통관 정보만 sales_customs에 저장함 ──
 const inTabs={ready:['보낼 주문',(i,o)=>i.status_code==='N20'&&!o.exported_at],done:['출력완료',(i,o)=>!!o.exported_at&&!(inAz(o)&&/^C/.test(i.status_code))&&(soToday(o.exported_at)||i.status_code==='N20'||(inAz(o)&&!!IN.r[soK(o)]&&i.status_code==='N40'))],unpaid:['입금전',i=>i.status_code==='N00'],ship:['발송완료',i=>i.status_code==='N40'],claim:['취소·환불',i=>/^[CRE]/.test(i.status_code)],all:['최근 30일 전체',()=>true]};
-const IN={tab:'ready',ch:'',q:'',orders:[],items:[],off:new Set(),on:new Set(),can:false,runs:{},c:{},r:{},rs:'',seq:0};
+const IN={tab:'ready',ch:'',q:'',orders:[],items:[],off:new Set(),on:new Set(),can:false,runs:{},c:{},r:{},rs:'',seq:0,bx:[],wt:{}};
 // 손으로 적는 칸: [이름, 제목, 숫자인지, 처음 값, 너비]
 const INF=[['svc','우편 종류',0,'K','4em'],['mail','세부 종류',0,'rl','4em'],['item_name','내용품명 (영문)',0,'Rod Building Supplies','15em'],['content','물품 구분',0,'Merchandise','12em'],['qty','개수',1,null,'5em'],['value','신고 금액',1,null,'7em'],['origin','생산지',0,'KR','4em'],['hs_code','HS코드',0,'9507901000','9em'],['gross_g','총중량 (g)',1,null,'6.5em'],['net_g','순중량 (g)',1,null,'6.5em'],['len_cm','가로 (cm)',1,null,'5.5em'],['wid_cm','세로 (cm)',1,null,'5.5em'],['hei_cm','높이 (cm)',1,null,'5.5em']];
 const INA=[['name','이름'],['phone','전화번호'],['addr1','주소 1'],['addr2','주소 2'],['city','도시'],['state','주'],['zip','우편번호'],['country','나라']];
@@ -1663,19 +1724,41 @@ const inOrd=k=>IN.orders.find(o=>soK(o)===k);
 // 처음 값: 개수는 주문 수량 합계, 신고 금액은 배송비를 뺀 상품 금액
 function inC(o){const k=soK(o);return IN.c[k]??=(()=>{const it=IN.items.filter(i=>soK(i)===k&&!/^[CRE]/.test(i.status_code)),c={currency:inAz(o)?'USD':o.currency};INF.forEach(([f,,,d])=>c[f]=d);
   c.qty=it.reduce((a,i)=>a+i.qty,0)||1;c.value=Math.round(it.reduce((a,i)=>a+i.unit_price*i.qty-(i.discount||0),0)*(inAz(o)?IN.rate||NaN:1)*100)/100;if(!Number.isFinite(c.value))c.value=null;return c})()}
-function inMiss(o){const c=inC(o),r=IN.r[soK(o)],m=INF.filter(([f,,n])=>n?!(inN(c[f])>=(f==='value'?0:1e-9)):!String(c[f]??'').trim()).map(x=>x[1].replace(/ \(.*/,''));
-  if(inN(c.net_g)>inN(c.gross_g))m.push('순중량 (총중량보다 큼)');
+// 무게 예상: 순중량 = SKU 무게 × 수량, 총중량 = 순중량 + 박스 + 완충재. 하나라도 모르면 예상하지 않음. 사람이 적은 값이 있으면 그것을 씀
+const inBox=c=>IN.bx.find(b=>b.id==c.box_id);
+function inE(o){const k=soK(o),c=inC(o),b=inBox(c),bw=b?(+c.box_weight_g||+b.weight_g||0):0,pad=inN(c.pad_g),it=IN.items.filter(i=>soK(i)===k&&!/^[CRE]/.test(i.status_code));let sum=0,miss=0,nosku=0;
+  it.forEach(i=>{const w=i.sku_id&&IN.wt[i.sku_id];if(!i.sku_id)nosku++;else if(!w||w.missing)miss++;else sum+=w.weight_g*i.qty});
+  const full=!!it.length&&!miss&&!nosku&&sum>0,mn=inN(c.net_g),mg=inN(c.gross_g),en=full?Math.max(1,Math.round(sum)):null,base=mn>0?mn:full?sum:null,eg=base&&bw?Math.max(1,Math.round(base+bw+(pad>0?pad:0))):null;
+  return {b,bw,sum,miss,nosku,en,eg,net:mn>0?mn:en,gross:mg>0?mg:eg,mn:mn>0,mg:mg>0}}
+function inTier(o){const c=inC(o),e=inE(o),v=inN(c.len_cm)*inN(c.wid_cm)*inN(c.hei_cm)/6,p=[];
+  if(e.b&&!e.bw)p.push('이 박스는 무게를 몰라 총중량을 예상하지 못합니다. 기초정보의 박스에서 무게를 적거나 총중량을 재서 적어 주세요');
+  if(e.miss)p.push(`무게를 모르는 SKU ${e.miss}개. 위 상품 옆 칸에 한 개 무게를 적으면 저장됩니다`);if(e.nosku)p.push(`SKU가 연결되지 않은 상품이 ${e.nosku}줄 있어 순중량은 직접 적어야 합니다`);
+  const est=[!e.mn&&e.en?`순중량 ${num(e.en)}g`:'',!e.mg&&e.eg?`총중량 ${num(e.eg)}g`:''].filter(Boolean);if(est.length)p.push(`${est.join(', ')}은 예상값입니다. 포장한 뒤 잰 무게를 적으면 그 값이 엑셀에 들어갑니다`);
+  if(e.mg&&e.eg)p.push(`예상 총중량 ${num(e.eg)}g, 실제 ${num(e.gross)}g (${e.gross>=e.eg?'+':'−'}${num(Math.abs(e.gross-e.eg))}g)`);
+  let t='';if(String(c.svc).trim()==='K'&&v>0){const m=Math.max(v,e.gross||0),T=gT(m);if(m<=2000)t=`<div style="font-size:14px;margin-top:6px">요금 구간 <b>${num(T)}g</b> <span class="mut">(${v>=(e.gross||0)?'부피무게':'총중량'} ${g1(m)}g)</span>${e.gross?` · 같은 요금으로 <b>${num(Math.floor(T-e.gross))}g</b> 더 담을 수 있습니다`:' · 총중량을 알면 더 올라갈 수 있습니다'}</div>`}
+  return t+p.map(x=>`<div class="hint" style="font-size:13px">• ${esc(x)}</div>`).join('')}
+const inEff=(o,f)=>f==='net_g'?inE(o).net:f==='gross_g'?inE(o).gross:inC(o)[f];
+async function inWts(ids){for(let i=0;i<ids.length;i+=200){const {data,error}=await sb.from('sku_weight').select('*').in('sku_id',ids.slice(i,i+200));if(error)throw error;data.forEach(w=>IN.wt[w.sku_id]=w)}}
+const inIds=()=>[...new Set(IN.items.map(i=>i.sku_id).filter(Boolean))];
+// 주문 화면에서 잰 무게를 SKU에 저장. 같은 MASTER에서 색상만 다르고 무게가 빈 SKU에도 같이 넣음
+async function inWg(el){const id=+el.dataset.wg,v=wgv(el.value);if(v===null)return;if(Number.isNaN(v)){toast('무게는 23.5 또는 23/10처럼 적어 주세요');return}
+  el.disabled=true;try{const {data:s,error}=await sb.from('skus').update({weight_g:v}).eq('id',id).select('id,sku,master_id,color,option_size,inner_dia_mm,spec').single();if(error)throw error;let n=0;
+    if(s.color&&s.master_id&&!IN.wt[id]?.has_bom){let q=sb.from('skus').update({weight_g:v}).eq('master_id',s.master_id).is('weight_g',null).not('color','is',null).neq('color',s.color);
+      ['option_size','inner_dia_mm','spec'].forEach(f=>q=s[f]===null?q.is(f,null):q.eq(f,s[f]));const x=await q.select('id');if(x.error)throw x.error;n=x.data.length}
+    SK.loaded=false;await inWts(inIds());if(cur.k!=='intl')return;inDraw();toast(`${s.sku} ${v}g 저장${n?` · 색상만 다른 SKU ${n}개에도 넣었습니다`:''}`)}catch(e){el.disabled=false;fail(e)}}
+function inMiss(o){const c=inC(o),r=IN.r[soK(o)],e=inE(o),m=INF.filter(([f,,n])=>n?!(inN(inEff(o,f))>=(f==='value'?0:1e-9)):!String(c[f]??'').trim()).map(x=>x[1].replace(/ \(.*/,''));
+  if(e.net&&e.gross&&e.net>e.gross)m.push('순중량 (총중량보다 큼)');
   if(r)INA.forEach(([f,t])=>{if(!['addr2','state'].includes(f)&&!String(r[f]||'').trim())m.push(t)});return m}
-function inWarn(o){const c=inC(o),r=IN.r[soK(o)],w=[],g=inN(c.gross_g),v=inN(c.len_cm)*inN(c.wid_cm)*inN(c.hei_cm)/6;
-  if(c.svc==='K'&&g>2000)w.push('K-Packet은 2kg까지입니다');
-  if(v>0&&g&&v>g)w.push(`부피중량 ${num(Math.round(v))}g이 총중량보다 커서 요금은 부피중량으로 계산됩니다`);
+function inWarn(o){const c=inC(o),r=IN.r[soK(o)],w=[],g=inE(o).gross,d={len_cm:inN(c.len_cm),wid_cm:inN(c.wid_cm),hei_cm:inN(c.hei_cm)},v=bxVol(d);
+  if(c.svc==='K'&&(g>2000||v>2000))w.push('K-Packet은 부피무게를 포함해 2kg까지입니다');
+  if(c.svc==='K'&&v>0&&bxBig(d))w.push('K-Packet은 긴 변 60cm, 세 변의 합 90cm까지입니다');
   if(inAz(o)&&IN.items.some(i=>soK(i)===soK(o)&&!i.sku_id&&!/^C/.test(i.status_code)))w.push('SKU가 연결되지 않은 상품은 본사 재고에서 빠지지 않습니다');
   if(r&&!inAz(o)){const bad=INA.filter(([f])=>/[^\x20-\x7e]/.test(r[f]||'')).map(x=>x[1]);if(bad.length)w.push(`${bad.join(', ')}에 영문이 아닌 글자가 있습니다`)}
   if(r){if(r.check)w.push(r.check);const same=inList().filter(x=>soK(x)!==soK(o)&&IN.r[soK(x)]&&['name','addr1','zip'].every(f=>(IN.r[soK(x)][f]||'').toLowerCase()===(r[f]||'').toLowerCase()));if(same.length)w.push(`받는 분이 같은 주문이 있습니다: ${same.map(x=>x.order_no).join(', ')}`)}
   return w}
 const inPick=()=>IN.can?inList().filter(o=>IN.r[soK(o)]&&(inAz(o)||IN.rs==='ok')&&(IN.tab==='ready'?!IN.off.has(soK(o)):IN.tab==='done'&&IN.on.has(soK(o)))):[];
 async function inFetch(){await soLoad(IN,INC);const {data,error}=await sb.from('sales_customs').select('*').in('channel',Object.keys(INC)).order('updated_at',{ascending:false}).limit(1000);if(error)throw error;
-  IN.c={};data.forEach(x=>IN.c[soK(x)]=x);const u=f=>[...new Set(data.map(x=>x[f]).filter(Boolean))].slice(0,30);IN.names=u('item_name');IN.hs=u('hs_code');
+  IN.c={};data.forEach(x=>IN.c[soK(x)]=x);const u=f=>[...new Set(data.map(x=>x[f]).filter(Boolean))].slice(0,30);IN.bx=await bxLoad();IN.wt={};await inWts(inIds());IN.names=u('item_name');IN.hs=u('hs_code');
   // 엔 → 달러: 가장 최근 달의 월평균 환율 (한국은행)
   const {data:x,error:e2}=await sb.from('exchange_rates').select('month,currency,unit,krw_per_unit').in('currency',['USD','JPY']).order('month',{ascending:false}).limit(12);if(e2)throw e2;
   const us=x.find(a=>a.currency==='USD'&&x.some(b=>b.currency==='JPY'&&b.month===a.month)),jp=us&&x.find(b=>b.currency==='JPY'&&b.month===us.month);
@@ -1688,7 +1771,7 @@ async function inPeople(){if(!IN.can||!['ready','done'].includes(IN.tab)){inDraw
   if($('#in_body'))inDraw()}
 async function showIntl(){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';await inFetch();IN.off=new Set();IN.on=new Set();IN.r={};IN.rs='';
   view.innerHTML=`<div class="top"><h2>판매 주문 (해외)</h2><button class="btn" id="in_sync">지금 새로 가져오기</button>${IN.can?'<button class="btn" id="in_pdf">아마존 납품서 PDF 올리기</button><input type="file" id="in_file" accept="application/pdf,.pdf" multiple hidden>':''}<button class="btn pri" id="in_xl"></button>
-    <div class="desc">이베이 주문은 10분마다 들어오고, 아마존 재팬은 납품서 PDF를 올리면 들어옵니다. PDF는 이 컴퓨터에서만 읽고 어디에도 보내지 않습니다. 포장·통관 정보를 적고 우체국 K-Packet 엑셀을 만드세요. 적은 내용은 자동으로 저장됩니다.</div></div>
+    <div class="desc">이베이 주문은 10분마다 들어오고, 아마존 재팬은 납품서 PDF를 올리면 들어옵니다. PDF는 이 컴퓨터에서만 읽고 어디에도 보내지 않습니다. 박스를 고르고 통관 정보를 적어 우체국 K-Packet 엑셀을 만드세요. 적은 내용은 자동으로 저장됩니다.</div></div>
   <div id="in_err"></div>
   <div class="filters">${Object.keys(INC).length>1?`<select id="in_ch" aria-label="판매처"><option value="">전체 판매처</option>${Object.entries(INC).map(([k,v])=>`<option value="${k}"${k===IN.ch?' selected':''}>${v}</option>`).join('')}</select>`:''}<input id="in_q" placeholder="주문번호·SKU·상품명으로 찾기" value="${esc(IN.q)}" style="flex:1 1 220px"></div>
   <div class="stats" id="in_stats"></div><div class="sobar"><div class="tabs" id="in_tabs"></div><div id="in_sum" style="white-space:nowrap;color:var(--sub);padding-bottom:8px"></div></div>
@@ -1699,7 +1782,7 @@ async function showIntl(){cur.boardId=null;view.innerHTML='<div class="empty">�
   $('#in_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){IN.tab=b.dataset.t;inPeople()}};
   const B=$('#in_body');
   B.oninput=e=>{const d=e.target.dataset;if(!d.k)return;if(d.c){inC(inOrd(d.k))[d.c]=e.target.value}else if(d.r)IN.r[d.k][d.r]=e.target.value;else return;inMark(d.k)};
-  B.onchange=e=>{const d=e.target.dataset;if(d.o){const add=IN.tab==='done'?e.target.checked:!e.target.checked,S0=IN.tab==='done'?IN.on:IN.off;add?S0.add(d.o):S0.delete(d.o);inHead()}else if(d.c)inSave(d.k)};
+  B.onchange=e=>{const d=e.target.dataset;if(d.o){const add=IN.tab==='done'?e.target.checked:!e.target.checked,S0=IN.tab==='done'?IN.on:IN.off;add?S0.add(d.o):S0.delete(d.o);inHead()}else if(d.wg)inWg(e.target);else if(d.bx!==undefined){const c=inC(inOrd(d.k)),b=IN.bx.find(x=>x.id==e.target.value);c.box_id=b?b.id:null;c.box_weight_g=b?.weight_g??null;if(b)['len_cm','wid_cm','hei_cm'].forEach(f=>c[f]=+b[f]);inSave(d.k);inDraw();document.querySelector(`[data-bx][data-k="${CSS.escape(d.k)}"]`)?.focus()}else if(d.c)inSave(d.k)};
   B.onclick=e=>{if(e.target.id==='in_retry')inPeople();const k=e.target.dataset?.cx;if(k)azCancel(k)};
   $('#in_sync').onclick=async()=>{const b=$('#in_sync');b.disabled=true;b.textContent='가져오는 중…';
     try{await Promise.all(Object.values(IN.w||{}));const d=await Promise.allSettled(INS.map(c=>soCall(`sync-${c}-orders`,{})));await inFetch();
@@ -1710,12 +1793,16 @@ async function showIntl(){cur.boardId=null;view.innerHTML='<div class="empty">�
 IN.w={};function inSave(k){const st=t=>{const el=document.querySelector(`[data-st="${CSS.escape(k)}"]`);if(el)el.textContent=t};st('저장 중…');
   return IN.w[k]=(IN.w[k]||Promise.resolve()).then(async()=>{const o=inOrd(k),c=inC(o),row={channel:o.channel,order_no:o.order_no,currency:c.currency||o.currency};
     INF.forEach(([f,,n])=>{const v=String(c[f]??'').replace(n?/[,\s]/g:/^\s+|\s+$/g,'');row[f]=v===''?null:n?Number(v):v});
+    const e=inE(o),pd=String(c.pad_g??'').replace(/[,\s]/g,'');row.pad_g=pd===''?null:Number(pd);if(row.pad_g!==null&&!(row.pad_g>=0)){st('완충재 (g): 숫자를 확인해 주세요');return false}
+    row.box_id=c.box_id??null;row.box_weight_g=e.bw||null;row.est_net_g=e.en;row.est_gross_g=e.eg;
     const bad=INF.find(([f,,n])=>n&&row[f]!==null&&(!Number.isFinite(row[f])||row[f]<0||(f!=='value'&&row[f]===0)||(f==='qty'&&!Number.isInteger(row[f]))));
     if(bad){st(`${bad[1]}: 숫자를 확인해 주세요`);return false}
     const {error}=await sb.from('sales_customs').upsert(row);if(error){st('저장하지 못했습니다');toast('저장하지 못했습니다: '+error.message);return false}st('저장됨');return true})}
-function inMark(k){const o=inList().find(x=>soK(x)===k),el=document.querySelector(`[data-msg="${CSS.escape(k)}"]`);if(!o||!el)return;el.innerHTML=inMsg(o);
+function inMark(k){const o=inList().find(x=>soK(x)===k),el=document.querySelector(`[data-msg="${CSS.escape(k)}"]`);if(!o||!el)return;el.innerHTML=inMsg(o);const e=inE(o);[['net_g',e.en],['gross_g',e.eg]].forEach(([f,v])=>{const x=document.querySelector(`[data-c="${f}"][data-k="${CSS.escape(k)}"]`);if(x)x.placeholder=v?`예상 ${v}`:''});
   const cb=document.querySelector(`[data-o="${CSS.escape(k)}"]`);if(cb)cb.disabled=!IN.r[k];inHead()}
-const inMsg=o=>{const m=inMiss(o),w=inWarn(o);return (m.length?`<div class="hint" style="color:var(--warn);font-size:13px">적어 주세요: ${esc(m.join(', '))}</div>`:'')+w.map(t=>`<div class="hint" style="font-size:13px">• ${esc(t)}</div>`).join('')};
+// 상품 줄의 무게. 모르면 적는 칸
+const inW=i=>{const w=IN.wt[i.sku_id];return w&&!w.missing?`<a href="#sku-${i.sku_id}" class="mut" style="min-width:92px;text-align:right;text-decoration:none" title="한 개 ${g1(w.weight_g)}g${w.source==='bom'?' (구성품 합계)':''}. 누르면 SKU 화면에서 고칠 수 있습니다">${g1(w.weight_g*i.qty)}g</a>`:`<input class="wgin" data-wg="${i.sku_id}" placeholder="한 개 g" aria-label="${esc(i.sku_text)} 한 개 무게 (g)" title="가벼운 것은 10개를 재서 23/10처럼 적으세요.${w?.has_bom?` 세트는 통째로 잰 무게를 적습니다 (무게를 모르는 구성품 ${w.missing}개).`:''}">`};
+const inMsg=o=>{const m=inMiss(o),w=inWarn(o);return inTier(o)+(m.length?`<div class="hint" style="color:var(--warn);font-size:13px">적어 주세요: ${esc(m.join(', '))}</div>`:'')+w.map(t=>`<div class="hint" style="font-size:13px">• ${esc(t)}</div>`).join('')};
 function inHead(){const list=inList(),pick=inPick(),done=IN.tab==='done',b=$('#in_xl'),by={};
   b.textContent=`K-Packet 엑셀 ${done?'다시 ':''}만들기 (${pick.length}건)`;b.disabled=!pick.length;b.classList.toggle('hide',!IN.can||!['ready','done'].includes(IN.tab));
   list.forEach(o=>by[o.currency]=(by[o.currency]||0)+(+o.payment_amount||0));$('#in_sum').innerHTML='결제 합계 '+(Object.entries(by).map(([c,v])=>`<b style="color:var(--ink);font-size:17px">${inCur(v,c)}</b>`).join(' · ')||'<b>0</b>')}
@@ -1723,12 +1810,12 @@ function inDraw(){const list=inList(),edit=['ready','done'].includes(IN.tab),don
   $('#in_err').innerHTML=Object.entries(IN.runs).map(([k,l])=>l&&!l.ok?`<div class="cserr">${INC[k]} 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 주문입니다.<br>${esc(l.error)}</div>`:'').join('')+(edit&&IN.rs==='err'?`<div class="cserr">받는 분 정보를 읽지 못했습니다. ${esc(IN.re||'')}</div>`:'');
   $('#in_stats').innerHTML=`<span><b>${num(list.length)}</b>주문</span><span><b>${num(L.length)}</b>상품</span><span><b>${num(L.reduce((a,i)=>a+i.qty,0))}</b>총 수량</span><span style="margin-left:auto;align-self:end">${Object.entries(IN.runs).filter(([,l])=>l).map(([k,l])=>`${INC[k]} ${fmtFull(l.finished_at).slice(11)}`).join(' · ')} 기준</span>`;
   $('#in_tabs').innerHTML=Object.entries(inTabs).map(([k,[t]])=>`<button class="tab${IN.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(inList(k).length)}</button>`).join('');
-  $('#in_body').innerHTML=list.map(o=>{const k=soK(o),c=inC(o),r=IN.r[k],K=esc(k);
-    const it=o.items.map(i=>`<div style="display:flex;gap:4px 12px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="code">${i.sku_id?`<a href="#sku-${i.sku_id}">${esc(i.sku_text)}</a>`:'<span class="mut">SKU 없음</span>'}</span><span style="flex:1 1 220px">${esc(i.product_name)}${i.option_name?` <span class="mut">· ${esc(i.option_name)}</span>`:''}${IN.tab==='ready'?'':` <span class="tag">${esc(i.status_text||'')}</span>`}</span><span><b${i.qty>1?' style="color:var(--brand);font-size:17px"':''}>${num(i.qty)}</b>개 · ${inCur(i.unit_price*i.qty-(i.discount||0),o.currency)}</span></div>`).join('');
+  $('#in_body').innerHTML=list.map(o=>{const k=soK(o),c=inC(o),r=IN.r[k],K=esc(k),E=inE(o);
+    const it=o.items.map(i=>`<div style="display:flex;gap:4px 12px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="code">${i.sku_id?`<a href="#sku-${i.sku_id}">${esc(i.sku_text)}</a>`:'<span class="mut">SKU 없음</span>'}</span><span style="flex:1 1 220px">${esc(i.product_name)}${i.option_name?` <span class="mut">· ${esc(i.option_name)}</span>`:''}${IN.tab==='ready'?'':` <span class="tag">${esc(i.status_text||'')}</span>`}</span><span><b${i.qty>1?' style="color:var(--brand);font-size:17px"':''}>${num(i.qty)}</b>개 · ${inCur(i.unit_price*i.qty-(i.discount||0),o.currency)}</span>${edit&&i.sku_id?inW(i):''}</div>`).join('');
     const inp=(t,a,v,w,x='')=>`<label style="flex:1 1 ${w};min-width:${w}">${t}<input ${a} data-k="${K}" value="${esc(String(v??''))}" autocomplete="off" ${x}></label>`;
     const inF=l=>l.map(([f,t,n,,w])=>f==='content'?`<label style="flex:1 1 ${w};min-width:${w}">${t}<select data-c="content" data-k="${K}">${[['Merchandise','상품'],['Gift','선물'],['Sample','견본'],['Document','서류']].map(([v,l])=>`<option value="${v}"${c.content===v?' selected':''}>${v} (${l})</option>`).join('')}</select></label>`
         :inp(f==='value'?`${t} (${esc(c.currency||o.currency)})`:t,`data-c="${f}"`,c[f],w,(n?'inputmode="decimal" ':'')+(f==='item_name'?'list="in_names"':f==='hs_code'?'list="in_hs" inputmode="numeric"':''))).join('');
-    const form=edit?`<div class="infm"><b>포장·통관</b>${inF(INF.slice(0,-5))}</div><div class="infm in5">${inF(INF.slice(-5))}</div>${inAz(o)&&IN.rate?`<div class="hint" style="font-size:13px">신고 금액의 처음 값은 상품 금액(배송비 제외)을 1달러 ${(1/IN.rate).toFixed(2)}엔(${esc(IN.rm.slice(0,7))} 평균)으로 바꾼 것입니다.</div>`:''}`:'';
+    const form=edit?`<div class="infm"><b>포장·통관</b>${inF(INF.slice(0,-5))}</div><div class="infm inbx"><label style="flex:2 1 15em;min-width:13em">박스<select data-bx data-k="${K}"><option value="">직접 입력</option>${IN.bx.filter(b=>b.is_active||b.id==c.box_id).map(b=>`<option value="${b.id}"${b.id==c.box_id?' selected':''}>${esc(b.code)} · ${+b.len_cm}×${+b.wid_cm}×${+b.hei_cm} · ${bxBig(b)||bxVol(b)>2000?'K-Packet 안 됨':num(gT(bxVol(b)))+'g'}</option>`).join('')}</select></label>${inF(INF.slice(-3))}${inp('완충재 (g)','data-c="pad_g"',c.pad_g,'5.5em','inputmode="decimal" placeholder="0"')}${[['net_g','순중량 (g)',E.en],['gross_g','총중량 (g)',E.eg]].map(([f,t,v])=>inp(t,`data-c="${f}"`,c[f],'6.5em',`inputmode="decimal" placeholder="${v?'예상 '+v:''}"`)).join('')}</div>${inAz(o)&&IN.rate?`<div class="hint" style="font-size:13px">신고 금액의 처음 값은 상품 금액(배송비 제외)을 1달러 ${(1/IN.rate).toFixed(2)}엔(${esc(IN.rm.slice(0,7))} 평균)으로 바꾼 것입니다.</div>`:''}`:'';
     const ppl=!edit||!IN.can?'':r?`<div class="infm"><b>받는 분</b>${INA.map(([f,t])=>inp(t,`data-r="${f}"`,r[f],f==='addr1'?'15em':['name','addr2','phone'].includes(f)?'10em':f==='country'||f==='state'?'4em':'7em')).join('')}</div>${r.tax?`<div class="hint" style="font-size:13px">${esc(r.tax.name)} 번호 <b class="code">${esc(r.tax.value)}</b> (엑셀에는 들어가지 않습니다)</div>`:''}${r.note?`<div class="hint" style="font-size:13px">구매자 메모: ${esc(r.note)}</div>`:''}`
       :inAz(o)?'<div class="hint" style="font-size:13px;color:var(--warn)">받는 분 정보는 저장하지 않아 비어 있습니다. 이 주문의 납품서 PDF를 다시 올리면 채워집니다.</div>':`<div class="hint" style="font-size:13px">${IN.rs==='load'?'받는 분 정보를 읽는 중…':IN.rs==='err'?'받는 분 정보를 읽지 못했습니다. <button class="btn sm" id="in_retry">다시 읽기</button>':'판매처에서 받는 분을 찾지 못했습니다. 이미 발송했거나 취소된 주문일 수 있으니 새로 가져오기를 눌러 주세요.'}</div>`;
     return `<section class="ditem" style="padding-top:12px"><div style="display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">${edit&&IN.can?`<input type="checkbox" data-o="${K}"${!r?' disabled':(done?IN.on.has(k):!IN.off.has(k))?' checked':''} aria-label="${esc(o.order_no)} 엑셀에 넣기" style="width:22px;height:22px;min-height:0">`:''}<span class="tag ch">${esc(INC[o.channel]||o.channel)}</span><b>${inAz(o)?`<a href="https://sellercentral-japan.amazon.com/orders-v3/order/${esc(o.order_no)}" target="_blank" rel="noopener" title="아마존에서 이 주문 열기">${esc(o.order_no)}</a>`:esc(o.order_no)}</b><span class="tag">${esc(o.country||'나라 모름')}</span><span class="mut">${inAz(o)?fmtFull(o.ordered_at).slice(0,10):fmtFull(o.ordered_at)}</span>${o.exported_at?`<span class="tag st-done">출력 ${fmtFull(o.exported_at).slice(5)}</span>`:''}${done&&!soToday(o.exported_at)&&!inAz(o)?'<span class="tag" style="background:var(--warn2);color:var(--warn)">아직 발송 처리 안 됨</span>':''}<span style="margin-left:auto">결제 <b>${inCur(o.payment_amount,o.currency)}</b> <span class="mut">(배송비 ${inCur(o.shipping_fee,o.currency)})</span></span>${inAz(o)&&IN.can?`<button class="btn sm" data-cx="${K}">${o.items.every(i=>/^C/.test(i.status_code))?'취소 풀기':'주문 취소됨'}</button>`:''}</div>${it}${form}${ppl}${edit?`<div data-msg="${K}">${inMsg(o)}</div><div class="hint" data-st="${K}"></div>`:''}</section>`}).join('')
@@ -1736,7 +1823,7 @@ function inDraw(){const list=inList(),edit=['ready','done'].includes(IN.tab),don
 function inExport(){const pick=inPick(),bad=pick.filter(o=>inMiss(o).length);if(!pick.length)return;if(!bad.length)return inMake(pick);
   // 체크한 주문에 빈칸이 있으면 만들지 않음 (대표 결정)
   modal(`<h3>빈칸이 있어 엑셀을 만들지 않았습니다</h3>${bad.map(o=>`<p style="margin:6px 0"><b>${esc(o.order_no)}</b><br><span class="err">${esc(inMiss(o).join(', '))}</span></p>`).join('')}<p class="hint" style="font-size:13px">빈칸을 적거나, 이번에 보내지 않을 주문은 체크를 빼 주세요.</p><div class="acts" style="margin-top:14px"><button class="btn pri" id="inX">확인</button></div>`);
-  $('#inX').onclick=()=>{closeModal();const k=CSS.escape(soK(bad[0])),el=[...document.querySelectorAll(`#in_body input[data-k="${k}"]`)].find(x=>!x.value.trim()&&!['addr2','state'].includes(x.dataset.r))||document.querySelector(`#in_body input[data-k="${k}"]`);if(el){el.scrollIntoView({block:'center'});el.focus()}}}
+  $('#inX').onclick=()=>{closeModal();const k=CSS.escape(soK(bad[0])),el=[...document.querySelectorAll(`#in_body input[data-k="${k}"]`)].find(x=>!x.value.trim()&&!/^예상/.test(x.placeholder)&&x.dataset.c!=='pad_g'&&!['addr2','state'].includes(x.dataset.r))||document.querySelector(`#in_body input[data-k="${k}"]`);if(el){el.scrollIntoView({block:'center'});el.focus()}}}
 async function inMake(pick){const again=IN.tab==='done',b=$('#in_xl');b.disabled=true;b.textContent='만드는 중…';
   try{const ok=await Promise.all(pick.map(o=>inSave(soK(o))));if(ok.includes(false))throw new Error('저장하지 못한 주문이 있어 멈췄습니다. 빨간 글씨를 확인해 주세요');
     const ref=l=>l.map(o=>({channel:o.channel,order_no:o.order_no}));
@@ -1797,7 +1884,7 @@ function azCancel(k){const o=inOrd(k),un=IN.items.filter(i=>soK(i)===k).every(i=
   $('#czN').onclick=closeModal;$('#czY').onclick=async()=>{$('#czY').disabled=true;try{await IN.w[k];const {data,error}=await sb.rpc('amazon_jp_cancel',{p_order:o.order_no,p_cancel:!un});if(error)throw error;closeModal();await inFetch();toast(un?'다시 ‘보낼 주문’으로 옮겼습니다':data?`취소로 표시하고 상품 ${data}줄을 재고에 되돌렸습니다`:'취소로 표시했습니다');if($('#in_xl'))inPeople()}catch(e){closeModal();fail(e)}}}
 // 우체국에 올리던 파일의 A~U 칸 그대로. 제목 줄 없이 주문마다 한 줄
 function inBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('order_list');[22,16,30,14,18,8,11,6,5,26,13,5,6,9,8,8,6,13,6,6,6].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  list.forEach(o=>{const r=IN.r[soK(o)],c=inC(o),n=f=>{const v=inN(c[f]);return Number.isFinite(v)?v:null},t=v=>String(v??'').trim()||null;
+  list.forEach(o=>{const r=IN.r[soK(o)],c=inC(o),n=f=>{const v=inN(inEff(o,f));return Number.isFinite(v)?v:null},t=v=>String(v??'').trim()||null;
     const x=ws.addRow([t(r.name),t(inAz(o)?String(r.phone??'').normalize('NFKC').replace(/\D/g,''):r.phone),t(r.addr1),t(r.addr2),t(r.city),t(r.state),t(r.zip),t(r.country),t(c.svc),t(c.item_name),t(c.content),t(c.mail),n('qty'),n('value'),n('gross_g'),n('net_g'),t(c.origin),t(c.hs_code),n('len_cm'),n('wid_cm'),n('hei_cm')]);
     [2,7,18].forEach(i=>x.getCell(i).numFmt='@');x.getCell(14).numFmt='0.00'});return wb}
 
