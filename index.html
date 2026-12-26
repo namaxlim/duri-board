@@ -1830,18 +1830,18 @@ function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:8+cs.length*7}};return wb}
 
 // ── 상품 제목 (#seo): 판매처별 새 제목안을 지금 제목과 나란히 보고 고치거나 승인. 여기서는 표시만 하고, 판매처 제목은 승인한 것만 따로 바꿈 ──
-const TIM={ebay:80,shopify:70},TIS={draft:'확인할 것',approved:'승인',hold:'보류',done:'바꿈'},TI={rows:[],tab:'draft',ch:'',q:''};
+const TIM={ebay:80,shopify:70},TIS={draft:'확인할 것',approved:'승인',hold:'보류',done:'바꿈'},TI={rows:[],tab:'draft',ch:'',q:'',cat:'',page:1,img:new Map()};
 async function showTitles(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">제목안을 불러오는 중…</div>';
   TI.rows=await fetchAll(()=>sb.from('listing_titles').select('*').order('master').order('channel').order('product_id'));
-  const im=new Map();if(TI.rows.length)(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url').in('product_id',[...new Set(TI.rows.map(r=>r.product_id))]).order('item_id'))).forEach(r=>im.set(r.product_id,r.image_url));
-  TI.rows.forEach(r=>r.img=im.get(r.product_id));if((location.hash||'').slice(1)!=='seo')return;
-  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="ti_all">보이는 것 모두 승인</button>':''}
+  if((location.hash||'').slice(1)!=='seo')return;
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="ti_all">이 목록 모두 승인</button>':''}
     <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있고, 맨 끝에는 (SKU)를 꼭 넣습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('')}
   <div class="tabs" id="ti_tabs"></div>
-  <div class="filters"><input id="ti_q" placeholder="MASTER·제목·상품번호" value="${esc(TI.q)}" style="flex:1 1 220px"><select id="ti_ch" aria-label="판매처"><option value="">모든 판매처</option>${Object.keys(TIM).map(c=>`<option value="${c}"${TI.ch===c?' selected':''}>${LSC[c]}</option>`).join('')}</select></div>
-  <div class="scroll pbox"><table class="titab"><thead><tr><th>상품</th><th>제목</th><th>판단</th></tr></thead><tbody id="ti_body"></tbody></table></div>`;
-  $('#ti_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){TI.tab=b.dataset.t;tiDraw()}};
-  $('#ti_q').oninput=e=>{TI.q=e.target.value;tiDraw()};$('#ti_ch').onchange=e=>{TI.ch=e.target.value;tiDraw()};
+  <div class="filters"><input id="ti_q" placeholder="MASTER·제목·상품번호" value="${esc(TI.q)}" style="flex:1 1 220px"><select id="ti_ch" aria-label="판매처"><option value="">모든 판매처</option>${Object.keys(TIM).map(c=>`<option value="${c}"${TI.ch===c?' selected':''}>${LSC[c]}</option>`).join('')}</select><select id="ti_cat" aria-label="품목"></select></div>
+  <div class="scroll pbox"><table class="titab"><thead><tr><th>상품</th><th>제목</th><th>판단</th></tr></thead><tbody id="ti_body"></tbody></table></div><div class="pager" id="ti_pager"></div>`;
+  $('#ti_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){TI.tab=b.dataset.t;TI.page=1;tiDraw()}};
+  $('#ti_q').oninput=e=>{TI.q=e.target.value;TI.page=1;tiDraw()};$('#ti_ch').onchange=e=>{TI.ch=e.target.value;TI.page=1;tiDraw()};$('#ti_cat').onchange=e=>{TI.cat=e.target.value;TI.page=1;tiDraw()};
+  $('#ti_pager').onclick=e=>{const b=e.target.closest('[data-pg]');if(b){TI.page=+b.dataset.pg;tiDraw();$('#ti_tabs').scrollIntoView()}};
   const row=e=>{const t=e.target.closest('tr[data-k]');return t&&TI.rows.find(r=>tiK(r)===t.dataset.k)};
   $('#ti_body').oninput=e=>{const r=row(e);if(r){const n=e.target.value.trim().length,s=e.target.closest('td').querySelector('.tin');s.textContent=`${n}/${TIM[r.channel]}자`;s.classList.toggle('lsz',n>TIM[r.channel])}};
   $('#ti_body').onchange=async e=>{const r=row(e);if(!r)return;const v=e.target.value.trim().replace(/\s+/g,' ');if(v===r.new_title)return;
@@ -1850,21 +1850,28 @@ async function showTitles(){cur.boardId=null;$('main').classList.add('wide');vie
   $('#ti_body').onclick=async e=>{const b=e.target.closest('[data-s]'),r=b&&row(e);if(!r)return;const v=e.target.closest('tr').querySelector('textarea')?.value.trim().replace(/\s+/g,' ');
     if(b.dataset.s==='approved'&&v&&v!==r.new_title){const bad=tiBad(r,v);if(bad)return toast(bad);if(!await tiSave([r],{new_title:v,state:'approved'}))return}
     else if(!await tiSave([r],{state:b.dataset.s}))return;tiDraw()};
-  if($('#ti_all'))$('#ti_all').onclick=async()=>{const l=tiShown().filter(r=>r.state==='draft');if(!l.length)return toast('승인할 제목이 없습니다');if(!confirm(`${l.length}개 제목을 모두 승인할까요?`))return;if(await tiSave(l,{state:'approved'})){toast(`${l.length}개를 승인했습니다`);tiDraw()}};
+  if($('#ti_all'))$('#ti_all').onclick=async()=>{const l=tiShown().filter(r=>r.state==='draft');if(!l.length)return toast('승인할 제목이 없습니다');if(!confirm(`${[TI.ch&&LSC[TI.ch],TI.cat==='!'?'확인 필요':CAT[TI.cat],TI.q.trim()&&`"${TI.q.trim()}"`].filter(Boolean).join(' · ')||'전체'} 제목 ${num(l.length)}개를 모두 승인할까요? 다른 쪽에 있는 것도 포함됩니다.`))return;if(await tiSave(l,{state:'approved'})){toast(`${l.length}개를 승인했습니다`);tiDraw()}};
   tiDraw()}
 // 대표 결정(2026-12-27): 물건을 챙길 때 SKU만 보므로, 제목 맨 끝에 (SKU)를 꼭 넣음
 const tiBad=(r,v)=>v.length>TIM[r.channel]?`${TIM[r.channel]}자를 넘었습니다`:!(v.endsWith(')')&&v.slice(v.lastIndexOf('(')+1).startsWith(r.master))?`제목 맨 끝에 (${r.master})처럼 SKU를 괄호로 넣어 주세요`:'';
 const tiK=r=>r.channel+':'+r.product_id;
-async function tiSave(rows,p){for(const c of Object.keys(TIM)){const l=rows.filter(r=>r.channel===c);if(!l.length)continue;
+async function tiSave(rows,p){for(const c of Object.keys(TIM)){const a=rows.filter(r=>r.channel===c);for(let i=0;i<a.length;i+=100){const l=a.slice(i,i+100);
     const {data,error}=await sb.from('listing_titles').update({...p,updated_at:new Date().toISOString(),updated_by:S.me.id}).eq('channel',c).in('product_id',l.map(r=>r.product_id)).neq('state','done').select('product_id');
-    if(error){fail(error);return false}if(data.length!==l.length){toast('저장하지 못했습니다. 새로고침해 주세요');return false}l.forEach(r=>Object.assign(r,p))}return true}
-function tiShown(){const q=TI.q.trim().toLowerCase();return TI.rows.filter(r=>r.state===TI.tab&&(!TI.ch||r.channel===TI.ch)&&(!q||[r.master,r.old_title,r.new_title,r.product_id].join(' ').toLowerCase().includes(q)))}
+    if(error){fail(error);return false}if(data.length!==l.length){toast('저장하지 못했습니다. 새로고침해 주세요');return false}l.forEach(r=>Object.assign(r,p))}}return true}
+const tiIn=(r,c)=>!c||(c==='!'?r.flag:r.category===c);
+async function tiImgs(l){const ids=[...new Set(l.map(r=>r.product_id))].filter(i=>!TI.img.has(i));if(!ids.length)return;ids.forEach(i=>TI.img.set(i,null));
+  try{(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url').in('product_id',ids).not('image_url','is',null).order('item_id'))).forEach(r=>TI.img.set(r.product_id,r.image_url))}catch{ids.forEach(i=>TI.img.delete(i));return}
+  document.querySelectorAll('#ti_body tr[data-k]').forEach(t=>{const u=TI.img.get(t.dataset.k.split(':')[1]),d=t.querySelector('.lsc');if(u&&d&&ids.includes(t.dataset.k.split(':')[1]))d.firstElementChild.outerHTML=lsImg(u)})}
+function tiShown(){const q=TI.q.trim().toLowerCase();return TI.rows.filter(r=>r.state===TI.tab&&(!TI.ch||r.channel===TI.ch)&&tiIn(r,TI.cat)&&(!q||[r.master,r.old_title,r.new_title,r.product_id].join(' ').toLowerCase().includes(q)))}
 function tiDraw(){$('#ti_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${TI.tab===k?' on':''}" data-t="${k}">${t} ${num(TI.rows.filter(r=>r.state===k).length)}</button>`).join('');
   if($('#ti_all'))$('#ti_all').classList.toggle('hide',TI.tab!=='draft');const ed=isAdmin();
-  $('#ti_body').innerHTML=tiShown().map(r=>{const done=r.state==='done',bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`;
-    return `<tr data-k="${esc(tiK(r))}"><td><div class="lsc">${lsImg(r.img)}<div><b class="code">${esc(r.master)}</b><div><a href="${esc(lsUrl(r.channel,{id:r.product_id}))}" target="_blank" rel="noopener">${LSC[r.channel]}</a></div></div></div></td>
+  const base=TI.rows.filter(r=>r.state===TI.tab&&(!TI.ch||r.channel===TI.ch)),cn=c=>base.filter(r=>tiIn(r,c)).length;
+  $('#ti_cat').innerHTML=[['','모든 품목'],['!','확인 필요'],...Object.entries(CAT)].filter(([k])=>!k||k===TI.cat||cn(k)).map(([k,t])=>`<option value="${k}"${TI.cat===k?' selected':''}>${t} ${num(cn(k))}</option>`).join('');
+  const pg=skPage(tiShown(),TI,'#ti_pager');
+  $('#ti_body').innerHTML=pg.map(r=>{const done=r.state==='done',bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`;
+    return `<tr data-k="${esc(tiK(r))}"><td><div class="lsc">${lsImg(TI.img.get(r.product_id))}<div><b class="code">${esc(r.master)}</b><div><a href="${esc(lsUrl(r.channel,{id:r.product_id}))}" target="_blank" rel="noopener">${LSC[r.channel]}</a></div></div></div></td>
     <td><div class="tio">${esc(r.old_title)} <span class="hint">${r.old_title.length}자</span></div>${done||!ed?`<div><b>${esc(r.new_title)}</b></div>`:`<textarea rows="2" aria-label="${esc(r.master)} 새 제목">${esc(r.new_title)}</textarea>`}<div class="hint tin">${r.new_title.length}/${TIM[r.channel]}자</div>${r.note?`<div class="hint">${esc(r.note)}</div>`:''}</td>
-    <td>${done?`<span class="tag st-done">바꿈</span>`:!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 제목이 없습니다.</td></tr>'}
+    <td>${done?`<span class="tag st-done">바꿈</span>`:!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 제목이 없습니다.</td></tr>';tiImgs(pg)}
 
 // ── 채널 SEO 관리 (#seo 제목, #seo-spec 이베이 상품 속성): 제안을 보고 고치거나 승인. 판매처에는 승인한 것만 따로 넣음 ──
 const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)'],['-kw','키워드']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
