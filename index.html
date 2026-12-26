@@ -211,6 +211,14 @@ td.nosku{background:#fff2d6}
 
 /* 채널 재고 점검 */
 .cstab{min-width:640px;border:0}.cstab td{padding:7px 12px}.cstab th{white-space:nowrap}
+.lssum{display:grid;gap:6px;margin:0 0 14px}.lssum>div{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}.lssum>div>b{flex:none;width:92px}
+.lssum button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--ink)}.lssum button.on{border-color:var(--brand);background:var(--brand2);color:var(--brand)}
+.lstab{min-width:980px;border:0;table-layout:fixed;font-size:14px}.lstab th{text-align:center}.lstab th:first-child{width:37%}.lstab td{vertical-align:middle;padding:9px 12px}.lsr{cursor:pointer}.lsr:hover{background:#fafbf8}
+.lsc{display:flex;gap:10px;align-items:center;min-width:0}.lsc>div{min-width:0}.lsc img,.lsc i{width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}.lsc .hint{margin-top:0}
+.lsr>td.lsno,.lsr>td:not(:first-child):not(:has(.lsc)){text-align:center}.lsno{color:#b4372f}.lsz{color:#b4372f;font-weight:600}.lsl{color:#8a5a00;font-weight:600}
+.lsk{display:inline-block;font:inherit;font-size:12px;border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;padding:3px 4px}td>.lsk{display:block;margin:2px auto 0}
+.lso>td{background:#f7f8f5}.lsd{border:1px solid var(--line);background:var(--panel);font-size:13px}.lsd th,.lsd td{text-align:center;vertical-align:middle;padding:5px 8px}
+.lsps{display:flex;gap:10px 18px;flex-wrap:wrap;margin-bottom:10px}.lsp{display:flex;gap:8px;align-items:center;max-width:360px;font-size:13px}.lsp img,.lsp i{width:88px;height:88px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}
 .cstab .gh td{background:#f7f8f5;padding:8px 12px}
 .csp{display:flex;gap:10px;align-items:center}.csp img,.csp i{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}.csp b{font-weight:600}
 .sobar{display:flex;align-items:end;gap:4px 16px;border-bottom:1px solid var(--line);margin:0 0 12px}.sobar .tabs{flex:1 1 auto;overflow-x:auto;margin:0;border:0}#so_sum{white-space:nowrap;color:var(--sub);font-size:14px;padding:0 13px 8px 0}#so_sum b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}@media(max-width:700px){.sobar{flex-direction:column-reverse;align-items:stretch}#so_sum{padding:0}}
@@ -263,6 +271,7 @@ td.nosku{background:#fff2d6}
     <section class="mg"><button type="button" class="mh" aria-expanded="false">판매<i aria-hidden="true"></i></button><div class="mb">
       <a class="nav" href="#sales">판매 주문 (국내)</a>
       <a class="nav" href="#intl">판매 주문 (해외)</a>
+      <a class="nav" href="#listing">리스팅 관리</a>
     </div></section>
     <section class="mg"><button type="button" class="mh" aria-expanded="false">제품<i aria-hidden="true"></i></button><div class="mb">
       <a class="nav" href="#skus">SKU (MASTER·SLAVE)</a>
@@ -406,6 +415,7 @@ async function route(){
     else if(k==='m')await showMaster(id==='new'?'new':+id);
     else if(k==='moves')await showMoves();
     else if(k==='stock')await showStock(id);
+    else if(k==='listing')await showListing();
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
     else if(k==='orders')await showOrders();
@@ -1234,9 +1244,9 @@ function sFiltered(){const f=SK.f,q=f.q.trim().toLowerCase();
 // 목록
 const SK_PS=[10,20,50,100];
 const skPs=()=>{let v=0;try{v=+localStorage.getItem('duri_sku_page')}catch{}return SK_PS.includes(v)?v:20};
-function skPage(list){const z=skPs(),last=Math.max(1,Math.ceil(list.length/z)),p=SK.f.page=Math.min(Math.max(1,SK.f.page||1),last);
+function skPage(list,f=SK.f,el='#sk_pager'){const z=skPs(),last=Math.max(1,Math.ceil(list.length/z)),p=f.page=Math.min(Math.max(1,f.page||1),last);
   const a=Math.max(1,Math.min(p-2,last-4)),e=Math.min(last,a+4),bt=(n,t,l,off)=>`<button class="btn${n===p&&!l?' pri':''}" data-pg="${n}"${off?' disabled':''}${l?` aria-label="${l}"`:n===p?' aria-current="page"':''}>${t}</button>`;
-  $('#sk_pager').innerHTML=list.length?(last>1?bt(1,'«','처음',p===1)+bt(p-1,'‹','이전',p===1)+Array.from({length:e-a+1},(_,i)=>bt(a+i,a+i)).join('')+bt(p+1,'›','다음',p===last)+bt(last,'»','마지막',p===last):'')+`<span class="hint" style="align-self:center;margin-left:8px">${num(list.length)}개 중 ${num((p-1)*z+1)}~${num(Math.min(p*z,list.length))}</span>`:'';
+  $(el).innerHTML=list.length?(last>1?bt(1,'«','처음',p===1)+bt(p-1,'‹','이전',p===1)+Array.from({length:e-a+1},(_,i)=>bt(a+i,a+i)).join('')+bt(p+1,'›','다음',p===last)+bt(last,'»','마지막',p===last):'')+`<span class="hint" style="align-self:center;margin-left:8px">${num(list.length)}개 중 ${num((p-1)*z+1)}~${num(Math.min(p*z,list.length))}</span>`:'';
   return list.slice((p-1)*z,p*z)}
 async function showSkus(){cur.boardId=null;$('main').classList.add('wide');
   if(!SK.loaded){view.innerHTML='<div class="empty">SKU 불러오는 중…</div>';await loadSkus(1)}
@@ -1717,6 +1727,90 @@ function csDraw(){const n=f=>CS.rows.filter(r=>!r.c24&&f(r)).length,on=r=>r.stat
     +a.map(r=>{const v=CS.marks[r.item_id]||'';return `<tr><td class="code">${esc(r.sku)||'<span class="mut">품번 없음</span>'}</td><td>${esc(r.option_name)||'<span class="mut">-</span>'}${on(r)||!a.some(on)?'':` <span class="tag st-todo">${csStatus(r)}</span>`}</td><td class="n${r.quantity<=0?' low':''}">${num(r.quantity)}${r.sell_when_out?'<div class="hint">0개여도 판매됨</div>':''}</td>
       <td><select class="csm ${v}" data-i="${esc(r.item_id)}" aria-label="${esc(r.sku||r.title)} 판단">${opt(v)}</select></td><td><a href="${esc(CSC[CS.ch].url(r))}" target="_blank" rel="noopener" style="white-space:nowrap">수량 고치기</a></td></tr>`}).join('')}).join('')
     :`<tr><td colspan="5" class="empty">${CS.rows.length?'조건에 맞는 상품이 없습니다.':'기준 수량 이하인 상품이 없습니다.'}</td></tr>`}
+
+// ── 리스팅 관리 (#listing): 카페24 상품을 기준으로 다른 판매처의 등록 여부·단가·재고·대표 사진을 나란히 봄. 판매처에는 쓰지 않음 ──
+// 등록 여부는 상품명이 아니라 SKU 연결로 판단. 옵션(SKU) 전부가 있으면 '등록', 몇 개만 있으면 '일부'
+const LSC={smartstore:'스마트스토어',ebay:'이베이',shopify:'쇼피파이'};
+const LT={rows:null,at:0,open:null,det:{},f:{q:'',cat:'',ch:'',st:'',tab:'main',page:1}};
+const LST={none:'등록 안 됨',part:'일부만 등록',full:'모두 등록',off:'판매 중이 아님',low:'품절 옵션 있음',low5:'재고 5개 이하',price:'단가가 카페24와 다름',skip:'안 올리기로 함'};
+const lsTabs={main:['비교할 상품',r=>!r.only&&r.n>0],nosku:['SKU 없음',r=>!r.only&&!r.n],only:['카페24 전용',r=>r.only]};
+function lsState(r,c){const x=r.ch[c];if(!x)return 'none';if(x.l.every(l=>l.st!=='active'))return 'off';return x.n<r.n?'part':'full'}
+const lsSkip=(r,c)=>r.skip.includes(c),lsOn=x=>x.l.filter(l=>l.st==='active'),lsUse=x=>lsOn(x).length?lsOn(x):x.l;
+const lsLow=x=>Math.min(...lsUse(x).map(l=>l.q??Infinity)),lsZero=x=>lsUse(x).reduce((a,l)=>a+l.z,0);
+function lsIs(r,c,s){const x=r.ch[c],t=lsState(r,c);
+  if(s==='skip')return lsSkip(r,c);
+  if(s==='none'||s==='part'||s==='off')return t===s&&!lsSkip(r,c);
+  if(s==='full')return t===s;
+  return !!x&&t!=='off'&&(s==='low'?lsZero(x)>0:s==='low5'?lsLow(x)<=5:lsUse(x).some(l=>l.pd>0))}
+const lsMoney=(p,c)=>p==null?'':c==='USD'?'$'+Number(p).toFixed(2):num(Math.round(p))+'원';
+const lsPrice=(a,b,c)=>a==null?'<span class="hint">단가 모름</span>':lsMoney(a,c)+(b!=null&&+b!==+a?` ~ ${lsMoney(b,c)}`:'');
+const lsImg=u=>/^https:\/\//.test(u||'')?`<img loading="lazy" alt="" src="${esc(u+(u.includes('?')?'&':'?')+(/pstatic\.net/.test(u)?'type=f140':'width=160'))}">`:'<i></i>';
+const lsUrl=(c,l)=>c==='cafe24'?CSC.cafe24.url({product_id:l.id}):c==='ebay'?`https://www.ebay.com/itm/${encodeURIComponent(l.id)}`:c==='shopify'?`https://admin.shopify.com/store/eca31d/products/${encodeURIComponent(l.id)}`:CSC.smartstore.url({item_id:l.it});
+const lsStock=(q,z)=>z>0?`<div class="lsz">품절 ${num(z)}개 옵션</div>`:q==null||q===Infinity?'':`<div class="${q<=5?'lsl':'hint'}">최소 재고 ${num(q)}개</div>`;
+async function lsLoad(){const [a,b]=await Promise.all([sb.rpc('listing_bundle'),sb.from('channel_sync_runs').select('channel,finished_at').is('ok',true).order('id',{ascending:false}).limit(60)]);
+  if(a.error)throw a.error;if(b.error)throw b.error;LT.rows=a.data;LT.at=Date.now();LT.det={};LT.run={};b.data.forEach(r=>LT.run[r.channel]=LT.run[r.channel]||r.finished_at)}
+function lsShown(){const f=LT.f,q=f.q.trim().toLowerCase(),cs=f.ch?[f.ch]:Object.keys(LSC);
+  return LT.rows.filter(r=>lsTabs[f.tab][1](r)&&(!f.cat||r.cat===f.cat)&&(f.tab!=='main'||!f.st||cs.some(c=>lsIs(r,c,f.st)))&&(!q||[r.t,r.p,...(r.m||[]),...Object.values(r.ch).flatMap(x=>x.l.flatMap(l=>[l.id,l.t]))].join(' ').toLowerCase().includes(q)))}
+async function showListing(){cur.boardId=null;$('main').classList.add('wide');
+  if(!LT.rows||Date.now()-LT.at>6e5){view.innerHTML='<div class="empty">판매처 상품을 비교하는 중…</div>';await lsLoad()}
+  if((location.hash||'').slice(1)!=='listing')return;
+  const f=LT.f,o=(m,v)=>Object.entries(m).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
+  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><button class="btn" id="ls_xl">엑셀로 내려받기</button>
+    <div class="desc">카페24 상품을 기준으로, 다른 판매처에 올라가 있는지 비교합니다. 상품을 누르면 옵션별로 볼 수 있습니다. 고치는 것은 각 판매처에서 합니다.</div></div>
+  <div class="lssum" id="ls_sum"></div>
+  <div class="tabs" id="ls_tabs"></div>
+  <div class="filters"><input id="ls_q" placeholder="상품명·MASTER·상품번호" value="${esc(f.q)}" style="flex:1 1 220px">
+    <select id="ls_cat" aria-label="카테고리"><option value="">전체 카테고리</option>${o(CAT,f.cat)}</select>
+    <select id="ls_ch" aria-label="판매처"><option value="">모든 판매처</option>${o(LSC,f.ch)}</select>
+    <select id="ls_st" aria-label="상태"><option value="">전체 상태</option>${o(LST,f.st)}</select>
+    <select id="ls_ps" aria-label="한 페이지에 보일 줄 수">${SK_PS.map(n=>`<option value="${n}"${n===skPs()?' selected':''}>${n}개씩</option>`).join('')}</select></div>
+  <div class="scroll pbox"><table class="lstab"><thead><tr><th>카페24 상품</th>${Object.values(LSC).map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody id="ls_body"></tbody></table></div>
+  <nav class="pager" id="ls_pager" aria-label="페이지"></nav>
+  <p class="hint" id="ls_at"></p>`;
+  const go=()=>{f.page=1;LT.open=null;lsDraw()};
+  $('#ls_q').oninput=e=>{f.q=e.target.value;go()};
+  [['cat','#ls_cat'],['ch','#ls_ch'],['st','#ls_st']].forEach(([k,s])=>$(s).onchange=e=>{f[k]=e.target.value;if(k!=='cat')f.tab='main';go()});
+  $('#ls_ps').onchange=e=>{try{localStorage.setItem('duri_sku_page',e.target.value)}catch{}go()};
+  $('#ls_pager').onclick=e=>{const x=e.target.closest('[data-pg]');if(x&&!x.disabled){f.page=+x.dataset.pg;LT.open=null;lsDraw();window.scrollTo(0,0)}};
+  $('#ls_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){f.tab=b.dataset.t;go()}};
+  $('#ls_sum').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const on=f.ch===b.dataset.c&&f.st===b.dataset.s;f.ch=on?'':b.dataset.c;f.st=on?'':b.dataset.s;f.tab='main';$('#ls_ch').value=f.ch;$('#ls_st').value=f.st;go()};
+  $('#ls_body').onclick=async e=>{const b=e.target.closest('[data-skip]');
+    if(b){const r=LT.rows.find(x=>x.p===b.dataset.p),c=b.dataset.skip,on=lsSkip(r,c);b.disabled=true;
+      const {error}=on?await sb.from('listing_skip').delete().eq('product_id',r.p).eq('channel',c):await sb.from('listing_skip').insert({product_id:r.p,channel:c});
+      if(error){b.disabled=false;return fail(error)}
+      r.skip=on?r.skip.filter(x=>x!==c):[...r.skip,c];toast(on?'다시 확인할 상품으로 돌렸습니다':`${LSC[c]}에는 이대로 두는 것으로 표시했습니다`);if($('#ls_body'))lsDraw();return}
+    if(e.target.closest('a'))return;const t=e.target.closest('[data-row]');if(t)lsToggle(t.dataset.row)};
+  $('#ls_xl').onclick=async()=>{const b=$('#ls_xl'),list=lsShown();if(!list.length)return toast('내려받을 상품이 없습니다');b.disabled=true;b.textContent='만드는 중…';
+    try{await loadXl();const buf=await lsBook(list).xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      a.download=`리스팅비교_${today().replace(/-/g,'')}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast(`${num(list.length)}개 상품을 내려받았습니다`)}catch(x){fail(x)}
+    b.disabled=false;b.textContent='엑셀로 내려받기'};
+  $('#ls_at').textContent='가져온 때: '+Object.entries({cafe24:'카페24',...LSC}).map(([k,n])=>`${n} ${LT.run[k]?fmtFull(LT.run[k]):'없음'}`).join(' · ')+'. 매일 아침 새로 가져옵니다.';
+  lsDraw()}
+async function lsToggle(p){LT.open=LT.open===p?null:p;lsDraw();if(!LT.open||LT.det[p])return;
+  const {data,error}=await sb.rpc('listing_detail',{pid:p});if(error){LT.open=null;fail(error)}else LT.det[p]=data;if($('#ls_body'))lsDraw()}
+function lsCell(r,c){const x=r.ch[c],t=lsState(r,c),sk=lsSkip(r,c),bt=(a)=>`<button type="button" class="lsk" data-skip="${c}" data-p="${esc(r.p)}">${a}</button>`;
+  if(!x)return `<td class="${sk?'':'lsno'}">${sk?`<span class="tag">안 올림</span>${bt('되돌리기')}`:`<b>등록 안 됨</b>${r.n?bt('안 올리기로 함'):''}`}</td>`;
+  const u=lsUse(x),l=u[0],ps=u.filter(y=>y.p0!=null),pd=u.reduce((a,y)=>a+y.pd,0);
+  return `<td><div class="lsc">${lsImg(l.i)}<div><a href="${esc(lsUrl(c,l))}" target="_blank" rel="noopener" class="tag ${t==='full'?'st-done':'st-todo'}">${t==='full'?'등록':t==='off'?'판매 중이 아님':`일부 ${x.n}/${r.n}`}</a>${x.l.length>1?` <span class="hint">상품 ${x.l.length}개</span>`:''}
+    <div>${ps.length?lsPrice(Math.min(...ps.map(y=>+y.p0)),Math.max(...ps.map(y=>+y.p1)),l.c):lsPrice(null)}</div>${pd?`<div class="lsl">단가 다름 ${num(pd)}개</div>`:''}${t==='off'?'':lsStock(lsLow(x),lsZero(x))}${t==='part'||t==='off'?(sk?`<span class="hint">이대로 둠</span> ${bt('되돌리기')}`:bt('이대로 둠')):''}</div></div></td>`}
+function lsDetail(r){const d=LT.det[r.p];if(!d)return '<div class="empty" style="padding:16px">옵션을 불러오는 중…</div>';
+  const cs=['cafe24',...Object.keys(LSC)],pr=(s)=>s.ch.cafe24?.[0]?.p,cell=(s,c)=>{const a=s.ch[c];if(!a)return `<td class="lsno">없음</td>`;
+      return `<td>${a.map(x=>`<div>${lsMoney(x.p,x.c)||'<span class="hint">단가 모름</span>'} · <span class="${x.q==null?'':x.q<=0?'lsz':x.q<=5?'lsl':''}">${x.q==null?'수량 관리 안 함':num(x.q)+'개'}</span>${x.st==='active'?'':' <span class="tag st-todo">판매 중이 아님</span>'}${c==='smartstore'&&x.p!=null&&pr(s)!=null&&+x.p!==+pr(s)?' <span class="lsl">단가 다름</span>':''}</div>`).join('')}</td>`};
+  const li=Object.keys(LSC).flatMap(c=>(r.ch[c]?.l||[]).map(l=>`<a class="lsp" href="${esc(lsUrl(c,l))}" target="_blank" rel="noopener">${lsImg(l.i)}<span><b>${LSC[c]}</b>${l.st==='active'?'':' (판매 중이 아님)'}<br>${esc(l.t)}</span></a>`)).join('');
+  return `${li?`<div class="lsps">${li}</div>`:''}<table class="lsd"><thead><tr><th>SKU</th><th>카페24</th>${Object.values(LSC).map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${d.map(s=>`<tr><td class="code"><a href="#sku-${s.id}">${esc(s.sku)}</a></td>${cs.map(c=>cell(s,c)).join('')}</tr>`).join('')||'<tr><td colspan="5" class="empty">연결된 SKU가 없습니다.</td></tr>'}</tbody></table>`}
+function lsDraw(){const f=LT.f,main=LT.rows.filter(lsTabs.main[1]);
+  $('#ls_sum').innerHTML=Object.entries(LSC).map(([c,n])=>`<div><b>${n}</b>${['full','part','none','off','skip','low','price'].map(s=>[s,main.filter(r=>lsIs(r,c,s)).length]).filter(([s,k])=>k||s==='none'||s==='full').map(([s,k])=>`<button type="button" data-c="${c}" data-s="${s}" class="${f.ch===c&&f.st===s?'on':''}">${{full:'모두 등록',part:'일부만',none:'등록 안 됨',off:'판매 중이 아님',skip:'안 올림',low:'품절 있음',price:'단가 다름'}[s]} <b>${num(k)}</b></button>`).join('')}</div>`).join('');
+  $('#ls_tabs').innerHTML=Object.entries(lsTabs).map(([k,[t,g]])=>`<button class="tab${f.tab===k?' on':''}" data-t="${k}">${t} ${num(LT.rows.filter(g).length)}</button>`).join('');
+  const list=lsShown(),shown=skPage(list,f,'#ls_pager');
+  $('#ls_body').innerHTML=shown.map(r=>`<tr data-row="${esc(r.p)}" class="lsr"><td><div class="lsc">${lsImg(r.i)}<div><a href="${esc(lsUrl('cafe24',{id:r.p}))}" target="_blank" rel="noopener">${esc(r.t)}</a>${r.st==='active'?'':' <span class="tag st-todo">'+csStatus({status:r.st})+'</span>'}
+      <div class="hint" style="margin:0">${r.m?`<span class="code">${esc(r.m.slice(0,3).join(', '))}${r.m.length>3?` 외 ${r.m.length-3}`:''}</span> · SKU ${num(r.n)}개 · `:''}상품번호 ${esc(r.p)}</div><div>${lsPrice(r.p0,r.p1,'KRW')}</div>${lsStock(r.q,r.z)}</div></div></td>${Object.keys(LSC).map(c=>f.tab==='main'?lsCell(r,c):'<td class="hint">비교 안 함</td>').join('')}</tr>${LT.open===r.p?`<tr class="lso"><td colspan="4">${lsDetail(r)}</td></tr>`:''}`).join('')||'<tr><td colspan="4" class="empty">조건에 맞는 상품이 없습니다.</td></tr>'}
+function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스팅 비교',{views:[{state:'frozen',xSplit:3,ySplit:1}]}),cs=Object.keys(LSC);
+  ws.columns=[['상품번호',10],['MASTER',18],['카페24 상품명',50],['SKU 수',8],['카페24 단가',12],['카페24 최고 단가',14],['카페24 최소 재고',14],...cs.flatMap(c=>[[LSC[c],14],['연결된 SKU',10],[c==='smartstore'?'단가(원)':'단가($)',11],['최소 재고',10],['상품번호',20]])].map(([header,width])=>({header,width}));
+  list.forEach(r=>ws.addRow([+r.p,(r.m||[]).join(', '),r.t,r.n,r.p0==null?null:+r.p0,r.p1==null?null:+r.p1,r.q,...cs.flatMap(c=>{const x=r.ch[c],t=lsState(r,c),sk=lsSkip(r,c);if(!x)return [sk?'안 올림':'등록 안 됨',0,null,null,null];
+    const u=lsUse(x),p=u.filter(l=>l.p0!=null).map(l=>+l.p0),q=lsLow(x);return [({full:'모두 등록',part:'일부만',off:'판매 중이 아님'})[t]+(sk?' (이대로 둠)':''),x.n,p.length?Math.min(...p):null,q===Infinity?null:q,x.l.map(l=>l.id).join(', ')]})]));
+  const h=ws.getRow(1);h.height=22;h.eachCell(c=>{c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE7F1F1'}};c.alignment={horizontal:'center',vertical:'middle'}});
+  ws.eachRow((row,i)=>{if(i>1)row.eachCell(c=>{c.alignment={vertical:'middle',horizontal:c.col===3?'left':'center'};if(c.value==='등록 안 됨')c.font={color:{argb:'FFB4372F'},bold:true}})});
+  ws.autoFilter={from:{row:1,column:1},to:{row:1,column:7+cs.length*5}};return wb}
 
 // ── 판매 주문 국내 (#sales): 판매처 주문을 모아 보고 CJ 송장 엑셀을 만듦. 고객 정보는 DB에 없고, 엑셀을 만들 때 판매처에서 바로 읽어 파일에만 넣음 ──
 const SOC={cafe24:'카페24',smartstore:'스마트스토어'};
