@@ -218,6 +218,7 @@ td.nosku{background:#fff2d6}
 .lsr>td.lsno,.lsr>td:not(:first-child):not(:has(.lsc)){text-align:center}.lsno{color:#b4372f}.lsz{color:#b4372f;font-weight:600}.lsl{color:#8a5a00;font-weight:600}
 .lsg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}.lsg a{text-align:center;font-size:12px;color:var(--sub);text-decoration:none}.lsg img,.lsg i{display:block;width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec}
 .lsm{list-style:none;margin:2px 0;padding:0;font-size:12.5px;max-height:130px;overflow:auto}.lsdp{color:#6a3d9a;font-weight:600;font-size:13px}.lsmh th{background:#eef0ec}
+.titab{min-width:760px;border:0}.titab td{vertical-align:middle;padding:10px 12px}.titab th{text-align:center}.titab td:first-child{width:220px}.titab td:last-child{width:150px;text-align:center;white-space:nowrap}.titab td:last-child .btn{margin:2px}.titab textarea{width:100%;font:inherit;font-weight:600;padding:6px 8px;margin:4px 0 0;min-height:0;resize:vertical}.tio{color:var(--sub)}.titab .hint{margin-top:0}
 .lsk{display:inline-block;font:inherit;font-size:12px;border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;padding:3px 4px}td>.lsk{display:block;margin:2px auto 0}
 .lso>td{background:#f7f8f5}.lsd{border:1px solid var(--line);background:var(--panel);font-size:13px}.lsd th,.lsd td{text-align:center;vertical-align:middle;padding:5px 8px}
 .lsps{display:flex;gap:10px 18px;flex-wrap:wrap;margin-bottom:10px}.lsp{display:flex;gap:8px;align-items:center;max-width:360px;font-size:13px}.lsp img,.lsp i{width:88px;height:88px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}
@@ -395,7 +396,7 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#listing'&&h==='#titles')||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
   const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
 // 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
 function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
@@ -418,6 +419,7 @@ async function route(){
     else if(k==='moves')await showMoves();
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
+    else if(k==='titles')await showTitles();
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
     else if(k==='orders')await showOrders();
@@ -1760,7 +1762,7 @@ async function showListing(){cur.boardId=null;$('main').classList.add('wide');
   if(!LT.rows||Date.now()-LT.at>6e5){view.innerHTML='<div class="empty">판매처 상품을 비교하는 중…</div>';await lsLoad()}
   if((location.hash||'').slice(1)!=='listing')return;
   const f=LT.f,o=(m,v)=>Object.entries(m).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
-  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><button class="btn" id="ls_xl">엑셀로 내려받기</button>
+  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><a class="btn" href="#titles" style="text-decoration:none">상품 제목 다듬기</a><button class="btn" id="ls_xl">엑셀로 내려받기</button>
     <div class="desc">카페24 상품을 기준으로, 다른 판매처에 올라가 있는지 비교합니다. 상품을 누르면 옵션별로 볼 수 있습니다. 고치는 것은 각 판매처에서 합니다.</div></div>
   <div class="lssum" id="ls_sum"></div>
   <div class="tabs" id="ls_tabs"></div>
@@ -1820,6 +1822,41 @@ function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스
   const h=ws.getRow(1);h.height=22;h.eachCell(c=>{c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE7F1F1'}};c.alignment={horizontal:'center',vertical:'middle'}});
   ws.eachRow((row,i)=>{if(i>1)row.eachCell(c=>{c.alignment={vertical:'middle',horizontal:c.col===3?'left':'center'};if(c.value==='등록 안 됨')c.font={color:{argb:'FFB4372F'},bold:true}})});
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:8+cs.length*7}};return wb}
+
+// ── 상품 제목 (#titles): 판매처별 새 제목안을 지금 제목과 나란히 보고 고치거나 승인. 여기서는 표시만 하고, 판매처 제목은 승인한 것만 따로 바꿈 ──
+const TIM={ebay:80,shopify:70},TIS={draft:'확인할 것',approved:'승인',hold:'보류',done:'바꿈'},TI={rows:[],tab:'draft',ch:'',q:''};
+async function showTitles(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">제목안을 불러오는 중…</div>';
+  TI.rows=await fetchAll(()=>sb.from('listing_titles').select('*').order('master').order('channel').order('product_id'));
+  const im=new Map();if(TI.rows.length)(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url').in('product_id',[...new Set(TI.rows.map(r=>r.product_id))]).order('item_id'))).forEach(r=>im.set(r.product_id,r.image_url));
+  TI.rows.forEach(r=>r.img=im.get(r.product_id));if((location.hash||'').slice(1)!=='titles')return;
+  view.innerHTML=`<div class="top"><h2>상품 제목</h2><a class="btn" href="#listing" style="text-decoration:none">리스팅 관리로</a>${isAdmin()?'<button class="btn pri" id="ti_all">보이는 것 모두 승인</button>':''}
+    <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>
+  <div class="tabs" id="ti_tabs"></div>
+  <div class="filters"><input id="ti_q" placeholder="MASTER·제목·상품번호" value="${esc(TI.q)}" style="flex:1 1 220px"><select id="ti_ch" aria-label="판매처"><option value="">모든 판매처</option>${Object.keys(TIM).map(c=>`<option value="${c}"${TI.ch===c?' selected':''}>${LSC[c]}</option>`).join('')}</select></div>
+  <div class="scroll pbox"><table class="titab"><thead><tr><th>상품</th><th>제목</th><th>판단</th></tr></thead><tbody id="ti_body"></tbody></table></div>`;
+  $('#ti_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){TI.tab=b.dataset.t;tiDraw()}};
+  $('#ti_q').oninput=e=>{TI.q=e.target.value;tiDraw()};$('#ti_ch').onchange=e=>{TI.ch=e.target.value;tiDraw()};
+  const row=e=>{const t=e.target.closest('tr[data-k]');return t&&TI.rows.find(r=>tiK(r)===t.dataset.k)};
+  $('#ti_body').oninput=e=>{const r=row(e);if(r){const n=e.target.value.trim().length,s=e.target.closest('td').querySelector('.tin');s.textContent=`${n}/${TIM[r.channel]}자`;s.classList.toggle('lsz',n>TIM[r.channel])}};
+  $('#ti_body').onchange=async e=>{const r=row(e);if(!r)return;const v=e.target.value.trim().replace(/\s+/g,' ');if(v===r.new_title)return;
+    if(!v||v.length>TIM[r.channel]){toast(v?`${TIM[r.channel]}자를 넘었습니다. 저장하지 않았습니다`:'제목이 비어 있습니다');return}
+    if(await tiSave([r],{new_title:v,state:'draft'}))toast('새 제목을 저장했습니다. 승인도 눌러 주세요');tiDraw()};
+  $('#ti_body').onclick=async e=>{const b=e.target.closest('[data-s]'),r=b&&row(e);if(!r)return;const v=e.target.closest('tr').querySelector('textarea')?.value.trim().replace(/\s+/g,' ');
+    if(b.dataset.s==='approved'&&v&&v!==r.new_title){if(v.length>TIM[r.channel])return toast(`${TIM[r.channel]}자를 넘었습니다`);if(!await tiSave([r],{new_title:v,state:'approved'}))return}
+    else if(!await tiSave([r],{state:b.dataset.s}))return;tiDraw()};
+  if($('#ti_all'))$('#ti_all').onclick=async()=>{const l=tiShown().filter(r=>r.state==='draft');if(!l.length)return toast('승인할 제목이 없습니다');if(!confirm(`${l.length}개 제목을 모두 승인할까요?`))return;if(await tiSave(l,{state:'approved'})){toast(`${l.length}개를 승인했습니다`);tiDraw()}};
+  tiDraw()}
+const tiK=r=>r.channel+':'+r.product_id;
+async function tiSave(rows,p){for(const c of Object.keys(TIM)){const l=rows.filter(r=>r.channel===c);if(!l.length)continue;
+    const {data,error}=await sb.from('listing_titles').update({...p,updated_at:new Date().toISOString(),updated_by:S.me.id}).eq('channel',c).in('product_id',l.map(r=>r.product_id)).neq('state','done').select('product_id');
+    if(error){fail(error);return false}if(data.length!==l.length){toast('저장하지 못했습니다. 새로고침해 주세요');return false}l.forEach(r=>Object.assign(r,p))}return true}
+function tiShown(){const q=TI.q.trim().toLowerCase();return TI.rows.filter(r=>r.state===TI.tab&&(!TI.ch||r.channel===TI.ch)&&(!q||[r.master,r.old_title,r.new_title,r.product_id].join(' ').toLowerCase().includes(q)))}
+function tiDraw(){$('#ti_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${TI.tab===k?' on':''}" data-t="${k}">${t} ${num(TI.rows.filter(r=>r.state===k).length)}</button>`).join('');
+  if($('#ti_all'))$('#ti_all').classList.toggle('hide',TI.tab!=='draft');const ed=isAdmin();
+  $('#ti_body').innerHTML=tiShown().map(r=>{const done=r.state==='done',bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`;
+    return `<tr data-k="${esc(tiK(r))}"><td><div class="lsc">${lsImg(r.img)}<div><b class="code">${esc(r.master)}</b><div><a href="${esc(lsUrl(r.channel,{id:r.product_id}))}" target="_blank" rel="noopener">${LSC[r.channel]}</a></div></div></div></td>
+    <td><div class="tio">${esc(r.old_title)} <span class="hint">${r.old_title.length}자</span></div>${done||!ed?`<div><b>${esc(r.new_title)}</b></div>`:`<textarea rows="2" aria-label="${esc(r.master)} 새 제목">${esc(r.new_title)}</textarea>`}<div class="hint tin">${r.new_title.length}/${TIM[r.channel]}자</div>${r.note?`<div class="hint">${esc(r.note)}</div>`:''}</td>
+    <td>${done?`<span class="tag st-done">바꿈</span>`:!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 제목이 없습니다.</td></tr>'}
 
 // ── 판매 주문 국내 (#sales): 판매처 주문을 모아 보고 CJ 송장 엑셀을 만듦. 고객 정보는 DB에 없고, 엑셀을 만들 때 판매처에서 바로 읽어 파일에만 넣음 ──
 const SOC={cafe24:'카페24',smartstore:'스마트스토어'};
