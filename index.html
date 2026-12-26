@@ -138,7 +138,7 @@ td select{width:auto;padding:4px 6px;font-size:14px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.low{color:var(--warn);font-weight:700}
 td.code,.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:nowrap}
-.sktab{min-width:900px;border:0}.sktab th,.sktab td.code{white-space:nowrap}.sktab tbody tr{cursor:pointer}.sktab tbody tr:hover,#mv_body tr[data-sku]:hover{background:#fafbf8;cursor:pointer}
+.sktab{min-width:900px;border:0}.sktab.mid th,.sktab.mid td,.sktab.mid th.n,.sktab.mid td.n{text-align:center;vertical-align:middle}.sktab th,.sktab td.code{white-space:nowrap}.sktab tbody tr{cursor:pointer}.sktab tbody tr:hover,#mv_body tr[data-sku]:hover{background:#fafbf8;cursor:pointer}
 .chb{display:inline-block;font-size:11px;padding:1px 4px;border-radius:4px;margin-right:2px;background:#f0f1ee;color:#b4b9b1;font-weight:600}
 .chb.y{background:var(--brand2);color:var(--brand)}
 .ss-active{background:#e3f3e5;color:var(--ok)}.ss-soldout{background:#fff2d6;color:#7a5600}.ss-discontinued{background:#eee;color:#666}
@@ -1143,7 +1143,8 @@ async function purgeFiles(postIds){if(!postIds.length)return;const {data}=await 
   if(data?.length)await sb.storage.from(BUCKET).remove(data.map(a=>a.path))}
 
 // ── SKU 관리: MASTER-SLAVE + BOM(세트·제작품) ──
-const CH=[{k:'cafe24',n:'카페24',s:'C24',cur:'KRW'},{k:'smartstore',n:'스마트스토어',s:'SS',cur:'KRW'},{k:'amazon_us',n:'아마존 US',s:'AUS',cur:'USD'},
+// 아마존 US(FBA)는 따로 손으로 관리하기로 하여 뺌 (2026-12-26)
+const CH=[{k:'cafe24',n:'카페24',s:'C24',cur:'KRW'},{k:'smartstore',n:'스마트스토어',s:'SS',cur:'KRW'},
   {k:'amazon_jp',n:'아마존 JP',s:'AJP',cur:'JPY'},{k:'ebay',n:'이베이',s:'EB',cur:'USD'},{k:'shopify',n:'쇼피파이',s:'SH',cur:'USD'}];
 const SST={active:'판매중',soldout:'품절',discontinued:'단종'};
 const noSell=m=>m&&m.sold_alone===false?' <span class="tag ss-discontinued" title="낱개로 팔지 않고 세트·제작품에만 씀">단독판매 안 함</span>':'';
@@ -1257,7 +1258,7 @@ async function showSkus(){cur.boardId=null;$('main').classList.add('wide');
     <select id="sk_ps" aria-label="한 페이지에 보일 줄 수"${f.view==='n'?' hidden':''}>${SK_PS.map(n=>`<option value="${n}"${n===skPs()?' selected':''}>${n}개씩</option>`).join('')}</select>
   </div>
   <div class="stats" id="sk_stats"></div>
-  <div class="scroll" style="background:var(--panel);border:1px solid var(--line);border-radius:12px"><table class="sktab"><thead id="sk_head"></thead><tbody id="sk_body"></tbody></table></div>
+  <div class="scroll" style="background:var(--panel);border:1px solid var(--line);border-radius:12px"><table class="sktab mid"><thead id="sk_head"></thead><tbody id="sk_body"></tbody></table></div>
   <nav class="pager" id="sk_pager" aria-label="페이지"></nav>`;
   const upd=()=>{f.page=1;f.q=$('#sk_q').value;f.cat=$('#sk_cat').value;f.kind=$('#sk_kind').value;f.st=$('#sk_st').value;f.low=$('#sk_low').checked;f.cnt=$('#sk_cnt').value;if($('#sk_mg').value!==f.mg){f.mg=$('#sk_mg').value;if(f.mg&&f.view!=='s'){f.view='s';return showSkus()}}renderSkuTable()};
   ['#sk_q','#sk_cat','#sk_kind','#sk_st','#sk_low','#sk_cnt','#sk_mg'].forEach(s=>$(s).addEventListener('input',upd));
