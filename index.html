@@ -1834,7 +1834,7 @@ async function showTitles(){cur.boardId=null;$('main').classList.add('wide');vie
   const im=new Map();if(TI.rows.length)(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url').in('product_id',[...new Set(TI.rows.map(r=>r.product_id))]).order('item_id'))).forEach(r=>im.set(r.product_id,r.image_url));
   TI.rows.forEach(r=>r.img=im.get(r.product_id));if((location.hash||'').slice(1)!=='seo')return;
   view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="ti_all">보이는 것 모두 승인</button>':''}
-    <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('')}
+    <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있고, 맨 끝에는 (SKU)를 꼭 넣습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('')}
   <div class="tabs" id="ti_tabs"></div>
   <div class="filters"><input id="ti_q" placeholder="MASTER·제목·상품번호" value="${esc(TI.q)}" style="flex:1 1 220px"><select id="ti_ch" aria-label="판매처"><option value="">모든 판매처</option>${Object.keys(TIM).map(c=>`<option value="${c}"${TI.ch===c?' selected':''}>${LSC[c]}</option>`).join('')}</select></div>
   <div class="scroll pbox"><table class="titab"><thead><tr><th>상품</th><th>제목</th><th>판단</th></tr></thead><tbody id="ti_body"></tbody></table></div>`;
@@ -1843,13 +1843,15 @@ async function showTitles(){cur.boardId=null;$('main').classList.add('wide');vie
   const row=e=>{const t=e.target.closest('tr[data-k]');return t&&TI.rows.find(r=>tiK(r)===t.dataset.k)};
   $('#ti_body').oninput=e=>{const r=row(e);if(r){const n=e.target.value.trim().length,s=e.target.closest('td').querySelector('.tin');s.textContent=`${n}/${TIM[r.channel]}자`;s.classList.toggle('lsz',n>TIM[r.channel])}};
   $('#ti_body').onchange=async e=>{const r=row(e);if(!r)return;const v=e.target.value.trim().replace(/\s+/g,' ');if(v===r.new_title)return;
-    if(!v||v.length>TIM[r.channel]){toast(v?`${TIM[r.channel]}자를 넘었습니다. 저장하지 않았습니다`:'제목이 비어 있습니다');return}
+    const bad=tiBad(r,v);if(bad){toast(bad+'. 저장하지 않았습니다');return}
     if(await tiSave([r],{new_title:v,state:'draft'}))toast('새 제목을 저장했습니다. 승인도 눌러 주세요');tiDraw()};
   $('#ti_body').onclick=async e=>{const b=e.target.closest('[data-s]'),r=b&&row(e);if(!r)return;const v=e.target.closest('tr').querySelector('textarea')?.value.trim().replace(/\s+/g,' ');
-    if(b.dataset.s==='approved'&&v&&v!==r.new_title){if(v.length>TIM[r.channel])return toast(`${TIM[r.channel]}자를 넘었습니다`);if(!await tiSave([r],{new_title:v,state:'approved'}))return}
+    if(b.dataset.s==='approved'&&v&&v!==r.new_title){const bad=tiBad(r,v);if(bad)return toast(bad);if(!await tiSave([r],{new_title:v,state:'approved'}))return}
     else if(!await tiSave([r],{state:b.dataset.s}))return;tiDraw()};
   if($('#ti_all'))$('#ti_all').onclick=async()=>{const l=tiShown().filter(r=>r.state==='draft');if(!l.length)return toast('승인할 제목이 없습니다');if(!confirm(`${l.length}개 제목을 모두 승인할까요?`))return;if(await tiSave(l,{state:'approved'})){toast(`${l.length}개를 승인했습니다`);tiDraw()}};
   tiDraw()}
+// 대표 결정(2026-12-27): 물건을 챙길 때 SKU만 보므로, 제목 맨 끝에 (SKU)를 꼭 넣음
+const tiBad=(r,v)=>v.length>TIM[r.channel]?`${TIM[r.channel]}자를 넘었습니다`:!(v.endsWith(')')&&v.slice(v.lastIndexOf('(')+1).startsWith(r.master))?`제목 맨 끝에 (${r.master})처럼 SKU를 괄호로 넣어 주세요`:'';
 const tiK=r=>r.channel+':'+r.product_id;
 async function tiSave(rows,p){for(const c of Object.keys(TIM)){const l=rows.filter(r=>r.channel===c);if(!l.length)continue;
     const {data,error}=await sb.from('listing_titles').update({...p,updated_at:new Date().toISOString(),updated_by:S.me.id}).eq('channel',c).in('product_id',l.map(r=>r.product_id)).neq('state','done').select('product_id');
