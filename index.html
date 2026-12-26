@@ -219,6 +219,8 @@ td.nosku{background:#fff2d6}
 .lsg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}.lsg a{text-align:center;font-size:12px;color:var(--sub);text-decoration:none}.lsg img,.lsg i{display:block;width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec}
 .lsm{list-style:none;margin:2px 0;padding:0;font-size:12.5px;max-height:130px;overflow:auto}.lsdp{color:#6a3d9a;font-weight:600;font-size:13px}.lsmh th{background:#eef0ec}
 .seotabs{margin-bottom:14px}.seotabs .tab{text-decoration:none;font-size:16px}.spc{margin:0 0 14px;overflow:hidden}.spc header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.spb .btn{margin:2px}
+.kwtab{border:0;min-width:820px;font-size:14px}.kwtab th,.kwtab td{text-align:center;vertical-align:middle;padding:6px 12px}.kwtab td:first-child{text-align:left;font-weight:600}.kwtab td:last-child{text-align:left;margin:0}.kwtab .kwh th{background:#eef0ec;text-align:left}.kwtab select{width:auto;padding:3px 6px;font-size:13px}.kwtab td:nth-child(2){text-align:left;white-space:nowrap}.kw-no td:first-child{color:var(--sub);font-weight:400;text-decoration:line-through}.kw-main td:first-child{color:var(--brand)}
+.kwb{display:inline-flex;gap:2px;align-items:flex-end;margin-right:6px}.kwb i{width:5px;background:#d9ddd5;border-radius:1px}.kwb i:nth-child(1){height:6px}.kwb i:nth-child(2){height:10px}.kwb i:nth-child(3){height:14px}.b1 i:nth-child(1),.b2 i:nth-child(-n+2),.b3 i,.b4 i,.b5 i{background:var(--brand)}
 .sptab{border:0;min-width:620px;table-layout:fixed;font-size:14px}.sptab th,.sptab td{padding:5px 12px;vertical-align:middle;overflow-wrap:anywhere}.sptab th:first-child{width:230px}.sptab th:nth-child(2){width:32%}.sptab input{width:100%;font:inherit;padding:4px 8px}.spm input,.spn input{font-weight:600}.spm td:nth-child(2),.spd td:nth-child(2){color:#b4372f;text-decoration:line-through}.spn td:first-child::after{content:'새로 넣음'}.spd td:first-child::after{content:'지움'}.spm td:first-child::after{content:'고침'}.spm td:first-child::after,.spn td:first-child::after,.spd td:first-child::after{font-size:12px;margin-left:8px;color:var(--brand);font-weight:600}.spd td:first-child::after{color:#b4372f}
 .titab{min-width:760px;border:0}.titab td{vertical-align:middle;padding:10px 12px}.titab th{text-align:center}.titab td:first-child{width:220px}.titab td:last-child{width:150px;text-align:center;white-space:nowrap}.titab td:last-child .btn{margin:2px}.titab textarea{width:100%;font:inherit;font-weight:600;padding:6px 8px;margin:4px 0 0;min-height:0;resize:vertical}.tio{color:var(--sub)}.titab .hint{margin-top:0}
 .lsk{display:inline-block;font:inherit;font-size:12px;border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;padding:3px 4px}td>.lsk{display:block;margin:2px auto 0}
@@ -399,7 +401,7 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#seo'&&h==='#seo-spec')||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
   const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
 // 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
 function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
@@ -423,7 +425,7 @@ async function route(){
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
     else if(k==='titles'){location.replace('#seo');return}
-    else if(k==='seo'){if(id==='spec')await showSpecs();else await showTitles()}
+    else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='kw')await showKeywords();else await showTitles()}
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
     else if(k==='orders')await showOrders();
@@ -1865,7 +1867,7 @@ function tiDraw(){$('#ti_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<but
     <td>${done?`<span class="tag st-done">바꿈</span>`:!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 제목이 없습니다.</td></tr>'}
 
 // ── 채널 SEO 관리 (#seo 제목, #seo-spec 이베이 상품 속성): 제안을 보고 고치거나 승인. 판매처에는 승인한 것만 따로 넣음 ──
-const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
+const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)'],['-kw','키워드']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
 const SPO=['Brand','Part Type','MPN','Model','Material','Item Diameter','Size','Item Length','Compatible Reel Seat','Features','Number in Pack','Part','Fishing Type','Item Weight'],spOr=k=>SPO.includes(k)?SPO.indexOf(k):99;
 const SP={rows:[],tab:'draft',q:''};
 const spTx=a=>(a||[]).join('; '),spAr=t=>[...new Set(t.split(';').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean))];
@@ -1894,6 +1896,26 @@ function spDraw(){$('#sp_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<but
       <div class="spb">${r.state==='done'?'<span class="tag st-done">바꿈</span>':!isAdmin()?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</div></header>
       <div class="scroll"><table class="sptab"><thead><tr><th>속성</th><th>지금</th><th>새 값</th></tr></thead><tbody>${ks.map(k=>{const o=spTx(r.old_specs[k]),n=spTx(r.new_specs[k]),c=o===n?'':!o?'spn':!n?'spd':'spm';
         return `<tr class="${c}"><td>${esc(k)}</td><td>${esc(o)||'<span class="hint">없음</span>'}</td><td>${ed?`<input data-k="${esc(k)}" value="${esc(n)}" placeholder="지움" aria-label="${esc(r.master)} ${esc(k)}">`:esc(n)||'<span class="lsz">지움</span>'}</td></tr>`}).join('')}</tbody></table></div></section>`}).join('')||'<div class="empty">해당하는 상품이 없습니다.</div>'}
+
+// 키워드 (#seo-kw): 품목별 검색어와 구글 검색량. 새 제목을 만들 때 '제목에 꼭'을 먼저 씀
+const KWB=['자료 없음','월 10~100','월 100~1천','월 1천~1만','월 1만~10만','월 10만 이상'],KWU={main:'제목에 꼭',sub:'함께 쓰기',no:'쓰지 않음'},KW={rows:[],cat:'',q:''};
+const kwCat=c=>c==='common'?'공통 (모든 부품)':CAT[c]||c;
+async function showKeywords(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">키워드를 불러오는 중…</div>';
+  KW.rows=await fetchAll(()=>sb.from('seo_keywords').select('*').order('keyword'));if((location.hash||'').slice(1)!=='seo-kw')return;
+  const cs=['common',...Object.keys(CAT)].filter(c=>KW.rows.some(r=>r.category===c)),r0=KW.rows[0];
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><div class="desc">해외 손님이 실제로 찾는 말입니다. 새 제목은 ‘제목에 꼭’에 있는 말을 먼저 써서 만듭니다.</div></div>${seoTabs('-kw')}
+  <div class="filters"><input id="kw_q" placeholder="검색어로 찾기" value="${esc(KW.q)}" style="flex:1 1 220px"><select id="kw_c" aria-label="품목"><option value="">전체 품목</option>${cs.map(c=>`<option value="${c}"${KW.cat===c?' selected':''}>${kwCat(c)}</option>`).join('')}</select></div>
+  <div class="scroll pbox"><table class="kwtab"><thead><tr><th>검색어</th><th>한 달 검색량</th><th>광고 경쟁</th><th>쓰임</th><th>메모</th></tr></thead><tbody id="kw_body"></tbody></table></div>
+  ${r0?`<p class="hint">${esc(r0.source)} · ${esc(r0.period)}. 광고를 하지 않는 계정이라 정확한 숫자가 아니라 구간으로 나옵니다.</p>`:''}`;
+  $('#kw_q').oninput=e=>{KW.q=e.target.value;kwDraw()};$('#kw_c').onchange=e=>{KW.cat=e.target.value;kwDraw()};
+  $('#kw_body').onchange=async e=>{const r=KW.rows.find(x=>x.keyword===e.target.closest('tr')?.dataset.k);if(!r)return;
+    const {data,error}=await sb.from('seo_keywords').update({use:e.target.value,updated_at:new Date().toISOString(),updated_by:S.me.id}).eq('keyword',r.keyword).select('keyword');
+    if(error)fail(error);else if(!data.length)toast('저장하지 못했습니다');else{r.use=e.target.value;toast('저장했습니다')}kwDraw()};
+  kwDraw()}
+function kwDraw(){const q=KW.q.trim().toLowerCase(),us=Object.keys(KWU),cs=['common',...Object.keys(CAT)];
+  const l=KW.rows.filter(r=>(!KW.cat||r.category===KW.cat)&&(!q||r.keyword.includes(q))).sort((a,b)=>cs.indexOf(a.category)-cs.indexOf(b.category)||us.indexOf(a.use)-us.indexOf(b.use)||b.band-a.band||a.keyword.localeCompare(b.keyword));
+  $('#kw_body').innerHTML=l.map((r,i)=>`${r.category!==l[i-1]?.category?`<tr class="kwh"><th colspan="5">${esc(kwCat(r.category))}</th></tr>`:''}<tr data-k="${esc(r.keyword)}" class="kw-${r.use}"><td>${esc(r.keyword)}</td><td><span class="kwb b${r.band}" aria-hidden="true"><i></i><i></i><i></i></span> ${KWB[r.band]}</td><td>${esc(r.competition||'-')}</td>
+    <td>${isAdmin()?`<select aria-label="${esc(r.keyword)} 쓰임">${us.map(u=>`<option value="${u}"${r.use===u?' selected':''}>${KWU[u]}</option>`).join('')}</select>`:KWU[r.use]}</td><td class="hint">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">해당하는 검색어가 없습니다.</td></tr>'}
 
 // ── 판매 주문 국내 (#sales): 판매처 주문을 모아 보고 CJ 송장 엑셀을 만듦. 고객 정보는 DB에 없고, 엑셀을 만들 때 판매처에서 바로 읽어 파일에만 넣음 ──
 const SOC={cafe24:'카페24',smartstore:'스마트스토어'};
