@@ -218,6 +218,8 @@ td.nosku{background:#fff2d6}
 .lsr>td.lsno,.lsr>td:not(:first-child):not(:has(.lsc)){text-align:center}.lsno{color:#b4372f}.lsz{color:#b4372f;font-weight:600}.lsl{color:#8a5a00;font-weight:600}
 .lsg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}.lsg a{text-align:center;font-size:12px;color:var(--sub);text-decoration:none}.lsg img,.lsg i{display:block;width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec}
 .lsm{list-style:none;margin:2px 0;padding:0;font-size:12.5px;max-height:130px;overflow:auto}.lsdp{color:#6a3d9a;font-weight:600;font-size:13px}.lsmh th{background:#eef0ec}
+.seotabs{margin-bottom:14px}.seotabs .tab{text-decoration:none;font-size:16px}.spc{margin:0 0 14px;overflow:hidden}.spc header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.spb .btn{margin:2px}
+.sptab{border:0;min-width:620px;table-layout:fixed;font-size:14px}.sptab th,.sptab td{padding:5px 12px;vertical-align:middle;overflow-wrap:anywhere}.sptab th:first-child{width:230px}.sptab th:nth-child(2){width:32%}.sptab input{width:100%;font:inherit;padding:4px 8px}.spm input,.spn input{font-weight:600}.spm td:nth-child(2),.spd td:nth-child(2){color:#b4372f;text-decoration:line-through}.spn td:first-child::after{content:'새로 넣음'}.spd td:first-child::after{content:'지움'}.spm td:first-child::after{content:'고침'}.spm td:first-child::after,.spn td:first-child::after,.spd td:first-child::after{font-size:12px;margin-left:8px;color:var(--brand);font-weight:600}.spd td:first-child::after{color:#b4372f}
 .titab{min-width:760px;border:0}.titab td{vertical-align:middle;padding:10px 12px}.titab th{text-align:center}.titab td:first-child{width:220px}.titab td:last-child{width:150px;text-align:center;white-space:nowrap}.titab td:last-child .btn{margin:2px}.titab textarea{width:100%;font:inherit;font-weight:600;padding:6px 8px;margin:4px 0 0;min-height:0;resize:vertical}.tio{color:var(--sub)}.titab .hint{margin-top:0}
 .lsk{display:inline-block;font:inherit;font-size:12px;border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;padding:3px 4px}td>.lsk{display:block;margin:2px auto 0}
 .lso>td{background:#f7f8f5}.lsd{border:1px solid var(--line);background:var(--panel);font-size:13px}.lsd th,.lsd td{text-align:center;vertical-align:middle;padding:5px 8px}
@@ -275,6 +277,7 @@ td.nosku{background:#fff2d6}
       <a class="nav" href="#sales">판매 주문 (국내)</a>
       <a class="nav" href="#intl">판매 주문 (해외)</a>
       <a class="nav" href="#listing">리스팅 관리</a>
+      <a class="nav" href="#seo">채널 SEO 관리</a>
       <a class="nav" href="#stock">채널 재고 점검</a>
     </div></section>
     <section class="mg"><button type="button" class="mh" aria-expanded="false">제품<i aria-hidden="true"></i></button><div class="mb">
@@ -396,7 +399,7 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#listing'&&h==='#titles')||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#seo'&&h==='#seo-spec')||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
   const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
 // 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
 function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
@@ -419,7 +422,8 @@ async function route(){
     else if(k==='moves')await showMoves();
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
-    else if(k==='titles')await showTitles();
+    else if(k==='titles'){location.replace('#seo');return}
+    else if(k==='seo'){if(id==='spec')await showSpecs();else await showTitles()}
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
     else if(k==='orders')await showOrders();
@@ -1762,7 +1766,7 @@ async function showListing(){cur.boardId=null;$('main').classList.add('wide');
   if(!LT.rows||Date.now()-LT.at>6e5){view.innerHTML='<div class="empty">판매처 상품을 비교하는 중…</div>';await lsLoad()}
   if((location.hash||'').slice(1)!=='listing')return;
   const f=LT.f,o=(m,v)=>Object.entries(m).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
-  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><a class="btn" href="#titles" style="text-decoration:none">상품 제목 다듬기</a><button class="btn" id="ls_xl">엑셀로 내려받기</button>
+  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><button class="btn" id="ls_xl">엑셀로 내려받기</button>
     <div class="desc">카페24 상품을 기준으로, 다른 판매처에 올라가 있는지 비교합니다. 상품을 누르면 옵션별로 볼 수 있습니다. 고치는 것은 각 판매처에서 합니다.</div></div>
   <div class="lssum" id="ls_sum"></div>
   <div class="tabs" id="ls_tabs"></div>
@@ -1823,14 +1827,14 @@ function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스
   ws.eachRow((row,i)=>{if(i>1)row.eachCell(c=>{c.alignment={vertical:'middle',horizontal:c.col===3?'left':'center'};if(c.value==='등록 안 됨')c.font={color:{argb:'FFB4372F'},bold:true}})});
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:8+cs.length*7}};return wb}
 
-// ── 상품 제목 (#titles): 판매처별 새 제목안을 지금 제목과 나란히 보고 고치거나 승인. 여기서는 표시만 하고, 판매처 제목은 승인한 것만 따로 바꿈 ──
+// ── 상품 제목 (#seo): 판매처별 새 제목안을 지금 제목과 나란히 보고 고치거나 승인. 여기서는 표시만 하고, 판매처 제목은 승인한 것만 따로 바꿈 ──
 const TIM={ebay:80,shopify:70},TIS={draft:'확인할 것',approved:'승인',hold:'보류',done:'바꿈'},TI={rows:[],tab:'draft',ch:'',q:''};
 async function showTitles(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">제목안을 불러오는 중…</div>';
   TI.rows=await fetchAll(()=>sb.from('listing_titles').select('*').order('master').order('channel').order('product_id'));
   const im=new Map();if(TI.rows.length)(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url').in('product_id',[...new Set(TI.rows.map(r=>r.product_id))]).order('item_id'))).forEach(r=>im.set(r.product_id,r.image_url));
-  TI.rows.forEach(r=>r.img=im.get(r.product_id));if((location.hash||'').slice(1)!=='titles')return;
-  view.innerHTML=`<div class="top"><h2>상품 제목</h2><a class="btn" href="#listing" style="text-decoration:none">리스팅 관리로</a>${isAdmin()?'<button class="btn pri" id="ti_all">보이는 것 모두 승인</button>':''}
-    <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>
+  TI.rows.forEach(r=>r.img=im.get(r.product_id));if((location.hash||'').slice(1)!=='seo')return;
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="ti_all">보이는 것 모두 승인</button>':''}
+    <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('')}
   <div class="tabs" id="ti_tabs"></div>
   <div class="filters"><input id="ti_q" placeholder="MASTER·제목·상품번호" value="${esc(TI.q)}" style="flex:1 1 220px"><select id="ti_ch" aria-label="판매처"><option value="">모든 판매처</option>${Object.keys(TIM).map(c=>`<option value="${c}"${TI.ch===c?' selected':''}>${LSC[c]}</option>`).join('')}</select></div>
   <div class="scroll pbox"><table class="titab"><thead><tr><th>상품</th><th>제목</th><th>판단</th></tr></thead><tbody id="ti_body"></tbody></table></div>`;
@@ -1857,6 +1861,37 @@ function tiDraw(){$('#ti_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<but
     return `<tr data-k="${esc(tiK(r))}"><td><div class="lsc">${lsImg(r.img)}<div><b class="code">${esc(r.master)}</b><div><a href="${esc(lsUrl(r.channel,{id:r.product_id}))}" target="_blank" rel="noopener">${LSC[r.channel]}</a></div></div></div></td>
     <td><div class="tio">${esc(r.old_title)} <span class="hint">${r.old_title.length}자</span></div>${done||!ed?`<div><b>${esc(r.new_title)}</b></div>`:`<textarea rows="2" aria-label="${esc(r.master)} 새 제목">${esc(r.new_title)}</textarea>`}<div class="hint tin">${r.new_title.length}/${TIM[r.channel]}자</div>${r.note?`<div class="hint">${esc(r.note)}</div>`:''}</td>
     <td>${done?`<span class="tag st-done">바꿈</span>`:!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 제목이 없습니다.</td></tr>'}
+
+// ── 채널 SEO 관리 (#seo 제목, #seo-spec 이베이 상품 속성): 제안을 보고 고치거나 승인. 판매처에는 승인한 것만 따로 넣음 ──
+const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
+const SPO=['Brand','Part Type','MPN','Model','Material','Item Diameter','Size','Item Length','Compatible Reel Seat','Features','Number in Pack','Part','Fishing Type','Item Weight'],spOr=k=>SPO.includes(k)?SPO.indexOf(k):99;
+const SP={rows:[],tab:'draft',q:''};
+const spTx=a=>(a||[]).join('; '),spAr=t=>[...new Set(t.split(';').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean))];
+async function showSpecs(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">상품 속성을 불러오는 중…</div>';
+  SP.rows=await fetchAll(()=>sb.from('listing_specifics').select('*').order('master').order('product_id'));
+  const im=new Map();if(SP.rows.length)(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url,title').eq('channel','ebay').in('product_id',SP.rows.map(r=>r.product_id)).order('item_id'))).forEach(r=>im.set(r.product_id,r));
+  SP.rows.forEach(r=>{const x=im.get(r.product_id);r.img=x?.image_url;r.title=x?.title||''});if((location.hash||'').slice(1)!=='seo-spec')return;
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="sp_all">보이는 것 모두 승인</button>':''}
+    <div class="desc">이베이에서 손님이 크기·재질 등으로 골라 찾을 때 쓰이는 칸입니다. 값이 여러 개면 세미콜론(;)으로 나눕니다. 새 값을 비우면 그 칸은 지워집니다. 승인해도 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('-spec')}
+  <div class="tabs" id="sp_tabs"></div><div class="filters"><input id="sp_q" placeholder="MASTER·제목·상품번호" value="${esc(SP.q)}" style="flex:1 1 220px"></div><div id="sp_body"></div>`;
+  $('#sp_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){SP.tab=b.dataset.t;spDraw()}};$('#sp_q').oninput=e=>{SP.q=e.target.value;spDraw()};
+  const row=e=>{const t=e.target.closest('[data-p]');return t&&SP.rows.find(r=>r.product_id===t.dataset.p)};
+  $('#sp_body').onchange=async e=>{const r=row(e),k=e.target.dataset.k;if(!r||!k)return;const v=spAr(e.target.value);if(v.some(x=>x.length>65))return toast('한 값은 65자까지입니다. 저장하지 않았습니다');
+    const n={...r.new_specs};if(v.length)n[k]=v;else delete n[k];if(['Brand','Part Type'].includes(k)&&!v.length){toast(`${k}는 이베이 필수 칸이라 비울 수 없습니다`);return spDraw()}
+    if(await spSave([r],{new_specs:n}))toast('저장했습니다');spDraw()};
+  $('#sp_body').onclick=async e=>{const b=e.target.closest('[data-s]'),r=b&&row(e);if(r&&await spSave([r],{state:b.dataset.s}))spDraw()};
+  if($('#sp_all'))$('#sp_all').onclick=async()=>{const l=spShown();if(!l.length)return toast('승인할 상품이 없습니다');if(!confirm(`${l.length}개 상품의 속성을 모두 승인할까요?`))return;if(await spSave(l,{state:'approved'})){toast(`${l.length}개를 승인했습니다`);spDraw()}};
+  spDraw()}
+async function spSave(rows,p){const {data,error}=await sb.from('listing_specifics').update({...p,updated_at:new Date().toISOString(),updated_by:S.me.id}).in('product_id',rows.map(r=>r.product_id)).neq('state','done').select('product_id');
+  if(error){fail(error);return false}if(data.length!==rows.length){toast('저장하지 못했습니다. 새로고침해 주세요');return false}rows.forEach(r=>Object.assign(r,p));return true}
+function spShown(){const q=SP.q.trim().toLowerCase();return SP.rows.filter(r=>r.state===SP.tab&&(!q||[r.master,r.title,r.product_id].join(' ').toLowerCase().includes(q)))}
+function spDraw(){$('#sp_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${SP.tab===k?' on':''}" data-t="${k}">${t} ${num(SP.rows.filter(r=>r.state===k).length)}</button>`).join('');
+  if($('#sp_all'))$('#sp_all').classList.toggle('hide',SP.tab!=='draft');
+  $('#sp_body').innerHTML=spShown().map(r=>{const ks=[...new Set([...Object.keys(r.new_specs),...Object.keys(r.old_specs)])].sort((x,y)=>spOr(x)-spOr(y)),ed=isAdmin()&&!['done','approved'].includes(r.state),bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`;
+    return `<section class="pbox spc" data-p="${esc(r.product_id)}"><header><div class="lsc">${lsImg(r.img)}<div><b class="code">${esc(r.master)}</b> <a href="${esc(lsUrl('ebay',{id:r.product_id}))}" target="_blank" rel="noopener">${esc(r.product_id)}</a><div>${esc(r.title)}</div>${r.note?`<div class="lsl">${esc(r.note)}</div>`:''}</div></div>
+      <div class="spb">${r.state==='done'?'<span class="tag st-done">바꿈</span>':!isAdmin()?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</div></header>
+      <div class="scroll"><table class="sptab"><thead><tr><th>속성</th><th>지금</th><th>새 값</th></tr></thead><tbody>${ks.map(k=>{const o=spTx(r.old_specs[k]),n=spTx(r.new_specs[k]),c=o===n?'':!o?'spn':!n?'spd':'spm';
+        return `<tr class="${c}"><td>${esc(k)}</td><td>${esc(o)||'<span class="hint">없음</span>'}</td><td>${ed?`<input data-k="${esc(k)}" value="${esc(n)}" placeholder="지움" aria-label="${esc(r.master)} ${esc(k)}">`:esc(n)||'<span class="lsz">지움</span>'}</td></tr>`}).join('')}</tbody></table></div></section>`}).join('')||'<div class="empty">해당하는 상품이 없습니다.</div>'}
 
 // ── 판매 주문 국내 (#sales): 판매처 주문을 모아 보고 CJ 송장 엑셀을 만듦. 고객 정보는 DB에 없고, 엑셀을 만들 때 판매처에서 바로 읽어 파일에만 넣음 ──
 const SOC={cafe24:'카페24',smartstore:'스마트스토어'};
