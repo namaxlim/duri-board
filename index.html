@@ -1149,12 +1149,12 @@ const SST={active:'판매중',soldout:'품절',discontinued:'단종'};
 const noSell=m=>m&&m.sold_alone===false?' <span class="tag ss-discontinued" title="낱개로 팔지 않고 세트·제작품에만 씀">단독판매 안 함</span>':'';
 const noTrack=m=>m&&m.track_stock===false?' <span class="tag ss-discontinued" title="BOM에만 적고 재고는 세지 않음">재고 안 셈</span>':'';
 const MKIND={part:'부품',set:'세트',assembly:'제작품'};
-const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',seat_part:'릴시트 부속',blank:'블랭크',thread:'래핑사',carbon:'카본 파이프·아버',end_cap:'엔드캡',supply:'소모품',tool:'공구',etc:'기타'};
+const CAT={grip:'그립',winding_check:'와인딩체크',guide:'가이드',reel_seat:'릴시트',seat_part:'릴시트 부속',blank:'블랭크',thread:'래핑사',carbon:'카본 파이프·아버',end_cap:'엔드캡',supply:'소모품',tool:'공구',lure:'루어·태클',etc:'기타'};
 const BRAND={own:'자체',fuji:'후지',gaho:'가호'};
 const brandName=b=>BRAND[b]||b||'';
 const brandKey=v=>{v=(v||'').trim();if(!v)return 'own';return Object.keys(BRAND).find(k=>k===v.toLowerCase()||BRAND[k]===v)||v};
 const CAT_ATTRS={grip:['재질','쓰이는 곳','등급','최대 외경(mm)','길이(mm)'],winding_check:['모양','외경(mm)','쓰이는 곳'],guide:['종류','링 재질','프레임'],
-  reel_seat:['모델','사이즈'],seat_part:['종류','맞는 릴시트','외경(mm)','내경(mm)','길이(mm)'],blank:['시리즈'],thread:['종류','굵기와 길이'],supply:['종류','규격'],tool:['종류','규격'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
+  reel_seat:['모델','사이즈'],seat_part:['종류','맞는 릴시트','외경(mm)','내경(mm)','길이(mm)'],blank:['시리즈'],thread:['종류','굵기와 길이'],supply:['종류','규격'],tool:['종류','규격'],lure:['종류','규격'],carbon:['마감','외경(mm)','내경(mm)'],end_cap:['모양','외경(mm)']};
 const KIND={in:'입고',out:'출고',adjust:'재고조정',transfer_out:'이동(보냄)',transfer_in:'이동(받음)',assemble:'조립',consume:'부품 소모'};
 const LOC={domestic:'부산 본사'}; // 창고는 본사 하나 (2026-12-24)
 const SFIELDS=['sku','name_ko','name_en','color','inner_dia_mm','option_size','spec','barcode','cost_krw','price_krw','weight_g','safety_stock','status','memo'];
@@ -1299,7 +1299,7 @@ function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpp
   if(m.category==='guide'&&m.brand!=='own'&&m.brand!=='기간')return m.code+sz; // 기간은 색상이 맨 뒤 (MUSG8-GU). 후지·씨가이드는 형번 그대로 (색상은 붙이지 않음)
   if(m.category==='thread')return m.code+(o.color||'').trim()+sz; // NC101A
   if(['guide','blank'].includes(m.category))return m.code+sz+col;
-  if(['supply','tool','etc'].includes(m.category)){const f=slavesOf(m).find(s=>s.option_size),sep=f&&!f.sku.startsWith(m.code+'-')?'':'-'; // 기존 SKU를 따라 TW80 / JS03-06
+  if(['supply','tool','lure','etc'].includes(m.category)){const f=slavesOf(m).find(s=>s.option_size),sep=f&&!f.sku.startsWith(m.code+'-')?'':'-'; // 기존 SKU를 따라 TW80 / JS03-06
     return m.code+(sz?sep+sz:'')+col}
   return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col}
 
