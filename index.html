@@ -455,7 +455,7 @@ async function route(){
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
     else if(k==='titles'){location.replace('#seo');return}
-    else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='desc')await showDescs();else if(id==='kw')await showKeywords();else await showTitles()}
+    else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='desc')await showDescs();else if(id==='alt')await showAlts();else if(id==='kw')await showKeywords();else await showTitles()}
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
     else if(k==='report')await showReport();
@@ -2197,7 +2197,46 @@ function sdDraw(){if(!$('#sd_body'))return;$('#sd_tabs').innerHTML=Object.entrie
     <td><div><b>${esc(r.title)}</b></div><div class="tio">${o?esc(o):'(비어 있음)'} <span class="hint">${o.length}자</span></div>${!done&&r.issues.length?`<div class="hint lsl">지금 글: ${esc(r.issues.join(', '))}</div>`:''}${done||!ed?`<div>${esc(r.new_desc)}</div>`:`<textarea rows="2" style="font-weight:400" aria-label="${esc(r.model||r.title)} 새 설명">${esc(r.new_desc)}</textarea>`}<div class="hint tin">${r.new_desc.length}/${SDM}자</div></td>
     <td>${done?'<span class="tag st-done">바꿈</span>':!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 설명이 없습니다.</td></tr>'}
 
-const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)'],['-desc','검색용 설명 (쇼피파이)'],['-kw','키워드']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
+// ── 사진 설명 (#seo-alt): 구글 이미지 검색에 쓰이는 글. shopify-seo 함수가 매일 글이 비어 있는 사진을 찾아 넣고, 새 글은 사진을 보고 씀 ──
+const SA={rows:[],tab:'draft',q:'',cat:'',is:'',page:1},SAM=125;
+async function showAlts(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">사진을 불러오는 중…</div>';
+  const load=async()=>{SA.rows=await fetchAll(()=>sb.from('shopify_alt').select('media_id,product_ids,title,model,category,image_url,cur_alt,new_alt,state').order('category').order('model').order('media_id'))};await load();
+  if((location.hash||'').slice(1)!=='seo-alt')return;
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><button class="btn" id="sa_sync">지금 새로 찾기</button>${isAdmin()?'<button class="btn pri" id="sa_all">이 목록 모두 승인</button>':''}
+    <div class="desc">사진에 무엇이 있는지 알려 주는 글로, 구글 이미지 검색에 쓰입니다. 글이 비어 있는 사진만 모았습니다. 승인해도 쇼피파이가 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('-alt')}
+  <div class="tabs" id="sa_tabs"></div>
+  <div class="filters"><input id="sa_q" placeholder="SKU·상품명·설명" value="${esc(SA.q)}" style="flex:1 1 220px"><select id="sa_is" aria-label="상태"></select><select id="sa_cat" aria-label="품목"></select></div>
+  <div class="scroll pbox"><table class="titab"><thead><tr><th>사진</th><th>사진 설명</th><th>판단</th></tr></thead><tbody id="sa_body"></tbody></table></div><div class="pager" id="sa_pager"></div>`;
+  $('#sa_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){SA.tab=b.dataset.t;SA.page=1;saDraw()}};
+  $('#sa_q').oninput=e=>{SA.q=e.target.value;SA.page=1;saDraw()};$('#sa_is').onchange=e=>{SA.is=e.target.value;SA.page=1;saDraw()};$('#sa_cat').onchange=e=>{SA.cat=e.target.value;SA.page=1;saDraw()};
+  $('#sa_pager').onclick=e=>{const b=e.target.closest('[data-pg]');if(b){SA.page=+b.dataset.pg;saDraw();$('#sa_tabs').scrollIntoView()}};
+  const row=e=>{const t=e.target.closest('tr[data-k]');return t&&SA.rows.find(r=>r.media_id===t.dataset.k)},val=x=>x.trim().replace(/\s+/g,' '),bad=v=>!v?'사진 설명이 비어 있습니다':v.length>SAM?`${SAM}자를 넘었습니다`:'';
+  $('#sa_body').oninput=e=>{const n=e.target.value.trim().length,s=e.target.closest('td').querySelector('.tin');s.textContent=`${n}/${SAM}자`;s.classList.toggle('lsz',n>SAM)};
+  $('#sa_body').onchange=async e=>{const r=row(e);if(!r)return;const v=val(e.target.value);if(v===r.new_alt)return;if(bad(v)){toast(bad(v)+'. 저장하지 않았습니다');return}
+    const was=r.state;SA.wait=saSave([r],{new_alt:v,state:'draft'});if(await SA.wait)toast('사진 설명을 저장했습니다');if(was!=='draft')saDraw()};
+  $('#sa_body').onclick=async e=>{const b=e.target.closest('[data-s]'),r=b&&row(e);if(!r)return;const v=val(e.target.closest('tr').querySelector('textarea')?.value||'');await SA.wait;
+    if(b.dataset.s==='approved'){if(bad(v))return toast(bad(v));if(!await saSave([r],{new_alt:v,state:'approved'}))return}else if(!await saSave([r],{state:b.dataset.s}))return;saDraw()};
+  if($('#sa_all'))$('#sa_all').onclick=async()=>{const l=saShown().filter(r=>r.new_alt);if(!l.length)return toast('승인할 글이 없습니다');if(!confirm(`사진 설명 ${num(l.length)}개를 모두 승인할까요? 다른 쪽에 있는 것도 포함됩니다.`))return;if(await saSave(l,{state:'approved'}))toast(`${num(l.length)}개를 승인했습니다`);saDraw()};
+  $('#sa_sync').onclick=async()=>{const b=$('#sa_sync');b.disabled=true;b.textContent='찾는 중…';
+    try{const {data,error}=await sb.functions.invoke('shopify-seo',{method:'POST',body:{}});let m=data?.error;if(error)m=(await error.context?.json?.().catch(()=>null))?.error||error.message;if(m)throw new Error(m);
+      toast(data.alt?`글이 비어 있는 새 사진 ${num(data.alt)}개를 찾았습니다`:'새로 올라온 빈 사진이 없습니다');await load()}catch(e){fail(e)}
+    if(!$('#sa_sync'))return;b.disabled=false;b.textContent='지금 새로 찾기';saDraw()};
+  saDraw()}
+async function saSave(rows,p){for(let i=0;i<rows.length;i+=50){const l=rows.slice(i,i+50);
+    const {data,error}=await sb.from('shopify_alt').update({...p,updated_at:new Date().toISOString(),updated_by:S.me.id}).in('media_id',l.map(r=>r.media_id)).neq('state','done').select('media_id');
+    if(error){fail(error);return false}if(data.length!==l.length){toast('저장하지 못했습니다. 새로고침해 주세요');return false}l.forEach(r=>Object.assign(r,p))}return true}
+const saIs=(r,k)=>!k||!r.new_alt;
+function saShown(){const q=SA.q.trim().toLowerCase();return SA.rows.filter(r=>r.state===SA.tab&&saIs(r,SA.is)&&sdCat(r,SA.cat)&&(!q||[r.model,r.title,r.new_alt,...r.product_ids].join(' ').toLowerCase().includes(q)))}
+function saDraw(){if(!$('#sa_body'))return;$('#sa_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${SA.tab===k?' on':''}" data-t="${k}">${t} ${num(SA.rows.filter(r=>r.state===k).length)}</button>`).join('');
+  if($('#sa_all'))$('#sa_all').classList.toggle('hide',SA.tab!=='draft');const ed=isAdmin(),base=SA.rows.filter(r=>r.state===SA.tab),
+    op=(l,v,f)=>l.map(([k,t])=>[k,t,k?base.filter(r=>f(r,k)).length:base.length]).filter(([k,,n])=>!k||n||k===v).map(([k,t,n])=>`<option value="${esc(k)}"${v===k?' selected':''}>${esc(t)} ${num(n)}</option>`).join('');
+  $('#sa_is').innerHTML=op([['','모두'],['none','글을 써야 하는 사진']],SA.is,saIs);$('#sa_cat').innerHTML=op([['','모든 품목'],...Object.entries(CAT),['-','품목 모름']],SA.cat,sdCat);
+  $('#sa_body').innerHTML=skPage(saShown(),SA,'#sa_pager').map(r=>{const done=r.state==='done',bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`,u=r.image_url,m=r.product_ids.length;
+    return `<tr data-k="${esc(r.media_id)}"><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" title="크게 보기"><img src="${esc(u+(u.includes('?')?'&':'?')+'width=360')}" alt="" loading="lazy" style="width:180px;height:180px;object-fit:contain;background:#fff;border-radius:6px;display:block"></a>`:'<div class="hint">영상</div>'}</td>
+    <td><div><b class="code">${esc(r.model||'품번 없음')}</b> <a href="${esc(lsUrl('shopify',{id:r.product_ids[0]}))}" target="_blank" rel="noopener">쇼피파이</a>${m>1?` <span class="hint">상품 ${m}개에 함께 쓰인 사진</span>`:''}</div><div class="tio">${esc(r.title)}</div>${done||!ed?`<div>${esc(r.new_alt||'(아직 글 없음)')}</div>`:`<textarea rows="2" style="font-weight:400" placeholder="사진에 보이는 것을 영어로 적어 주세요" aria-label="${esc(r.model||r.title)} 사진 설명">${esc(r.new_alt)}</textarea>`}<div class="hint tin">${r.new_alt.length}/${SAM}자</div></td>
+    <td>${done?'<span class="tag st-done">바꿈</span>':!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 사진이 없습니다.</td></tr>'}
+
+const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)'],['-desc','검색용 설명 (쇼피파이)'],['-alt','사진 설명 (쇼피파이)'],['-kw','키워드']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
 const SPO=['Brand','Part Type','MPN','Model','Material','Item Diameter','Size','Item Length','Compatible Reel Seat','Features','Number in Pack','Part','Fishing Type','Item Weight'],spOr=k=>SPO.includes(k)?SPO.indexOf(k):99;
 const SP={rows:[],tab:'draft',q:''};
 const spTx=a=>(a||[]).join('; '),spAr=t=>[...new Set(t.split(';').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean))];
