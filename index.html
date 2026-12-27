@@ -225,7 +225,8 @@ td.nosku{background:#fff2d6}
 .lssum button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--ink)}.lssum button.on{border-color:var(--brand);background:var(--brand2);color:var(--brand)}
 .lstab{min-width:1120px;border:0;table-layout:fixed;font-size:14px}.lstab th{text-align:center}.lstab th:first-child{width:32%}.lstab td{vertical-align:middle;padding:9px 12px}.lsr{cursor:pointer}.lsr:hover{background:#fafbf8}
 .lsc{display:flex;gap:10px;align-items:center;min-width:0}.lsc>div{min-width:0}.lsc img,.lsc i{width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}.lsc .hint{margin-top:0}
-.lsr>td.lsno,.lsr>td:not(:first-child):not(:has(.lsc)){text-align:center}.lsno{color:#b4372f}.lsz{color:#b4372f;font-weight:600}.lsl{color:#8a5a00;font-weight:600}
+.lsr>td.lsno,.lsr>td:not(:first-child):not(:has(.lsc)){text-align:center}.lsr>td:not(:first-child) .lsc{justify-content:center}.lsr>td:not(:first-child) .lsc:has(>img,>i)>div{min-width:96px}.lsr>td:not(:first-child) .lsc:not(:has(>img,>i)){text-align:center}.lsr .lsg{justify-content:center}.lsc i.lsna{display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--sub)}
+.lsno{color:#b4372f}.lsz{color:#b4372f;font-weight:600}.lsl{color:#8a5a00;font-weight:600}
 .lsg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}.lsg a{text-align:center;font-size:12px;color:var(--sub);text-decoration:none}.lsg img,.lsg i{display:block;width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec}
 .lsm{list-style:none;margin:2px 0;padding:0;font-size:12.5px;max-height:130px;overflow:auto}.lsdp{color:#6a3d9a;font-weight:600;font-size:13px}.lsmh th{background:#eef0ec}
 .seotabs{margin-bottom:14px;overflow-x:auto}.seotabs .tab{text-decoration:none;font-size:16px;white-space:nowrap;flex:none}.spc{margin:0 0 14px;overflow:hidden}.spc header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.spb .btn{margin:2px}
@@ -2073,7 +2074,7 @@ async function showListing(){cur.boardId=null;$('main').classList.add('wide');
     try{await loadXl();const buf=await lsBook(list).xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
       a.download=`리스팅비교_${today().replace(/-/g,'')}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast(`${num(list.length)}개 상품을 내려받았습니다`)}catch(x){fail(x)}
     b.disabled=false;b.textContent='엑셀로 내려받기'};
-  $('#ls_at').textContent='가져온 때: '+Object.entries({cafe24:'카페24',...LSC}).map(([k,n])=>`${n} ${LT.run[k]?fmtFull(LT.run[k]):'없음'}`).join(' · ')+'. 매일 아침 새로 가져옵니다. 아마존 재팬은 받은 파일 기준이라 등록 여부만 보이고, 단가와 재고는 API를 연결하면 나옵니다.';
+  $('#ls_at').textContent='가져온 때: '+Object.entries({cafe24:'카페24',...LSC}).map(([k,n])=>`${n} ${LT.run[k]?fmtFull(LT.run[k]):'없음'}`).join(' · ')+'. 매일 아침 새로 가져옵니다. 아마존 재팬은 받은 파일 기준이라 등록 여부만 보입니다. 사진·단가·재고는 아직 없습니다.';
   lsDraw()}
 async function lsToggle(p){LT.open=LT.open===p?null:p;lsDraw();if(!LT.open||LT.det[p])return;
   const {data,error}=await sb.rpc('listing_detail',{pid:p});if(error){LT.open=null;fail(error)}else LT.det[p]=data;if($('#ls_body'))lsDraw()}
@@ -2084,7 +2085,7 @@ function lsCell(r,c){const x=r.ch[c],t=lsState(r,c),sk=lsSkip(r,c),bt=(a)=>`<but
   const pics=many?`<div class="lsg">${u.slice(0,6).map(y=>`<a href="${esc(lsUrl(c,y))}" target="_blank" rel="noopener" title="${esc(y.t)}">${lsImg(y.i)}<span>${num(y.n)}개</span></a>`).join('')}${u.length>6?`<span class="hint">외 ${u.length-6}개</span>`:''}</div>`:'';
   // MASTER가 여러 개인 상품은 어느 MASTER가 빠졌는지 보여 줌
   const gs=t==='part'&&r.g?`<ul class="lsm">${r.g.map(g=>{const n=g.c[c]||0,a=g.c.cafe24;return `<li class="${n>=a?'':n?'lsl':'lsz'}">${esc(g.m)} ${n>=a?'모두 등록':n?`${n}/${a}`:'없음'}</li>`}).join('')}</ul>`:'';
-  return `<td>${pics}<div class="lsc">${many||az?'':lsImg(l.i)}<div><a href="${esc(lsUrl(c,l))}" target="_blank" rel="noopener" class="tag ${t==='full'?'st-done':'st-todo'}">${t==='full'?'등록':t==='off'?'판매 중이 아님':`일부 ${x.n}/${r.n}`}</a>${many?` <span class="hint">상품 ${u.length}개에 나눠 등록</span>`:''}
+  return `<td>${pics}<div class="lsc">${many?'':az&&!l.i?'<i class="lsna">사진 없음</i>':lsImg(l.i)}<div><a href="${esc(lsUrl(c,l))}" target="_blank" rel="noopener" class="tag ${t==='full'?'st-done':'st-todo'}">${t==='full'?'등록':t==='off'?'판매 중이 아님':`일부 ${x.n}/${r.n}`}</a>${many?` <span class="hint">상품 ${u.length}개에 나눠 등록</span>`:''}
     ${gs}<div>${az&&!ps.length?`<span class="hint">옵션 ${num(x.n)}개</span>`:ps.length?lsPrice(Math.min(...ps.map(y=>+y.p0)),Math.max(...ps.map(y=>+y.p1)),l.c):lsPrice(null)}</div>${pd?`<div class="lsl">단가 다른 옵션 ${num(pd)}개</div>`:''}${t==='off'?'':lsStock(lsLow(x),lsZero(x))}${d?`<div class="lsdp">중복 SKU ${num(d)}개</div>`:''}${t==='part'||t==='off'?(sk?`<span class="hint">이대로 둠</span> ${bt('되돌리기')}`:bt('이대로 둠')):''}</div></div></td>`}
 function lsDetail(r){const d=LT.det[r.p];if(!d)return '<div class="empty" style="padding:16px">옵션을 불러오는 중…</div>';
   const cs=['cafe24',...Object.keys(LSC)],pr=(s)=>s.ch.cafe24?.[0]?.p,cell=(s,c)=>{const a=s.ch[c],dup=a&&new Set(a.filter(x=>x.st==='active').map(x=>x.id)).size>1,wh=dup||(a?.length>1);if(!a)return `<td class="lsno">없음</td>`;
