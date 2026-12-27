@@ -228,7 +228,7 @@ td.nosku{background:#fff2d6}
 .lsr>td.lsno,.lsr>td:not(:first-child):not(:has(.lsc)){text-align:center}.lsno{color:#b4372f}.lsz{color:#b4372f;font-weight:600}.lsl{color:#8a5a00;font-weight:600}
 .lsg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}.lsg a{text-align:center;font-size:12px;color:var(--sub);text-decoration:none}.lsg img,.lsg i{display:block;width:64px;height:64px;border-radius:6px;object-fit:cover;background:#eef0ec}
 .lsm{list-style:none;margin:2px 0;padding:0;font-size:12.5px;max-height:130px;overflow:auto}.lsdp{color:#6a3d9a;font-weight:600;font-size:13px}.lsmh th{background:#eef0ec}
-.seotabs{margin-bottom:14px}.seotabs .tab{text-decoration:none;font-size:16px}.spc{margin:0 0 14px;overflow:hidden}.spc header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.spb .btn{margin:2px}
+.seotabs{margin-bottom:14px;overflow-x:auto}.seotabs .tab{text-decoration:none;font-size:16px;white-space:nowrap;flex:none}.spc{margin:0 0 14px;overflow:hidden}.spc header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.spb .btn{margin:2px}
 .kwtab{border:0;min-width:820px;font-size:14px}.kwtab th,.kwtab td{text-align:center;vertical-align:middle;padding:6px 12px}.kwtab td:first-child{text-align:left;font-weight:600}.kwtab td:last-child{text-align:left;margin:0}.kwtab .kwh th{background:#eef0ec;text-align:left}.kwtab select{width:auto;padding:3px 6px;font-size:13px}.kwtab td:nth-child(2){text-align:left;white-space:nowrap}.kw-no td:first-child{color:var(--sub);font-weight:400;text-decoration:line-through}.kw-main td:first-child{color:var(--brand)}
 .kwb{display:inline-flex;gap:2px;align-items:flex-end;margin-right:6px}.kwb i{width:5px;background:#d9ddd5;border-radius:1px}.kwb i:nth-child(1){height:6px}.kwb i:nth-child(2){height:10px}.kwb i:nth-child(3){height:14px}.b1 i:nth-child(1),.b2 i:nth-child(-n+2),.b3 i,.b4 i,.b5 i{background:var(--brand)}
 .sptab{border:0;min-width:620px;table-layout:fixed;font-size:14px}.sptab th,.sptab td{padding:5px 12px;vertical-align:middle;overflow-wrap:anywhere}.sptab th:first-child{width:230px}.sptab th:nth-child(2){width:32%}.sptab input{width:100%;font:inherit;padding:4px 8px}.spm input,.spn input{font-weight:600}.spm td:nth-child(2),.spd td:nth-child(2){color:#b4372f;text-decoration:line-through}.spn td:first-child::after{content:'새로 넣음'}.spd td:first-child::after{content:'지움'}.spm td:first-child::after{content:'고침'}.spm td:first-child::after,.spn td:first-child::after,.spd td:first-child::after{font-size:12px;margin-left:8px;color:var(--brand);font-weight:600}.spd td:first-child::after{color:#b4372f}
@@ -455,7 +455,7 @@ async function route(){
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
     else if(k==='titles'){location.replace('#seo');return}
-    else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='kw')await showKeywords();else await showTitles()}
+    else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='desc')await showDescs();else if(id==='kw')await showKeywords();else await showTitles()}
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
     else if(k==='report')await showReport();
@@ -2150,7 +2150,54 @@ function tiDraw(){$('#ti_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<but
     <td>${done?`<span class="tag st-done">바꿈</span>`:!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 제목이 없습니다.</td></tr>';tiImgs(pg)}
 
 // ── 채널 SEO 관리 (#seo 제목, #seo-spec 이베이 상품 속성): 제안을 보고 고치거나 승인. 판매처에는 승인한 것만 따로 넣음 ──
-const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)'],['-kw','키워드']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
+// ── 검색용 설명 (#seo-desc): 구글 검색 결과에서 제목 아래에 보이는 글. shopify-seo 함수가 매일 새 상품을 찾아 초안을 만들어 둠 ──
+const SD={rows:[],tab:'draft',q:'',cat:'',is:'',page:1,run:null},SDM=155;
+async function sdLoad(){const [a,b]=await Promise.all([fetchAll(()=>sb.from('shopify_seo').select('product_id,title,model,category,image_url,cur_desc,old_desc,new_desc,issues,state,auto,created_at').order('created_at',{ascending:false}).order('model').order('product_id')),
+    sb.from('channel_sync_runs').select('finished_at').eq('channel','shopify_seo').is('ok',true).order('id',{ascending:false}).limit(1)]);if(b.error)throw b.error;
+  // 처음 한꺼번에 읽은 날 뒤에 들어온 것이 새 상품
+  const first=Math.min(...a.map(r=>+new Date(r.created_at)));a.forEach(r=>r.fresh=r.state==='draft'&&new Date(r.created_at)-first>36e5);SD.rows=a;SD.run=b.data?.[0]?.finished_at}
+async function showDescs(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">설명을 불러오는 중…</div>';await sdLoad();
+  if((location.hash||'').slice(1)!=='seo-desc')return;
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><button class="btn" id="sd_sync">지금 새로 찾기</button>${isAdmin()?'<button class="btn pri" id="sd_all">이 목록 모두 승인</button>':''}
+    <div class="desc">구글 검색 결과에서 제목 아래에 보이는 글입니다. 새 상품은 매일 아침 자동으로 찾아 새 글을 미리 만들어 둡니다. 승인해도 쇼피파이가 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('-desc')}
+  <div class="tabs" id="sd_tabs"></div>
+  <div class="filters"><input id="sd_q" placeholder="SKU·상품명·설명" value="${esc(SD.q)}" style="flex:1 1 220px"><select id="sd_is" aria-label="문제"></select><select id="sd_cat" aria-label="품목"></select></div>
+  <p class="hint" id="sd_run"></p>
+  <div class="scroll pbox"><table class="titab"><thead><tr><th>상품</th><th>검색용 설명</th><th>판단</th></tr></thead><tbody id="sd_body"></tbody></table></div><div class="pager" id="sd_pager"></div>`;
+  $('#sd_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){SD.tab=b.dataset.t;SD.page=1;sdDraw()}};
+  $('#sd_q').oninput=e=>{SD.q=e.target.value;SD.page=1;sdDraw()};$('#sd_is').onchange=e=>{SD.is=e.target.value;SD.page=1;sdDraw()};$('#sd_cat').onchange=e=>{SD.cat=e.target.value;SD.page=1;sdDraw()};
+  $('#sd_pager').onclick=e=>{const b=e.target.closest('[data-pg]');if(b){SD.page=+b.dataset.pg;sdDraw();$('#sd_tabs').scrollIntoView()}};
+  const row=e=>{const t=e.target.closest('tr[data-k]');return t&&SD.rows.find(r=>r.product_id===t.dataset.k)},val=x=>x.trim().replace(/\s+/g,' ');
+  $('#sd_body').oninput=e=>{const n=e.target.value.trim().length,s=e.target.closest('td').querySelector('.tin');s.textContent=`${n}/${SDM}자`;s.classList.toggle('lsz',n>SDM)};
+  $('#sd_body').onchange=async e=>{const r=row(e);if(!r)return;const v=val(e.target.value);if(v===r.new_desc)return;const bad=sdBad(v);if(bad){toast(bad+'. 저장하지 않았습니다');return}
+    const was=r.state;SD.wait=sdSave([r],{new_desc:v,state:'draft',auto:false});if(await SD.wait)toast('새 글을 저장했습니다');if(was!=='draft')sdDraw()};
+  $('#sd_body').onclick=async e=>{const b=e.target.closest('[data-s]'),r=b&&row(e);if(!r)return;const v=val(e.target.closest('tr').querySelector('textarea')?.value||'');await SD.wait;
+    if(b.dataset.s==='approved'){const bad=sdBad(v);if(bad)return toast(bad);if(!await sdSave([r],v===r.new_desc?{state:'approved'}:{new_desc:v,state:'approved',auto:false}))return}
+    else if(!await sdSave([r],{state:b.dataset.s}))return;sdDraw()};
+  if($('#sd_all'))$('#sd_all').onclick=async()=>{const l=sdShown();if(!l.length)return toast('승인할 글이 없습니다');if(!confirm(`설명 ${num(l.length)}개를 모두 승인할까요? 다른 쪽에 있는 것도 포함됩니다.`))return;if(await sdSave(l,{state:'approved'}))toast(`${num(l.length)}개를 승인했습니다`);sdDraw()};
+  $('#sd_sync').onclick=async()=>{const b=$('#sd_sync');b.disabled=true;b.textContent='찾는 중…';
+    try{const {data,error}=await sb.functions.invoke('shopify-seo',{method:'POST',body:{}});let m=data?.error;if(error)m=(await error.context?.json?.().catch(()=>null))?.error||error.message;if(m)throw new Error(m);
+      toast(data.fresh?`새 상품 ${num(data.fresh)}개를 찾아 글을 만들었습니다`:'새로 올라온 상품이 없습니다');await sdLoad()}catch(e){fail(e)}
+    if(!$('#sd_sync'))return;b.disabled=false;b.textContent='지금 새로 찾기';sdDraw()};
+  sdDraw()}
+const sdBad=v=>!v?'설명이 비어 있습니다':v.length>SDM?`${SDM}자를 넘었습니다`:'';
+async function sdSave(rows,p){for(let i=0;i<rows.length;i+=100){const l=rows.slice(i,i+100);
+    const {data,error}=await sb.from('shopify_seo').update({...p,updated_at:new Date().toISOString(),updated_by:S.me.id}).in('product_id',l.map(r=>r.product_id)).neq('state','done').select('product_id');
+    if(error){fail(error);return false}if(data.length!==l.length){toast('저장하지 못했습니다. 새로고침해 주세요');return false}l.forEach(r=>Object.assign(r,p,{fresh:r.fresh&&(p.state||r.state)==='draft'}))}return true}
+const sdIs=(r,k)=>!k||(k==='new'?r.fresh:r.issues.includes(k)),sdCat=(r,k)=>!k||(k==='-'?!CAT[r.category]:r.category===k);
+function sdShown(){const q=SD.q.trim().toLowerCase();return SD.rows.filter(r=>r.state===SD.tab&&sdIs(r,SD.is)&&sdCat(r,SD.cat)&&(!q||[r.model,r.title,r.new_desc,r.product_id].join(' ').toLowerCase().includes(q)))}
+function sdDraw(){if(!$('#sd_body'))return;$('#sd_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${SD.tab===k?' on':''}" data-t="${k}">${t} ${num(SD.rows.filter(r=>r.state===k).length)}</button>`).join('');
+  if($('#sd_all'))$('#sd_all').classList.toggle('hide',SD.tab!=='draft');const ed=isAdmin(),base=SD.rows.filter(r=>r.state===SD.tab),
+    op=(l,v,f)=>l.map(([k,t])=>[k,t,k?base.filter(r=>f(r,k)).length:base.length]).filter(([k,,n])=>!k||n||k===v).map(([k,t,n])=>`<option value="${esc(k)}"${v===k?' selected':''}>${esc(t)} ${num(n)}</option>`).join('');
+  $('#sd_is').innerHTML=op([['','모두'],['new','새로 올라온 상품'],...[...new Set(SD.rows.flatMap(r=>r.issues))].map(k=>[k,'지금 글: '+k])],SD.is,sdIs);
+  $('#sd_cat').innerHTML=op([['','모든 품목'],...Object.entries(CAT),['-','품목 모름']],SD.cat,sdCat);
+  $('#sd_run').textContent=SD.run?`${fmtFull(SD.run)}에 쇼피파이를 확인했습니다.`:'';
+  $('#sd_body').innerHTML=skPage(sdShown(),SD,'#sd_pager').map(r=>{const done=r.state==='done',bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`,o=done?r.old_desc:r.cur_desc;
+    return `<tr data-k="${esc(r.product_id)}"><td><div class="lsc">${lsImg(r.image_url)}<div><b class="code">${esc(r.model||'품번 없음')}</b>${r.fresh?' <span class="tag st-doing">새 상품</span>':''}<div><a href="${esc(lsUrl('shopify',{id:r.product_id}))}" target="_blank" rel="noopener">쇼피파이</a></div></div></div></td>
+    <td><div><b>${esc(r.title)}</b></div><div class="tio">${o?esc(o):'(비어 있음)'} <span class="hint">${o.length}자</span></div>${!done&&r.issues.length?`<div class="hint lsl">지금 글: ${esc(r.issues.join(', '))}</div>`:''}${done||!ed?`<div>${esc(r.new_desc)}</div>`:`<textarea rows="2" style="font-weight:400" aria-label="${esc(r.model||r.title)} 새 설명">${esc(r.new_desc)}</textarea>`}<div class="hint tin">${r.new_desc.length}/${SDM}자</div></td>
+    <td>${done?'<span class="tag st-done">바꿈</span>':!ed?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">해당하는 설명이 없습니다.</td></tr>'}
+
+const seoTabs=k=>`<div class="tabs seotabs">${[['','제목'],['-spec','상품 속성 (이베이)'],['-desc','검색용 설명 (쇼피파이)'],['-kw','키워드']].map(([h,t])=>`<a class="tab${k===h?' on':''}" href="#seo${h}">${t}</a>`).join('')}</div>`;
 const SPO=['Brand','Part Type','MPN','Model','Material','Item Diameter','Size','Item Length','Compatible Reel Seat','Features','Number in Pack','Part','Fishing Type','Item Weight'],spOr=k=>SPO.includes(k)?SPO.indexOf(k):99;
 const SP={rows:[],tab:'draft',q:''};
 const spTx=a=>(a||[]).join('; '),spAr=t=>[...new Set(t.split(';').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean))];
