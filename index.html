@@ -1653,8 +1653,8 @@ async function showMoves(){cur.boardId=null;
 
 // ── 3D 이미지 렌더링 (#render, #rd-3): 부품 도면(3dm)과 색상별 렌더링 이미지. 파일은 비공개 버킷에 있어 잠깐 쓰는 주소로 보여 줌 ──
 const RBK='render-files',RST={done:'렌더링 완료',draft:'정리 중',problem:'확인 필요',hold:'보류'},RTG={done:'st-done',draft:'st-hold',problem:'st-todo',hold:'st-hold'};
-const RD={q:'',st:'',url:new Map()};
-const rdSel='*,master:sku_masters(id,code,name_ko),render_images(*)';
+const RD={q:'',st:'',cat:'',page:1,seq:0,url:new Map()};
+const rdSel='*,master:sku_masters(id,code,name_ko,category),render_images(*)';
 const rdCol=c=>c?`${c} ${PCN[c]||''}`.trim():'기본';
 const rdSort=l=>l.sort((a,b)=>(a.color?1:0)-(b.color?1:0)||pcs(a.color,b.color)||a.view.localeCompare(b.view));
 const rdName=p=>p.master?.code||p.old_name||p.code;
@@ -1665,15 +1665,18 @@ async function rdLoad(){return fetchAll(()=>sb.from('render_parts').select(rdSel
 async function rdSave(blobPath,name){const {data,error}=await sb.storage.from(RBK).download(blobPath);if(error)throw error;const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 async function showRender(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">불러오는 중…</div>';
   const L=await rdLoad(),main=p=>{const l=rdSort(p.render_images.filter(i=>i.view==='FULL'&&i.webp_path));return l.find(i=>i.color==='BL')||l[0]};
-  await rdUrls(L.map(p=>main(p)?.webp_path));
+  const cat=p=>p.master?.category||'-',cn={};L.forEach(p=>cn[cat(p)]=(cn[cat(p)]||0)+1);const ck=[...Object.keys(CAT),'-'].filter(k=>cn[k]);if(RD.cat&&!cn[RD.cat])RD.cat='';
   const nd=L.filter(p=>p.drawing_name&&!p.drawing_path).length,ni=L.reduce((a,p)=>a+p.render_images.filter(i=>!i.webp_path||!i.png_path).length,0);
   view.innerHTML=`<div class="top"><h2>3D 이미지 렌더링</h2><button type="button" class="btn pri" id="rd_up">폴더에서 올리기</button><div class="desc">부품 도면과 색상별 렌더링 이미지입니다. 내경만 다른 SKU는 같은 이미지를 씁니다.</div></div>
     <input type="file" id="rd_dir" webkitdirectory multiple class="hide" aria-label="렌더링 자료 폴더">
     <div class="pnew ${nd||ni?'':'hide'}" id="rd_need">아직 올리지 않은 파일이 있습니다: 도면 ${nd}개, 이미지 ${ni}장. <b>폴더에서 올리기</b>를 누르고 PC의 <span class="code">3D_render_html5\\board\\store</span> 폴더를 고르세요.</div><div class="hint" id="rd_msg" role="status" style="margin-bottom:10px"></div>
-    <div class="filters"><input id="rd_q" placeholder="SKU, 옛 이름, 도면 이름" aria-label="부품 찾기" value="${esc(RD.q)}"><select id="rd_st" aria-label="상태"><option value="">모든 상태</option>${Object.entries(RST).map(([k,v])=>`<option value="${k}"${RD.st===k?' selected':''}>${v}</option>`).join('')}</select></div><div id="rd_list"></div>`;
-  const draw=()=>{const q=RD.q.trim().toLowerCase(),l=L.filter(p=>(!RD.st||p.status===RD.st)&&(!q||[p.code,p.master?.code,p.master?.name_ko,p.old_name,p.drawing_name].join(' ').toLowerCase().includes(q)));
+    <div class="filters"><input id="rd_q" placeholder="SKU, 옛 이름, 도면 이름" aria-label="부품 찾기" value="${esc(RD.q)}"><select id="rd_cat" aria-label="카테고리"><option value="">모든 카테고리 (${L.length})</option>${ck.map(k=>`<option value="${k}"${RD.cat===k?' selected':''}>${k==='-'?'SKU 없음':CAT[k]} (${cn[k]})</option>`).join('')}</select><select id="rd_st" aria-label="상태"><option value="">모든 상태</option>${Object.entries(RST).map(([k,v])=>`<option value="${k}"${RD.st===k?' selected':''}>${v}</option>`).join('')}</select><select id="rd_ps" aria-label="한 페이지에 보일 부품 수">${SK_PS.map(n=>`<option value="${n}"${n===skPs()?' selected':''}>${n}개씩</option>`).join('')}</select></div><div id="rd_list"></div><div class="pager" id="rd_pager"></div>`;
+  const draw=async()=>{const sq=++RD.seq,q=RD.q.trim().toLowerCase(),l=skPage(L.filter(p=>(!RD.cat||cat(p)===RD.cat)&&(!RD.st||p.status===RD.st)&&(!q||[p.code,p.master?.code,p.master?.name_ko,p.old_name,p.drawing_name].join(' ').toLowerCase().includes(q))),RD,'#rd_pager');
+    await rdUrls(l.map(p=>main(p)?.webp_path));if(sq!==RD.seq||!$('#rd_list'))return; // 지금 보이는 부품의 이미지만 불러옴
     $('#rd_list').innerHTML=l.length?`<div class="rdg">${l.map(p=>{const m=main(p),cs=[...new Set(p.render_images.map(i=>i.color).filter(Boolean))].length;return `<a class="rdc" href="#rd-${p.id}"><div class="rdi">${m&&rdUrl(m.webp_path)?`<img loading="lazy" alt="${esc(rdName(p))}" src="${esc(rdUrl(m.webp_path))}">`:p.render_images.length?'이미지를 아직 올리지 않음':'렌더링 전'}</div><div class="rdb"><b>${esc(rdName(p))}</b><div class="hint">${p.master?esc(p.master.name_ko||''):'연결된 SKU 없음'}</div><span class="tag ${RTG[p.status]}">${RST[p.status]}</span>${p.finish?` <span class="tag">${esc(p.finish)}</span>`:''}${cs?` <span class="tag">${cs}색</span>`:''}${p.is_test?' <span class="tag">시범</span>':''}</div></a>`}).join('')}</div>`:'<div class="list"><div class="empty">맞는 부품이 없습니다.</div></div>'};
-  draw();$('#rd_q').oninput=e=>{RD.q=e.target.value;draw()};$('#rd_st').onchange=e=>{RD.st=e.target.value;draw()};
+  await draw();const go=()=>{RD.page=1;draw().catch(fail)};$('#rd_q').oninput=e=>{RD.q=e.target.value;go()};$('#rd_st').onchange=e=>{RD.st=e.target.value;go()};$('#rd_cat').onchange=e=>{RD.cat=e.target.value;go()};
+  $('#rd_ps').onchange=e=>{try{localStorage.setItem('duri_sku_page',e.target.value)}catch{}go()};
+  $('#rd_pager').onclick=e=>{const b=e.target.closest('[data-pg]');if(b&&!b.disabled){RD.page=+b.dataset.pg;draw().then(()=>window.scrollTo(0,0)).catch(fail)}};
   $('#rd_up').onclick=()=>$('#rd_dir').click();
   $('#rd_dir').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const b=$('#rd_up');b.disabled=true;
     try{const r=await rdUpload(fs,L,t=>{const m=$('#rd_msg');if(m)m.textContent=t});if(cur.k==='render')await showRender();const m=$('#rd_msg');if(m)m.textContent=r}catch(x){fail(x);const m=$('#rd_msg');if(m)m.textContent='올리지 못했습니다: '+(x.message||x);b.disabled=false}}}
