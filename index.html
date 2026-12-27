@@ -1676,22 +1676,42 @@ async function showRender(){cur.boardId=null;$('main').classList.add('wide');vie
   $('#rd_up').onclick=()=>$('#rd_dir').click();
   $('#rd_dir').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const b=$('#rd_up');b.disabled=true;
     try{const r=await rdUpload(fs,L,t=>{const m=$('#rd_msg');if(m)m.textContent=t});if(cur.k==='render')await showRender();const m=$('#rd_msg');if(m)m.textContent=r}catch(x){fail(x);const m=$('#rd_msg');if(m)m.textContent='올리지 못했습니다: '+(x.message||x);b.disabled=false}}}
+// PC 게시판의 board.sqlite를 브라우저에서 읽음 (읽기만 함)
+const loadSql=()=>window.initSqlJs?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js';e.integrity='sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu';e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('PC 게시판 자료를 읽는 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'))};document.head.append(e)});
+async function rdPcRead(f){await loadSql();const Q=await initSqlJs({locateFile:n=>'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/'+n}),d=new Q.Database(new Uint8Array(await f.arrayBuffer()));
+  const all=q=>{const s=d.prepare(q),o=[];while(s.step())o.push(s.getAsObject());s.free();return o};
+  try{return {parts:all("select p.*,f.name fn,f.sha256 sh,f.size sz from part p left join file f on f.id=p.file_id where p.status<>'archived' order by p.id"),images:all('select * from image')}}finally{d.close()}}
+// PC 게시판의 새 부품을 등록하고 바뀐 도면·치수를 반영함. 업무게시판에서 정한 MASTER, 재질, 메모는 덮어쓰지 않음
+async function rdPcSync(f,L){const x=await rdPcRead(f),by=new Map(L.map(p=>[p.code,p]));let made=0,chg=0;
+  for(const r of x.parts){const code='P'+String(r.id).padStart(4,'0'),p=by.get(code),g=r.geometry?JSON.parse(r.geometry):null,u={};
+    if(g){u.length_mm=g.length;u.max_od_mm=g.max_od;u.geometry={};for(const k of ['rear_id','rear_od','front_id','front_od','snap_rear','snap_front','snap_nut'])if(g[k]!=null)u.geometry[k]=g[k];u.geometry.extra=JSON.parse(r.extra||'{}')}
+    if(r.sh){u.drawing_name=r.fn;u.drawing_sha=r.sh;u.drawing_size=r.sz}
+    if(!p){const m=await sb.from('sku_masters').select('id').eq('code',r.sku).maybeSingle();if(m.error)throw m.error;
+      const {data,error}=await sb.from('render_parts').insert({...u,code,old_name:r.sku,part_type:r.type||null,finish:r.finish||null,note:r.note||null,is_test:!!r.is_test,status:g?'done':'draft',master_id:m.data?.id||null}).select(rdSel).single();if(error)throw error;L.push(data);by.set(code,data);made++;continue}
+    const c={};if(g&&(+p.length_mm!==+g.length||+p.max_od_mm!==+g.max_od))Object.assign(c,{length_mm:u.length_mm,max_od_mm:u.max_od_mm,geometry:u.geometry});
+    if(r.sh&&r.sh!==p.drawing_sha)Object.assign(c,{drawing_name:r.fn,drawing_sha:r.sh,drawing_size:r.sz,drawing_path:null});
+    if(g&&p.status==='draft')c.status='done';if(!p.finish&&r.finish)c.finish=r.finish;if(!p.part_type&&r.type)c.part_type=r.type;
+    if(!p.master_id&&p.status!=='hold'){const m=await sb.from('sku_masters').select('id').eq('code',r.sku).maybeSingle();if(m.error)throw m.error;if(m.data){c.master_id=m.data.id;c.old_name=r.sku}}
+    if(Object.keys(c).length){const {error}=await sb.from('render_parts').update(c).eq('id',p.id);if(error)throw error;Object.assign(p,c);chg++}}
+  return {made,chg,img:new Map(x.images.map(i=>['P'+String(i.part_id).padStart(4,'0')+'|'+i.color+'|'+i.view,{width:i.width,height:i.height,px_per_mm:i.px_per_mm,origin_x:i.origin_x,origin_y:i.origin_y}]))}}
 // 고른 폴더에서 images/P0001/BL_FULL.png(.webp)와 files/해시.3dm만 골라 올림. 이미 올렸고 크기가 같은 파일은 건너뜀
-async function rdUpload(fs,L,msg){const by=new Map(L.map(p=>[p.code,p])),jobs=[],bad=[];let same=0,unk=0;
+async function rdUpload(fs,L,msg){const sq=fs.find(f=>/(?:^|\/)board\.sqlite$/.test((f.webkitRelativePath||f.name).replace(/\\/g,'/')));let pc=null;if(sq){msg('PC 게시판의 부품 정보를 읽는 중…');pc=await rdPcSync(sq,L)}
+  const pcT=pc&&(pc.made||pc.chg)?`새 부품 ${pc.made}개를 등록하고 ${pc.chg}개의 정보를 고쳤습니다. `:'';
+  const by=new Map(L.map(p=>[p.code,p])),jobs=[],bad=[];let same=0,unk=0;
   for(const f of fs){const path=(f.webkitRelativePath||f.name).replace(/\\/g,'/');let m=path.match(/(?:^|\/)images\/(P\d{4,})\/([A-Z]+)_([A-Z]+\d?)\.(png|webp)$/);
     if(m){const [,code,col,vw,ext]=m,color=col==='BASE'?'':col,i=by.get(code)?.render_images.find(x=>x.color===color&&x.view===vw);if(i&&i[ext+'_path']&&i[ext+'_size']===f.size){same++;continue}jobs.push({f,code,color,vw,ext,to:`${code}/${col}_${vw}.${ext}`});continue}
     m=path.match(/(?:^|\/)files\/([0-9a-f]{64})\.3dm$/);
     if(m){const ps=L.filter(p=>p.drawing_sha===m[1]);if(!ps.length){unk++;continue}if(ps.every(p=>p.drawing_path)){same++;continue}jobs.push({f,ps,to:`drawings/${m[1]}.3dm`})}}
-  if(!jobs.length)return same?`새로 올릴 파일이 없습니다. ${same}개는 이미 올라가 있습니다.`:'올릴 파일을 찾지 못했습니다. 3D_render_html5 안의 board\\store 폴더를 골라 주세요.';
+  if(!jobs.length)return pcT+(same?`새로 올릴 파일이 없습니다. ${same}개는 이미 올라가 있습니다.`:'올릴 파일을 찾지 못했습니다. 3D_render_html5 안의 board\\store 폴더를 골라 주세요.');
   for(const code of [...new Set(jobs.filter(j=>j.code&&!by.has(j.code)).map(j=>j.code))]){const {data,error}=await sb.from('render_parts').insert({code}).select(rdSel).single();if(error)throw error;by.set(code,data)}
   for(const k of [...new Set(jobs.filter(j=>j.code).map(j=>j.code+'|'+j.color+'|'+j.vw))]){const [code,color,vw]=k.split('|'),p=by.get(code);if(p.render_images.some(x=>x.color===color&&x.view===vw))continue;
-    const {data,error}=await sb.from('render_images').insert({part_id:p.id,color,view:vw}).select().single();if(error)throw error;p.render_images.push(data)}
+    const {data,error}=await sb.from('render_images').insert({part_id:p.id,color,view:vw,...(pc?.img.get(k)||{})}).select().single();if(error)throw error;p.render_images.push(data)}
   let n=0;const one=async j=>{const up=await sb.storage.from(RBK).upload(j.to,j.f,{upsert:true,contentType:j.ext?'image/'+j.ext:'application/octet-stream'});if(up.error)throw up.error;
     if(j.ps){const {error}=await sb.from('render_parts').update({drawing_path:j.to}).in('id',j.ps.map(p=>p.id));if(error)throw error}
-    else{const i=by.get(j.code).render_images.find(x=>x.color===j.color&&x.view===j.vw),{error}=await sb.from('render_images').update({[j.ext+'_path']:j.to,[j.ext+'_size']:j.f.size}).eq('id',i.id);if(error)throw error;RD.url.delete(j.to)}};
+    else{const i=by.get(j.code).render_images.find(x=>x.color===j.color&&x.view===j.vw),{error}=await sb.from('render_images').update({[j.ext+'_path']:j.to,[j.ext+'_size']:j.f.size,...(pc?.img.get(j.code+'|'+j.color+'|'+j.vw)||{})}).eq('id',i.id);if(error)throw error;RD.url.delete(j.to)}};
   const q=jobs.slice(),run=async()=>{for(let j;j=q.shift();){try{await one(j)}catch(e){console.error(j.to,e);bad.push(j.to)}msg(`올리는 중… ${++n}/${jobs.length}`)}};
   await Promise.all([run(),run(),run(),run()]);
-  return `${jobs.length-bad.length}개를 올렸습니다.${same?` 이미 있는 ${same}개는 건너뛰었습니다.`:''}${bad.length?` ${bad.length}개는 올리지 못했습니다. 같은 폴더를 다시 고르면 빠진 것만 올립니다.`:''}${unk?` 부품에 연결되지 않은 도면 ${unk}개는 올리지 않았습니다.`:''}`}
+  return `${pcT}파일 ${jobs.length-bad.length}개를 올렸습니다.${same?` 이미 있는 ${same}개는 건너뛰었습니다.`:''}${bad.length?` ${bad.length}개는 올리지 못했습니다. 같은 폴더를 다시 고르면 빠진 것만 올립니다.`:''}${unk?` 부품에 연결되지 않은 도면 ${unk}개는 올리지 않았습니다.`:''}`}
 async function showRenderPart(id){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">불러오는 중…</div>';
   const {data:p,error}=await sb.from('render_parts').select(rdSel).eq('id',id).maybeSingle();if(error)throw error;if(!p){view.innerHTML='<div class="empty">없는 부품입니다.</div>';return}
   const L=rdSort(p.render_images),cs=[...new Set(L.map(i=>i.color))],vs=[...new Set(L.map(i=>i.view))];await rdUrls(L.map(i=>i.webp_path));
