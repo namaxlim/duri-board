@@ -249,6 +249,11 @@ td.nosku{background:#fff2d6}
 .rdth{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,auto);grid-auto-columns:112px;justify-content:start;gap:8px}@media(max-width:1000px){.rdth{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));justify-content:stretch}}.rdth button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:5px 5px 6px;font-size:12px;white-space:nowrap;overflow:hidden}.rdth button:hover{border-color:#b9beb6}.rdth button[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand);font-weight:700}
 .rdth i{display:grid;place-items:center;height:58px;background:#eceeea;border-radius:6px;margin-bottom:4px;padding:5px}.rdth img{max-width:100%;max-height:48px;object-fit:contain}
 .slv{min-width:0}@media(max-width:760px){.mduo{display:flex;flex-direction:column}.mduo>*{min-width:0}.mduo .slv{order:-1;margin-top:0!important;margin-bottom:16px}}
+.srk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.srk>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.srk span{display:block;font-size:13px;color:var(--sub)}.srk b{font-size:24px;font-variant-numeric:tabular-nums}.srk .d{font-size:13px;color:var(--sub)}
+.srg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;position:relative}.srl{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;color:var(--sub);align-items:center}.srl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.srg svg{display:block;width:100%;height:220px;overflow:visible}.srg svg text{font-size:11px;fill:var(--sub)}.srg .hit{fill:transparent;cursor:pointer}.srg .hit:hover,.srg .hit:focus-visible{fill:rgba(11,93,99,.07);outline:none}
+.srt{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:8px 10px;font-size:13px;min-width:150px}.srt div{display:flex;justify-content:space-between;gap:14px}.srt i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.srx{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.srx::before{content:'▸';display:inline-block;width:16px;color:var(--sub)}.srx[aria-expanded=true]::before{content:'▾'}.srx b{font-family:ui-monospace,Consolas,monospace}.srn{font-size:12px;color:var(--sub);padding-left:16px}.srd>td{background:#fafbf8}.srd table{width:auto;min-width:0;font-size:13px}.srd th,.srd td{padding:5px 10px}
+.sro{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}.sro.on{color:var(--brand);font-weight:700}
 </style>
 </head>
 <body>
@@ -288,6 +293,7 @@ td.nosku{background:#fff2d6}
     <section class="mg"><button type="button" class="mh" aria-expanded="false">판매<i aria-hidden="true"></i></button><div class="mb">
       <a class="nav" href="#sales">판매 주문 (국내)</a>
       <a class="nav" href="#intl">판매 주문 (해외)</a>
+      <a class="nav" href="#report">판매실적리포트</a>
       <a class="nav" href="#listing">리스팅 관리</a>
       <a class="nav" href="#seo">채널 SEO 관리</a>
       <a class="nav" href="#stock">채널 재고 점검</a>
@@ -441,6 +447,7 @@ async function route(){
     else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='kw')await showKeywords();else await showTitles()}
     else if(k==='sales')await showSales();
     else if(k==='intl')await showIntl();
+    else if(k==='report')await showReport();
     else if(k==='orders')await showOrders();
     else if(k==='o')await showOrder(+id);
     else if(k==='prices')await showPrices();
@@ -1650,6 +1657,127 @@ async function showMoves(){cur.boardId=null;
   $('#mv_q').oninput=draw;draw();
 }
 
+
+// ── 판매실적리포트 (#report): 실제 판매만(취소·환불 제외), 배송비 제외, 외화는 월평균 환율. 아마존 미국은 넣지 않음 (대표 결정 2026-12-27) ──
+const SRC=[['자사몰','#2a78d6'],['스마트스토어','#eb6834'],['이베이','#1baf7a'],['쇼피파이','#eda100'],['아마존 재팬','#e87ba4']];
+const SRP={y1:'최근 1년',m6:'최근 6개월',m3:'최근 3개월',mon:'이번 달',last:'지난달',year:'올해',prev:'작년',all:'전체',pick:'날짜 고르기'};
+const SRT={top:'많이 팔린 제품',dead:'안 나가는 제품',buy:'발주 참고',un:'SKU 미연결'};
+const SR={per:'y1',a:'',b:'',ch:'',cat:'',q:'',tab:'top',by:'k',dead:365,page:1,open:new Set(),D:null,at:0};
+const srDay=t=>Math.round((Date.parse(t+'T00:00:00Z')-SR.D.t0)/864e5),srIso=d=>new Date(SR.D.t0+d*864e5).toISOString().slice(0,10);
+const srWon=n=>n>=1e8?(n/1e8).toFixed(2)+'억 원':n>=1e4?num(Math.round(n/1e4))+'만 원':num(Math.round(n))+'원';
+const srPct=(n,o)=>!o?'':n===o?'같음':`${n>o?'▲':'▼'} ${Math.abs(Math.round((n-o)/o*100))}%`;
+async function srLoad(){if(SR.D&&Date.now()-SR.at<6e5)return;
+  const {data:j,error}=await sb.rpc('sales_report_data');if(error)throw error;
+  const D={...j,t0:Date.parse(j.base+'T00:00:00Z')};SR.D=D;SR.at=Date.now();
+  D.today=srDay(new Date(Date.now()+324e5).toISOString().slice(0,10));
+  D.K=new Map(j.k.map(([id,sku,m,color,dia])=>[id,{id,sku,m,color:color||'-',dia}]));
+  D.M=new Map(j.m.map(([id,code,name,cat,status,kind,alone,listed])=>[id,{id,code,name:name||'',cat:cat||'-',status,kind,alone,listed}]));
+  // 세트는 구성품까지 풀어 놓음. 세트 안의 세트도 끝까지 품
+  const C=new Map();j.c.forEach(([p,c,q])=>{if(!C.has(p))C.set(p,[]);C.get(p).push([c,q])});const memo=new Map();
+  D.parts=id=>{if(memo.has(id))return memo.get(id);const o=new Map();memo.set(id,o);(C.get(id)||[]).forEach(([c,q])=>{o.set(c,(o.get(c)||0)+q);D.parts(c).forEach((n,x)=>o.set(x,(o.get(x)||0)+n*q))});return o};
+  D.P=new Map();D.PM=new Map();j.p.forEach(([m,dia,f,l,q])=>{D.P.set(m+'|'+(dia??''),{f,l,q});const x=D.PM.get(m);if(!x)D.PM.set(m,{f,l,q});else{if(f<x.f)x.f=f;if(l>x.l){x.l=l;x.q=q}else if(l===x.l)x.q+=q}});
+  D.use=null}
+// 고른 기간 [처음, 끝]과 작년 같은 기간. 자료는 2024-12-01부터
+function srRange(){const D=SR.D,t=D.today,iso=srIso(t),y=+iso.slice(0,4),m=+iso.slice(5,7),mk=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-D.t0)/864e5);let a,b=t;
+  if(SR.per==='y1')a=t-364;else if(SR.per==='m6')a=t-181;else if(SR.per==='m3')a=t-90;else if(SR.per==='mon')a=mk(y,m,1);else if(SR.per==='last'){a=mk(y,m-1,1);b=mk(y,m,0)}
+  else if(SR.per==='year')a=mk(y,1,1);else if(SR.per==='prev'){a=mk(y-1,1,1);b=mk(y-1,12,31)}else if(SR.per==='all')a=0;else{a=SR.a?srDay(SR.a):t-30;b=SR.b?srDay(SR.b):t;if(a>b)[a,b]=[b,a]}
+  a=Math.max(0,a);b=Math.min(t,b);const back=d=>{const s=srIso(d);return mk(+s.slice(0,4)-1,+s.slice(5,7),+s.slice(8))};
+  const pb=back(b);let pa=pb-(b-a);return {a,b,pa,pb,has:pa>=0}}
+const srOk=(ch,id)=>(SR.ch===''||ch===+SR.ch)&&(!SR.cat||SR.D.M.get(SR.D.K.get(id)?.m)?.cat===SR.cat);
+function srSum(a,b){let k=0,q=0,o=0;const D=SR.D;for(const r of D.s)if(r[0]>=a&&r[0]<=b&&srOk(r[1],r[2])){q+=r[3];k+=r[4]}
+  if(!SR.cat)for(const r of D.u)if(r[0]>=a&&r[0]<=b&&(SR.ch===''||r[1]===+SR.ch)){q+=r[3];k+=r[4]}
+  for(const r of D.o)if(r[0]>=a&&r[0]<=b&&(SR.ch===''||r[1]===+SR.ch))o+=r[2];return {k,q,o}}
+function srChart(R){const D=SR.D,daily=R.b-R.a<=92,B=[];
+  if(daily)for(let d=R.a;d<=R.b;d++){const s=srIso(d);B.push({t:`${+s.slice(5,7)}월 ${+s.slice(8)}일`,x:`${+s.slice(5,7)}/${+s.slice(8)}`,v:[0,0,0,0,0],q:0,on:1})}
+  else for(let y=+D.base.slice(0,4),m=+D.base.slice(5,7),e=srIso(D.today).slice(0,7);;m===12?(y++,m=1):m++){const k=y+'-'+String(m).padStart(2,'0');if(k>e)break;
+    const a=srDay(k+'-01'),b=Math.round((Date.UTC(y,m,0)-D.t0)/864e5);B.push({k,t:`${y}년 ${m}월${b>D.today?' (진행 중)':''}`,x:m===1||!B.length?`${String(y).slice(2)}년 ${m}월`:m+'월',v:[0,0,0,0,0],q:0,on:b>=R.a&&a<=R.b})}
+  const mi=daily?null:(()=>{const o=[];let i=-1,k='';for(let d=0;d<=D.today;d++){const s=srIso(d).slice(0,7);if(s!==k){k=s;i++}o[d]=i}return o})();
+  const add=(d,c,q,k)=>{const i=daily?d-R.a:mi[d],b=B[i];if(b){b.v[c]+=k;b.q+=q}};
+  for(const r of D.s)if(srOk(r[1],r[2]))add(r[0],r[1],r[3],r[4]);if(!SR.cat)for(const r of D.u)if(SR.ch===''||r[1]===+SR.ch)add(r[0],r[1],r[3],r[4]);
+  B.forEach(b=>b.k0=b.v.reduce((x,y)=>x+y,0));return {B,daily}}
+function srDraw({B,daily}){const W=Math.max(320,$('#sr_svg').clientWidth||900),H=220,L=52,T=10,F=24,w=(W-L)/B.length,mx=Math.max(1e4,...B.map(b=>b.k0));
+  const p=10**Math.floor(Math.log10(mx)),st=[1,2,2.5,5,10].map(x=>x*p/2).find(x=>mx/x<=5)||p*5,top=Math.ceil(mx/st)*st,y=v=>T+(H-T-F)*(1-v/top),bw=Math.min(28,w*.7),ev=Math.ceil(B.length*46/(W-L));let g='';
+  for(let v=0;v<=top*1.001;v+=st)g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#eceee9':'#b9beb5'}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v?num(Math.round(v/1e3)/10)+'만':0}</text>`;
+  B.forEach((b,i)=>{const x=L+i*w+(w-bw)/2;let c=0;const last=b.v.reduce((a,v,j)=>v>0?j:a,-1);b.v.forEach((v,j)=>{if(v<=0)return;const y1=y(c+v),y0=y(c),h=Math.max(.5,y0-y1-(c?2:0)),r=j===last?Math.min(4,h,bw/2):0;
+      g+=`<path d="M${x},${y1+h}V${y1+r}Q${x},${y1} ${x+r},${y1}H${x+bw-r}Q${x+bw},${y1} ${x+bw},${y1+r}V${y1+h}Z" fill="${SRC[j][1]}"${b.on?'':' opacity=".3"'}/>`;c+=v});
+    if(i%ev===0)g+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${b.x}</text>`;
+    g+=`<rect class="hit" data-i="${i}" x="${L+i*w}" y="${T}" width="${w}" height="${H-T}"${daily?'':' tabindex="0" role="button"'} aria-label="${b.t} ${srWon(b.k0)} ${num(b.q)}개"/>`});
+  $('#sr_svg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#sr_svg').innerHTML=g}
+const srMain=m=>`<button type="button" class="srx" data-x="${m.id}" aria-expanded="${SR.open.has(m.id)}"><b>${esc(m.code)}</b></button><div class="srn">${esc(m.name)}</div>`;
+const srLink=m=>`<a href="#m-${m.id}" class="code">${esc(m.code)}</a><div class="hint" style="margin:0">${esc(m.name)}</div>`;
+const srHit=t=>{const q=SR.q.trim().toLowerCase();return !q||t.toLowerCase().includes(q)};
+const srBuyTxt=p=>p?`<span style="white-space:nowrap">${p.l}</span><div class="hint" style="margin:0">${num(p.q)}개${p.all?' (전 규격)':''}</div>`:'<span class="hint">기록 없음</span>';
+function srTop(R){const D=SR.D,o=new Map(),get=id=>{const k=D.K.get(id);if(!k||!k.m)return null;if(!o.has(k.m))o.set(k.m,{m:D.M.get(k.m),q:0,k:0,pq:0,c:[0,0,0,0,0],s:new Map()});return o.get(k.m)};
+  for(const r of D.s){if(!srOk(r[1],r[2]))continue;if(r[0]>=R.a&&r[0]<=R.b){const x=get(r[2]);if(!x)continue;x.q+=r[3];x.k+=r[4];x.c[r[1]]+=r[3];x.s.set(r[2],(x.s.get(r[2])||0)+r[3])}else if(R.has&&r[0]>=R.pa&&r[0]<=R.pb){const x=get(r[2]);if(x)x.pq+=r[3]}}
+  const l=[...o.values()].filter(x=>x.q>0).sort((a,b)=>b[SR.by]-a[SR.by]||b.k-a.k);l.forEach((x,i)=>x.i=i+1);return l.filter(x=>srHit(x.m.code+' '+x.m.name+' '+(SR.q?[...x.s.keys()].map(i=>D.K.get(i).sku).join(' '):'')))}
+// 구성품으로 나간 것까지 더한 SKU별 판매: 판매마다 [날짜, 판매처, SKU, 수량, 세트로 나감]
+function srUse(){const D=SR.D;if(D.use)return D.use;const l=[];for(const [d,c,id,q] of D.s){l.push([d,c,id,q,0]);D.parts(id).forEach((n,x)=>l.push([d,c,x,q*n,1]))}return D.use=l}
+function srDead(){const D=SR.D,last=new Map(),tot=new Map();for(const [d,,id,q] of srUse()){const m=D.K.get(id)?.m;if(!m)continue;if(!(last.get(m)>=d))last.set(m,d);tot.set(m,(tot.get(m)||0)+q)}
+  const cut=D.today-SR.dead,fresh=srIso(D.today-180);let skip=0;const l=[];for(const m of D.M.values()){if(m.status!=='active'||!m.listed||!m.alone||(SR.cat&&m.cat!==SR.cat))continue;const d=last.get(m.id);if(d>cut)continue;const p=D.PM.get(m.id);if(p&&p.f>=fresh){skip++;continue}if(srHit(m.code+' '+m.name))l.push({m,d,q:tot.get(m.id)||0,p})}
+  l.sort((a,b)=>(a.d??-1)-(b.d??-1)||a.m.code.localeCompare(b.m.code));l.skip=skip;return l}
+// 색상만 다른 SKU를 한 줄로 묶은 이름: W-D100-S → W-D100, NC517A → NC***A
+const srBase=k=>k.color==='-'?k.sku:k.sku.endsWith('-'+k.color)?k.sku.slice(0,-k.color.length-1):k.sku.includes(k.color)?k.sku.replace(k.color,'*'.repeat(k.color.length)):k.sku;
+// 연간 예상 = 최근 1년 판매(세트 구성품 포함). 한 번에 20개 이상이면서 1년 치의 30%가 넘는 대량 주문은 나머지 주문의 평균 한 건으로 바꿔 계산
+function srBuy(){const D=SR.D,t=D.today,o=new Map();for(const [d,c,id,q,set] of srUse()){const k=D.K.get(id);if(!k||!k.m)continue;const m=D.M.get(k.m);if(m.kind!=='part'||(SR.cat&&m.cat!==SR.cat))continue;
+    const g=srBase(k);let x=o.get(g);if(!x)o.set(g,x={g,m,dia:k.dia,q:0,set:0,pq:0,f:d,e:new Map(),c:new Map()});if(d<x.f)x.f=d;
+    if(d>t-365){x.q+=q;if(set)x.set+=q;x.e.set(d+'|'+c,(x.e.get(d+'|'+c)||0)+q);x.c.set(k.color,(x.c.get(k.color)||0)+q)}else if(d>t-730)x.pq+=q}
+  const l=[...o.values()].filter(x=>x.q>0&&srHit(x.g+' '+x.m.code+' '+x.m.name)),cn={};o.forEach(x=>cn[x.m.id]=(cn[x.m.id]||0)+1);
+  l.forEach(x=>{x.p=D.P.get(x.m.id+'|'+(x.dia??''));if(!x.p&&D.PM.has(x.m.id))x.p={...D.PM.get(x.m.id),all:cn[x.m.id]>1};else if(x.p&&x.dia==null&&cn[x.m.id]>1)x.p={...x.p,all:true};const mx=Math.max(...x.e.values()),n=x.e.size;x.big=mx>=20&&mx>=x.q*.3?mx:0;x.y=Math.round(x.big?x.q-mx+(x.q-mx)/Math.max(1,n-1):x.q);x.young=x.f>t-365});
+  return l.sort((a,b)=>b.y-a.y||a.g.localeCompare(b.g))}
+const srCols=x=>{const c=[...x.c].filter(([k])=>k!=='-');return c.length>1||(c.length&&x.c.size>1)?[...x.c].sort((a,b)=>pcs(a[0],b[0])).map(([k,q])=>`${k==='-'?'기타':k} ${num(Math.round(x.y*q/x.q))}`).join(' · '):''};
+function srUn(R){const D=SR.D,o=new Map();for(const [d,c,n,q,k] of D.u){if(d<R.a||d>R.b||(SR.ch!==''&&c!==+SR.ch))continue;const g=c+'|'+n;let x=o.get(g);if(!x)o.set(g,x={n:D.names[n],c,q:0,k:0});x.q+=q;x.k+=k}return [...o.values()].filter(x=>srHit(x.n)).sort((a,b)=>b[SR.by]-a[SR.by])}
+function srSub(x){const D=SR.D,ks=[...x.s].map(([id,q])=>({...D.K.get(id),q})),cs=[...new Set(ks.map(k=>k.color))].sort(pcs),ds=[...new Set(ks.map(k=>k.dia))].sort((a,b)=>(a??-1)-(b??-1));
+  const by=x.c.map((q,i)=>q?`${SRC[i][0]} ${num(q)}`:'').filter(Boolean).join(' · ');let t='';
+  const v=(d,c)=>ks.filter(k=>k.dia===d&&k.color===c).reduce((a,k)=>a+k.q,0),uq=new Set(ks.map(k=>k.dia+'|'+k.color)).size===ks.length;
+  if(ks.length>1&&uq)t=`<div class="scroll"><table><thead><tr><th>${ds.length>1||ds[0]!=null?'내경':''}</th>${cs.map(c=>`<th class="n">${esc(c==='-'?'수량':PCN[c]||c)}</th>`).join('')}${cs.length>1?'<th class="n">합계</th>':''}</tr></thead><tbody>${ds.map(d=>`<tr><td>${d==null?'':d+'mm'}</td>${cs.map(c=>`<td class="n">${v(d,c)?num(v(d,c)):'<span class="hint">0</span>'}</td>`).join('')}${cs.length>1?`<td class="n"><b>${num(cs.reduce((a,c)=>a+v(d,c),0))}</b></td>`:''}</tr>`).join('')}</tbody></table></div>`;
+  else if(ks.length>1)t=`<div class="scroll"><table><thead><tr><th>SKU</th><th class="n">수량</th></tr></thead><tbody>${ks.sort((a,b)=>b.q-a.q).map(k=>`<tr><td class="code">${esc(k.sku)}</td><td class="n">${num(k.q)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="hint" style="margin:0 0 6px">${by} · <a href="#m-${x.m.id}">SKU 화면 보기</a></div>${t}`}
+function srList(R){const by=(k,t)=>`<button type="button" class="sro${SR.by===k?' on':''}" data-by="${k}" aria-pressed="${SR.by===k}">${t}${SR.by===k?' ↓':''}</button>`;let l,h,row,n,hint;
+  if(SR.tab==='top'){l=srTop(R);n=6;hint='제품을 누르면 내경과 색상별 수량이 펼쳐집니다. 세트는 세트 그대로 셉니다.';h=`<th class="n">순위</th><th>제품</th><th class="n">${by('q','수량')}</th><th class="n">${by('k','금액')}</th><th class="n">작년 같은 기간</th><th>변화</th>`;
+    row=x=>`<tr><td class="n">${x.i}</td><td>${srMain(x.m)}</td><td class="n"><b>${num(x.q)}</b></td><td class="n">${num(x.k)}원</td><td class="n">${R.has?num(x.pq)+'개':'-'}</td><td style="white-space:nowrap">${R.has?(x.pq?srPct(x.q,x.pq):'<span class="hint">작년 판매 없음</span>'):''}</td></tr>${SR.open.has(x.m.id)?`<tr class="srd"><td></td><td colspan="5">${srSub(x)}</td></tr>`:''}`}
+  else if(SR.tab==='dead'){l=srDead();n=5;hint=`판매처에 등록된 제품만 봅니다. 세트에 들어가 팔린 것도 판매로 셉니다. 기간과 판매처 선택은 적용되지 않습니다.${l.skip?` 처음 발주한 지 6개월이 안 된 ${l.skip}개는 뺐습니다.`:''} SKU를 찾지 못한 옛 주문이 있어, 실제로는 팔린 제품이 섞였을 수 있습니다.`;h='<th>제품</th><th>카테고리</th><th>마지막 판매</th><th class="n">2024년 12월 이후 판매</th><th>마지막 발주</th>';
+    row=x=>`<tr><td>${srLink(x.m)}</td><td>${esc(CAT[x.m.cat]||'')}</td><td>${x.d==null?'<span class="hint">기록 없음</span>':srIso(x.d)}</td><td class="n">${num(x.q)}</td><td>${srBuyTxt(x.p)}</td></tr>`}
+  else if(SR.tab==='buy'){l=srBuy();n=7;hint='연간 예상은 최근 1년 판매 수량입니다(세트에 들어간 수량 포함, 한 번에 많이 산 주문은 줄여서 계산). 지난 기록으로 시험해 보니 제품 하나하나는 실제와 절반 가까이 다를 수 있어 참고로만 쓰세요. 기간과 판매처 선택은 적용되지 않습니다.';h='<th>제품</th><th class="n">내경</th><th class="n">연간 예상</th><th>색상별 예상</th><th class="n">최근 1년</th><th class="n">그 전 1년</th><th>마지막 발주</th>';
+    row=x=>`<tr><td><a href="#m-${x.m.id}" class="code">${esc(x.g)}</a><div class="hint" style="margin:0">${esc(x.m.name)}</div>${x.big?` <span class="tag st-todo" title="하루 최대 ${num(x.big)}개">대량 주문 있음</span>`:''}${x.young?' <span class="tag">판매 1년 미만</span>':''}</td><td class="n">${x.dia==null?'':x.dia+'mm'}</td><td class="n"><b style="font-size:16px">${num(x.y)}</b></td><td class="hint" style="margin:0">${esc(srCols(x))}</td><td class="n">${num(x.q)}${x.set?`<div class="hint" style="margin:0">세트로 ${num(x.set)}</div>`:''}</td><td class="n">${num(x.pq)}</td><td>${srBuyTxt(x.p)}</td></tr>`}
+  else{l=srUn(R);n=4;hint='판매 기록에 있지만 우리 SKU와 연결되지 않은 상품입니다. 훅, 웜, 루어처럼 SKU를 만들지 않은 제품이 많습니다.';h=`<th>판매처 상품명</th><th>판매처</th><th class="n">${by('q','수량')}</th><th class="n">${by('k','금액')}</th>`;
+    row=x=>`<tr><td>${esc(x.n)}</td><td>${SRC[x.c][0]}</td><td class="n">${num(x.q)}</td><td class="n">${num(x.k)}원</td></tr>`}
+  SR.list=l;$('#sr_hint').textContent=hint;$('#sr_dead').hidden=SR.tab!=='dead';const pg=skPage(l,SR,'#sr_pager');
+  $('#sr_body').innerHTML=`<table><thead><tr>${h}</tr></thead><tbody>${pg.map(row).join('')||`<tr><td colspan="${n}" class="empty">맞는 제품이 없습니다.</td></tr>`}</tbody></table>`}
+function srRender(){const R=SR.R=srRange(),N=srSum(R.a,R.b),O=R.has?srSum(R.pa,R.pb):null,D=SR.D,cmp=k=>O&&O[k]?`작년 같은 기간보다 ${srPct(N[k],O[k])}`:'작년 같은 기간 자료 없음';
+  $('#sr_pick').style.display=SR.per==='pick'?'contents':'none';$('#sr_rng').textContent=`${srIso(R.a)} ~ ${srIso(R.b)}`;
+  $('#sr_kpi').innerHTML=`<div><span>매출</span><b>${srWon(N.k)}</b><div class="d">${cmp('k')}</div></div><div><span>판매 수량</span><b>${num(N.q)}개</b><div class="d">${cmp('q')}</div></div>${SR.cat?'':`<div><span>주문</span><b>${num(N.o)}건</b><div class="d">${cmp('o')}</div></div>`}`;
+  SR.C=srChart(R);const use=SRC.map((c,i)=>SR.C.B.some(b=>b.v[i]>0)?i:-1).filter(i=>i>=0);
+  $('#sr_leg').innerHTML=`<b style="color:var(--ink)">${SR.C.daily?'일별':'월별'} 매출</b>${use.map(i=>`<span><i style="background:${SRC[i][1]}"></i>${SRC[i][0]}</span>`).join('')}<span style="margin-left:auto">${SR.C.daily?'':'막대를 누르면 그 달만 일별로 봅니다'}</span>`;
+  srDraw(SR.C);$('#sr_tb').innerHTML=`<div class="scroll" style="max-height:320px;overflow:auto"><table><thead><tr><th>${SR.C.daily?'날짜':'월'}</th><th class="n">합계</th><th class="n">수량</th>${use.map(i=>`<th class="n">${SRC[i][0]}</th>`).join('')}</tr></thead><tbody>${SR.C.B.slice().reverse().map(b=>`<tr><td style="white-space:nowrap">${b.t}</td><td class="n"><b>${num(b.k0)}</b></td><td class="n">${num(b.q)}</td>${use.map(i=>`<td class="n">${num(b.v[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;srList(R)}
+async function srXlsx(){await loadXl();const w=new ExcelJS.Workbook(),s=w.addWorksheet(SRT[SR.tab]),C=SR.tab,A={top:[['순위','MASTER SKU','제품 이름','수량','금액(원)','작년 같은 기간 수량'],x=>[x.i,x.m.code,x.m.name,x.q,x.k,SR.R.has?x.pq:null]],dead:[['MASTER SKU','제품 이름','카테고리','마지막 판매','2024년 12월 이후 판매','마지막 발주','마지막 발주 수량'],x=>[x.m.code,x.m.name,CAT[x.m.cat]||'',x.d==null?'기록 없음':srIso(x.d),x.q,x.p?.l||'',x.p?.q??null]],
+    buy:[['품번(색상 제외)','MASTER SKU','제품 이름','내경(mm)','연간 예상','색상별 예상','최근 1년','그중 세트로','그 전 1년','대량 주문(하루 최대)','마지막 발주','마지막 발주 수량'],x=>[x.g,x.m.code,x.m.name,x.dia,x.y,srCols(x),x.q,x.set,x.pq,x.big||null,x.p?.l||'',x.p?.q??null]],un:[['상품명','판매처','수량','금액(원)'],x=>[x.n,SRC[x.c][0],x.q,x.k]]}[C];
+  s.addRow(A[0]).font={bold:true};SR.list.forEach(x=>s.addRow(A[1](x)));s.views=[{state:'frozen',ySplit:1}];s.columns.forEach((c,i)=>c.width=/이름|상품명|색상별/.test(A[0][i])?44:16);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await w.xlsx.writeBuffer()]));a.download=`판매실적_${SRT[C].replace(/ /g,'_')}_${srIso(SR.D.today)}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+async function showReport(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">불러오는 중…</div>';await srLoad();if(cur.k!=='report')return;const D=SR.D,op=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${String(v)===k?' selected':''}>${t}</option>`).join('');
+  const cats=new Set([...D.M.values()].map(m=>m.cat));SR.page=1;
+  view.innerHTML=`<div class="top"><h2>판매실적리포트</h2><div class="desc">취소와 환불, 배송비는 뺀 금액입니다. 외화는 그 달 평균 환율로 바꿨습니다. 아마존 미국은 들어 있지 않습니다.</div></div>
+    <div class="filters"><select id="sr_per" aria-label="기간">${op(SRP,SR.per)}</select><span id="sr_pick" style="display:none"><input type="date" id="sr_a" aria-label="시작일" min="${D.base}" max="${srIso(D.today)}" value="${SR.a}"><input type="date" id="sr_b" aria-label="끝일" min="${D.base}" max="${srIso(D.today)}" value="${SR.b}"></span>
+      <select id="sr_ch" aria-label="판매처"><option value="">모든 판매처</option>${SRC.map((c,i)=>`<option value="${i}"${SR.ch===String(i)?' selected':''}>${c[0]}</option>`).join('')}</select>
+      <select id="sr_cat" aria-label="카테고리"><option value="">모든 카테고리</option>${Object.keys(CAT).filter(k=>cats.has(k)).map(k=>`<option value="${k}"${SR.cat===k?' selected':''}>${CAT[k]}</option>`).join('')}</select><span class="hint" id="sr_rng" style="align-self:center;margin:0"></span></div>
+    <div class="srk" id="sr_kpi"></div>
+    <div class="srg"><div class="srl" id="sr_leg"></div><svg id="sr_svg" role="group" aria-label="기간별 매출 그래프"></svg><div class="srt" id="sr_tip" hidden></div><details><summary class="hint">표로 보기</summary><div id="sr_tb"></div></details></div>
+    <div class="tabs" role="tablist">${Object.entries(SRT).map(([k,t])=>`<button type="button" class="tab${SR.tab===k?' on':''}" role="tab" aria-selected="${SR.tab===k}" data-t="${k}">${t}</button>`).join('')}</div>
+    <div class="filters"><input id="sr_q" placeholder="SKU, 제품 이름" aria-label="제품 찾기" value="${esc(SR.q)}"><select id="sr_dead" aria-label="안 팔린 기간">${op({182:'6개월 동안 안 팔림',365:'1년 동안 안 팔림',9999:'판매 기록 없음'},SR.dead)}</select><select id="sr_ps" aria-label="한 페이지에 보일 줄 수">${SK_PS.map(n=>`<option value="${n}"${n===skPs()?' selected':''}>${n}개씩</option>`).join('')}</select><button type="button" class="btn" id="sr_xl" style="margin-left:auto">엑셀로 받기</button></div>
+    <p class="hint" id="sr_hint" style="margin:0 0 8px"></p><div class="scroll" id="sr_body"></div><div class="pager" id="sr_pager"></div>`;
+  const all=()=>{SR.page=1;srRender()},lst=()=>{SR.page=1;srList(SR.R)};
+  $('#sr_per').onchange=e=>{SR.per=e.target.value;if(SR.per==='pick'&&!SR.a){SR.a=$('#sr_a').value=srIso(SR.R.a);SR.b=$('#sr_b').value=srIso(SR.R.b)}all()};$('#sr_a').onchange=e=>{SR.a=e.target.value;all()};$('#sr_b').onchange=e=>{SR.b=e.target.value;all()};
+  $('#sr_ch').onchange=e=>{SR.ch=e.target.value;all()};$('#sr_cat').onchange=e=>{SR.cat=e.target.value;all()};$('#sr_q').oninput=e=>{SR.q=e.target.value;lst()};$('#sr_dead').onchange=e=>{SR.dead=+e.target.value;lst()};
+  $('#sr_ps').onchange=e=>{try{localStorage.setItem('duri_sku_page',e.target.value)}catch{}lst()};
+  $('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;SR.tab=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});lst()};
+  $('#sr_body').onclick=e=>{const x=e.target.closest('[data-x]'),b=e.target.closest('[data-by]');if(x){const id=+x.dataset.x;SR.open.has(id)?SR.open.delete(id):SR.open.add(id);srList(SR.R);$(`#sr_body [data-x="${id}"]`)?.focus()}else if(b){SR.by=b.dataset.by;lst()}};
+  $('#sr_pager').onclick=e=>{const b=e.target.closest('[data-pg]');if(b&&!b.disabled){SR.page=+b.dataset.pg;srList(SR.R);$('.tabs').scrollIntoView()}};
+  $('#sr_xl').onclick=e=>{const b=e.target;b.disabled=true;srXlsx().catch(fail).finally(()=>b.disabled=false)};
+  const v=$('#sr_svg'),tip=$('#sr_tip'),show=r=>{const b=SR.C.B[+r.dataset.i],g=v.parentNode.getBoundingClientRect(),q=r.getBoundingClientRect();tip.innerHTML=`<b>${b.t}</b>${b.v.map((n,i)=>n>0?`<div><span><i style="background:${SRC[i][1]}"></i>${SRC[i][0]}</span><span>${num(n)}원</span></div>`:'').join('')}<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>합계 ${num(b.q)}개</span><b>${num(b.k0)}원</b></div>`;tip.hidden=false;
+    tip.style.top='44px';const x=q.left-g.left+q.width+6;tip.style.left=(x+tip.offsetWidth>g.width?Math.max(4,q.left-g.left-tip.offsetWidth-6):x)+'px'};
+  const pick=r=>{const b=SR.C.B[+r.dataset.i];if(!b?.k)return;tip.hidden=true;SR.per='pick';SR.a=b.k+'-01';const e=new Date(Date.UTC(+b.k.slice(0,4),+b.k.slice(5),0)).toISOString().slice(0,10),t=srIso(D.today);SR.b=e>t?t:e;$('#sr_per').value='pick';$('#sr_a').value=SR.a;$('#sr_b').value=SR.b;all()};
+  v.onmouseover=e=>{const r=e.target.closest('.hit');r?show(r):tip.hidden=true};v.addEventListener('focusin',v.onmouseover);v.onmouseleave=()=>tip.hidden=true;v.addEventListener('focusout',()=>tip.hidden=true);v.onclick=e=>{const r=e.target.closest('.hit');if(r)pick(r)};v.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('.hit');if(r){e.preventDefault();pick(r)}}};
+  srRender()}
+let srRs;window.addEventListener('resize',()=>{clearTimeout(srRs);srRs=setTimeout(()=>{if(cur.k==='report'&&SR.C&&$('#sr_svg'))srDraw(SR.C)},150)});
 
 // ── 3D 이미지 렌더링 (#render, #rd-3): 부품 도면(3dm)과 색상별 렌더링 이미지. 파일은 비공개 버킷에 있어 잠깐 쓰는 주소로 보여 줌 ──
 const RBK='render-files',RST={done:'렌더링 완료',draft:'정리 중',problem:'확인 필요',hold:'보류'},RTG={done:'st-done',draft:'st-hold',problem:'st-todo',hold:'st-hold'};
