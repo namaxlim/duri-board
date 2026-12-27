@@ -35,7 +35,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 /* 레이아웃 */
 #app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
 #side{background:var(--side);color:#dfeceb;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
-#side .logo{font-weight:800;font-size:17px;padding:0 8px 14px;color:#fff}
+#side .logo{font-weight:800;font-size:17px;padding:8px;margin:-8px 0 6px;color:#fff;text-decoration:none;border-radius:8px}#side .logo:hover{background:#1b3a3e}#side .logo:focus-visible{outline:2px solid #8fd0c8;outline-offset:-2px}
 #side{display:flex;flex-direction:column}#side>*{flex:none}
 #side .mg{border-top:1px solid #23413f}#side .mg:last-of-type{border-bottom:1px solid #23413f}
 #side .mh{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 10px;background:none;border:0;color:#fff;font-weight:700;font-size:15px;text-align:left}
@@ -44,9 +44,9 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 #side .mg.open .mh i{transform:translateY(2px) rotate(225deg)}
 #side .mb{display:none;padding:2px 0 10px}#side .mg.open .mb{display:block}
 #side .mg.alert:not(.open) .mh::after{content:"";width:8px;height:8px;border-radius:50%;background:#f0705f;order:1;margin-left:8px}#side .mg.alert .mh i{order:2;margin-left:auto}
-#side .mnew{background:none;border:0;color:#a9c6c3;font-size:13px;padding:8px 10px}#side .mnew:hover{color:#fff}
-#side a.nav{display:flex;justify-content:space-between;gap:6px;color:#dfeceb;text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
-#side a.nav:hover{background:#1b3a3e}
+#side .mnew{background:none;border:0;color:#8fb0ad;font-size:13px;padding:8px 10px}#side .mnew:hover{color:#fff}
+#side a.nav{display:flex;justify-content:space-between;gap:6px;color:#a9c0bd;text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
+#side a.nav:hover{background:#1b3a3e;color:#dfeceb}
 #side a.nav.on{background:#23514f;color:#fff;font-weight:600}
 #side a.nav small{color:#8fb0ad}
 #side .me .btn{color:var(--ink)}
@@ -56,7 +56,7 @@ main{padding:20px clamp(14px,3vw,36px) 60px;max-width:1100px;width:100%}
 .top h2{margin:0;font-size:22px;flex:1 1 auto}
 .top .desc{width:100%;color:var(--sub);font-size:14px;margin-top:-6px}
 #menuBtn{display:none}
-.gsearch{display:flex;gap:6px;margin-bottom:16px}
+.gsearch{display:flex;gap:6px;margin-bottom:16px}.gsearch.off>:not(#menuBtn){display:none}@media(min-width:801px){.gsearch.off{display:none}}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .filters select,.filters input{width:auto;min-width:130px;font-size:14px;padding:6px 8px}
 .filters .chk input{min-width:0;width:18px;padding:0}
@@ -160,6 +160,16 @@ td.code,.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;white-s
 }
 @media(min-width:1280px) and (max-width:1500px){.mduo .slv{padding-left:14px;padding-right:14px}.mduo .slv table{min-width:0}.mduo .slv th,.mduo .slv td{padding:8px 6px}}
 .addbox{margin-top:12px}.addbox summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0;color:var(--brand)}
+
+/* 대시보드 */
+.dbg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}@media(max-width:900px){.dbg{grid-template-columns:minmax(0,1fr)}}
+.dbc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px;min-width:0}
+.dbh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.dbh h3{margin:0;font-size:17px}.dbh h3 small{font-weight:400;font-size:13px;color:var(--sub);margin-left:4px}.dbh a{color:var(--brand);font-size:13px;text-decoration:none;white-space:nowrap}.dbh a:hover{text-decoration:underline}.dbh div{display:flex;gap:12px}
+.dbn{display:flex;gap:6px 28px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--sub)}.dbn b{display:block;font-size:26px;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums}
+.dbr{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0;min-height:40px;font-size:14px;color:var(--ink);text-decoration:none}a.dbr:hover .l{color:var(--brand)}
+.dbr .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbr .l small{color:var(--sub);font-size:12px;margin-left:6px}.dbr .v{flex:none;color:var(--sub);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.dbr .v b{color:var(--ink)}.dbr .v .tag{margin-left:4px}
+.dbc details summary{cursor:pointer;color:var(--brand);font-size:13px;font-weight:600;padding:10px 0;border-top:1px solid var(--line)}
+@media(max-width:480px){.dbc{padding:14px 14px 10px}.dbz .l small{display:block;margin-left:0;overflow:hidden;text-overflow:ellipsis}.dbz .v{max-width:55%}.dbz .v .tag{margin:1px 0 1px 3px}}
 
 /* 발주 */
 .pbox{background:var(--panel);border:1px solid var(--line);border-radius:12px}
@@ -289,7 +299,7 @@ td.nosku{background:#fff2d6}
 <!-- 본 화면 -->
 <div id="app" class="hide">
   <nav id="side">
-    <div class="logo">두리피싱 업무</div>
+    <a class="logo" href="#dash" title="첫 화면(대시보드)">두리피싱 업무</a>
     <section class="mg"><button type="button" class="mh" aria-expanded="false">판매<i aria-hidden="true"></i></button><div class="mb">
       <a class="nav" href="#sales">판매 주문 (국내)</a>
       <a class="nav" href="#intl">판매 주문 (해외)</a>
@@ -331,7 +341,7 @@ td.nosku{background:#fff2d6}
   <main>
     <div class="gsearch">
       <button class="btn" id="menuBtn" type="button" aria-label="메뉴">☰</button>
-      <input id="gq" placeholder="전체 검색 — 제목·내용·SKU (예: KLSG-10)" aria-label="전체 검색">
+      <input id="gq" placeholder="게시판 전체 검색 — 제목·내용·SKU (예: KLSG-10)" aria-label="게시판 전체 검색">
       <button class="btn" type="button" data-act="gsearch">검색</button>
     </div>
     <div id="view"></div>
@@ -428,7 +438,8 @@ const cur={boardId:null};
 async function route(){
   $('main').classList.remove('wide','wide2');
   $('#side').classList.remove('open');
-  const h=location.hash.slice(1)||'home';const [k,id]=h.split('-');
+  const h=location.hash.slice(1)||'dash';const [k,id]=h.split('-');
+  $('.gsearch').classList.toggle('off',!['home','mine','search','b','p','w','e'].includes(k));
   cur.fromPost=['p','e'].includes(cur.k);cur.k=k;IN.r={};
   try{
     if(k==='b')await showBoard(+id);
@@ -465,11 +476,40 @@ async function route(){
     else if(k==='tax'&&isAdmin())showTax();
     else if(k==='mine')await showList({title:'내가 쓴 글',mine:true});
     else if(k==='search')await showList({title:'검색 결과',q:decodeURIComponent(sessionStorage.getItem('gq')||'')});
-    else await showList({title:'전체 최근 글'});
+    else if(k==='home')await showList({title:'전체 최근 글'});
+    else await showDash();
   }catch(e){fail(e)}
   markNav();window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
+
+// ── 대시보드 (#dash, 첫 화면): 오늘 주문·이번 달 판매·팔리는데 0개인 SKU·최근 글. 열어 두면 10분마다 새로 읽음 ──
+const DBC={smartstore:['스마트스토어','sales'],cafe24:['카페24','sales'],shopify:['쇼피파이','intl'],ebay:['이베이','intl'],amazon_jp:['아마존 재팬','intl']};let dbT;
+async function showDash(quiet){cur.boardId=null;clearTimeout(dbT);if(!quiet)view.innerHTML='<div class="empty">불러오는 중…</div>';
+  dbT=setTimeout(()=>{if(cur.k==='dash')showDash(true).catch(()=>{})},6e5);
+  const [r,p]=await Promise.all([sb.rpc('dashboard_data'),fetchPosts({},0,9)]);if(r.error)throw r.error;if(cur.k!=='dash')return;
+  const D=r.data,[,mm,dd]=D.today.split('-').map(Number),nm=c=>DBC[c==='mall'?'cafe24':c][0],sum=(a,i)=>a.reduce((x,y)=>x+Number(y[i]),0);
+  const o=Object.keys(DBC).map(c=>[c,...(D.o[c]||[0,0])]),S1=D.s.filter(x=>x[1]).sort((a,b)=>b[2]-a[2]),S0=D.s.filter(x=>!x[1]),k1=sum(S1,2),k0=sum(S0,2);
+  const late=['smartstore','cafe24','shopify','ebay'].filter(c=>!(Date.now()-new Date(D.r[c+'_orders']||0)<36e5)),st=['smartstore','cafe24','shopify','ebay'].map(c=>D.r[c]).filter(Boolean).sort()[0];
+  const zr=x=>`<a class="dbr dbz" href="#sku-${x[0]}" title="${esc(x[2]||'')}"><span class="l"><b>${esc(x[1])}</b><small>3개월에 ${num(x[4])}개</small></span><span class="v">${x[3].map(c=>`<span class="tag">${nm(c)}</span>`).join('')}</span></a>`;
+  const op=view.querySelector('.dbc details')?.open;
+  view.innerHTML=`<div class="top"><h2>업무 현황</h2><span class="hint" style="margin:0">${mm}월 ${dd}일 ${fmtFull(new Date()).slice(-5)} 기준</span></div>
+  ${late.length?`<div class="cserr">${late.map(nm).join(', ')} 주문이 1시간 넘게 들어오지 않았습니다. 판매 주문 화면에서 ‘지금 새로 가져오기’를 눌러 확인해 주세요.</div>`:''}
+  <div class="dbg">
+  <section class="dbc"><div class="dbh"><h3>오늘의 주문현황</h3><div><a href="#sales">국내 주문</a><a href="#intl">해외 주문</a></div></div>
+    <div class="dbn"><span><b>${num(sum(o,1))}건</b>오늘 들어온 주문</span><span><b>${num(sum(o,2))}건</b>보낼 주문</span></div>
+    ${o.map(x=>`<a class="dbr" href="#${DBC[x[0]][1]}"><span class="l">${nm(x[0])}</span><span class="v">오늘 <b>${num(x[1])}</b> · 보낼 주문 <b>${num(x[2])}</b></span></a>`).join('')}</section>
+  <section class="dbc"><div class="dbh"><h3>판매실적<small>${mm}월 1일${dd>1?` ~ ${dd}일`:''}</small></h3><a href="#report">판매실적리포트</a></div>
+    <div class="dbn"><span><b>${srWon(k1)}</b>매출 (배송비 제외)</span><span><b>${num(sum(S1,3))}건</b>주문</span><span><b>${num(sum(S1,4))}개</b>판매 수량</span></div>
+    <div class="dbr"><span class="l">작년 같은 기간</span><span class="v">${k0?`${srWon(k0)} · <b>${srPct(k1,k0)}</b>`:'자료 없음'}</span></div>
+    ${S1.map(x=>`<div class="dbr"><span class="l">${nm(x[0])}</span><span class="v"><b>${srWon(+x[2])}</b> · ${num(x[3])}건</span></div>`).join('')}</section>
+  <section class="dbc"><div class="dbh"><h3>재고가 0이 된 물품${st?`<small>${fmtFull(st).slice(5)} 확인</small>`:''}</h3><a href="#stock">채널 재고 점검</a></div>
+    <div class="dbn"><span><b>${num(D.z.length)}개</b>최근 3개월에 팔렸는데 지금 0개인 SKU</span></div>
+    ${D.z.slice(0,7).map(zr).join('')||'<div class="dbr"><span class="l mut">없습니다</span></div>'}
+    ${D.z.length>7?`<details${op?' open':''}><summary>나머지 ${num(D.z.length-7)}개 보기</summary>${D.z.slice(7).map(zr).join('')}</details>`:''}</section>
+  <section class="dbc"><div class="dbh"><h3>최근 게시물</h3><a href="#home">전체 최근 글</a></div>
+    ${p.rows.map(x=>`<a class="dbr" href="#p-${x.id}"><span class="l">${esc(x.title)}${x.comments?.[0]?.count?` <small>[${x.comments[0].count}]</small>`:''}</span><span class="v">${x.status?`<span class="tag st-${x.status}">${STATUS[x.status]}</span> `:''}${fmt(x.created_at)}</span></a>`).join('')||'<div class="dbr"><span class="l mut">아직 글이 없습니다</span></div>'}</section>
+  </div>`}
 
 // ── 글 목록 ──
 const POST_SEL='id,legacy_author,thread_path,board_id,title,status,due_date,is_pinned,created_at,author:members(name,email),vendor:vendors(name),channel:channels(name),post_skus(sku_code),comments(count),attachments(count)';
