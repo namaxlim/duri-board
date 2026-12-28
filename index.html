@@ -379,7 +379,8 @@ function fmt(d){if(!d)return'';const x=new Date(d),n=new Date();const p=v=>Strin
 const who=x=>x?.legacy_author||x?.author?.name||x?.author?.email||'';
 function fmtFull(d){const x=new Date(d),p=v=>String(v).padStart(2,'0');return `${x.getFullYear()}.${p(x.getMonth()+1)}.${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`}
 function today(){const d=new Date(),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
-const isAdmin = () => S.me?.role==='admin';
+const isAdmin = () => S.me?.role==='admin'; // 관리자 메뉴(세금 대조·백업·직원 관리·휴지통)에만 씀
+const canAll = () => !!S.me?.approved; // 나머지 메뉴는 승인된 직원 모두 관리자와 같은 권한
 const board = id => S.boards.find(b=>b.id==id);
 const clean = q => q.replace(/[,()%*\\]/g,' ').trim();
 function modal(html){$('#modalBox').innerHTML=html;$('#modal').classList.remove('hide');const f=$('#modalBox input,#modalBox textarea');f&&f.focus()}
@@ -593,7 +594,7 @@ async function showPost(id){
   if(p.legacy_id){const q=sb.from('posts').select('id,title,legacy_id,legacy_reply_to').eq('legacy_board',p.legacy_board).is('deleted_at',null);
     const {data}=await (p.legacy_reply_to?q.or(`legacy_id.eq.${p.legacy_reply_to},legacy_reply_to.eq.${p.legacy_id}`):q.eq('legacy_reply_to',p.legacy_id)).order('legacy_id');rel=data||[]}
   const lf=(p.legacy_files||[]).filter(f=>!p.attachments.some(a=>a.filename===f.name&&a.size_bytes===f.size)); // 다시 올린 첨부는 위에 나오므로 뺌
-  const mine=p.author_id===S.me.id||isAdmin();
+  const mine=p.author_id===S.me.id||canAll();
   p.comments.sort((a,c)=>a.created_at.localeCompare(c.created_at));
   view.innerHTML=`<div class="top"><a href="#b-${p.board_id}" class="btn" style="text-decoration:none">← ${esc(b?.name||'목록')}</a></div>
   <article class="post">
@@ -609,11 +610,11 @@ async function showPost(id){
     ${rel.length?`<div class="files">${rel.map(x=>`<a href="#p-${x.id}">${x.legacy_id===p.legacy_reply_to?'원래 글':'답글'}: ${esc(x.title)}</a>`).join('')}</div>`:''}
     ${mine?`<div class="acts">
       ${p.status&&p.status!=='done'?`<button class="btn" data-act="done" data-id="${p.id}">완료 처리</button>`:''}
-      ${isAdmin()?`<button class="btn" data-act="pin" data-id="${p.id}" data-v="${p.is_pinned?0:1}">${p.is_pinned?'고정 해제':'상단 고정'}</button>`:''}
+      ${canAll()?`<button class="btn" data-act="pin" data-id="${p.id}" data-v="${p.is_pinned?0:1}">${p.is_pinned?'고정 해제':'상단 고정'}</button>`:''}
       <a class="btn" href="#e-${p.id}" style="text-decoration:none">수정</a><button class="btn danger" data-act="delPost" data-id="${p.id}">삭제</button></div>`:''}
   </article>
   <section class="cmts"><b>댓글 ${p.comments.length}</b>
-    ${p.comments.map(c=>`<div class="cmt"><div class="h"><b style="color:var(--ink)">${esc(who(c))}</b><span>${fmtFull(c.created_at)}</span>${c.author_id===S.me.id||isAdmin()?`<button data-act="delCmt" data-id="${c.id}">삭제</button>`:''}</div><div class="b">${esc(c.body)}</div></div>`).join('')}
+    ${p.comments.map(c=>`<div class="cmt"><div class="h"><b style="color:var(--ink)">${esc(who(c))}</b><span>${fmtFull(c.created_at)}</span>${c.author_id===S.me.id||canAll()?`<button data-act="delCmt" data-id="${c.id}">삭제</button>`:''}</div><div class="b">${esc(c.body)}</div></div>`).join('')}
     <form class="cmtform" id="cmtForm"><textarea id="cmtBody" placeholder="댓글 입력" required></textarea><button class="btn pri">등록</button></form>
   </section>`;
   if(p.post_skus.length){sb.from('skus').select('id,sku,name_ko,sku_masters(name_ko)').in('sku',p.post_skus.map(x=>x.sku_code)).then(({data})=>{
@@ -697,7 +698,7 @@ function boardForm(b){
     ${ck('use_vendor','거래처','발주·입고 메모에')}${ck('use_channel','판매채널','채널별 이슈에')}${ck('use_status','진행상태·기한','할 일처럼 관리')}${ck('use_sku','SKU 태그','글에 SKU 연결')}
     <label for="bf_sort">순서 (작을수록 위)</label><input id="bf_sort" type="number" value="${b.sort_order}">
     <div id="bfErr" class="err"></div>
-    <div class="acts" style="margin-top:14px">${b.id&&(isAdmin()||b.created_by===S.me.id)?'<button class="btn danger" id="bfDel" style="margin-right:auto">게시판 삭제</button>':''}<button class="btn" id="bfNo">취소</button><button class="btn pri" id="bfOk">저장</button></div>`);
+    <div class="acts" style="margin-top:14px">${b.id&&(canAll()||b.created_by===S.me.id)?'<button class="btn danger" id="bfDel" style="margin-right:auto">게시판 삭제</button>':''}<button class="btn" id="bfNo">취소</button><button class="btn pri" id="bfOk">저장</button></div>`);
   $('#bfNo').onclick=closeModal;
   $('#bfOk').onclick=async()=>{const row={name:$('#bf_name').value.trim(),description:$('#bf_desc').value.trim(),sort_order:+$('#bf_sort').value||100};
     ['use_vendor','use_channel','use_status','use_sku'].forEach(k=>row[k]=$('#bf_'+k).checked);
@@ -816,7 +817,7 @@ const rtN=v=>v===null||v===undefined||v===''?'':Number(Number(v).toFixed(2)).toL
 async function rtLoad(n){const {data,error}=await sb.from('cost_settings').select('*').order('id',{ascending:false}).limit(n);if(error)throw error;return data}
 async function showRates(){cur.boardId=null;
   const [log,fx]=await Promise.all([rtLoad(30),sb.from('exchange_rates').select('*').in('currency',['CNY','USD','JPY']).order('month',{ascending:false}).limit(9)]);if(fx.error)throw fx.error;
-  const now=log[0]||{},adm=isAdmin(),ref={};
+  const now=log[0]||{},adm=canAll(),ref={};
   for(const [k,c] of [['cny','CNY'],['usd','USD'],['jpy100','JPY']])ref[k]=fx.data.filter(x=>x.currency===c).slice(0,3).map(x=>({m:Number(x.month.slice(5,7)),v:Number(x.krw_per_unit)/x.unit*(c==='JPY'?100:1)}));
   const fld=([k,l,u,cu])=>`<div><label for="rt_${k}">${l}${cu?'':' ('+u+')'}</label><div style="display:flex;align-items:center;gap:8px"><input id="rt_${k}" inputmode="decimal" autocomplete="off" value="${esc(rtN(now[k]))}" ${adm?'':'disabled'} placeholder="${cu?'비우면 월평균':''}" style="text-align:right"><span>${u}</span></div>${cu?`<div class="hint">월평균: ${ref[k].map(x=>`${x.m}월 ${rtN(x.v)}`).join(' · ')||'자료 없음'}</div>`:''}</div>`;
   const sec=(t,d,ks)=>`<h3 class="sh" style="margin-top:18px">${t}</h3><p class="hint" style="margin:0 0 4px">${d}</p><div class="g3">${RTF.filter(f=>ks.includes(f[0])).map(fld).join('')}</div>`;
@@ -1484,7 +1485,7 @@ async function showMaster(id){cur.boardId=null;
   const sl=isNew?[]:slavesOf(m),canCnt=sl.length>0&&m.kind!=='set'&&m.track_stock!==false;
   const attrKeys=[...new Set([...(CAT_ATTRS[m.category]||[]),...Object.keys(m.attrs||{})])];
   view.innerHTML=`<div class="top"><a href="#skus" class="btn" style="text-decoration:none">← SKU 목록</a><h2 class="code" style="font-size:22px">${isNew?'새 MASTER':esc(m.code)}</h2>
-    ${!isNew?kindTag(m.kind)+noSell(m)+noTrack(m):''}${!isNew&&isAdmin()?'<button class="btn danger" data-act="masterDel">삭제</button>':''}</div>
+    ${!isNew?kindTag(m.kind)+noSell(m)+noTrack(m):''}${!isNew&&canAll()?'<button class="btn danger" data-act="masterDel">삭제</button>':''}</div>
   ${isNew?'':'<div class="mduo">'}<form class="form" id="mf">
     <div class="g3">
       ${fin('m_code','MASTER 코드 *',m.code,'text','',' style="text-transform:uppercase" autocomplete="off"')}
@@ -1564,7 +1565,7 @@ async function showSku(id){cur.boardId=null;
   const s=skuById(id);if(!s){view.innerHTML='<div class="empty">없거나 삭제된 SKU입니다. <a href="#skus">SKU 목록</a></div>';return}
   const m=mById(s.master_id),t=stk(s),isSet=m.kind==='set',isAsm=m.kind==='assembly';
   view.innerHTML=`<div class="top"><a href="#m-${m.id}" class="btn" style="text-decoration:none">← ${esc(m.code)}</a><h2 class="code" style="font-size:22px">${esc(s.sku)}</h2>${kindTag(m.kind)}
-    ${isAdmin()?'<button class="btn danger" data-act="skuDel">삭제</button>':''}</div>
+    ${canAll()?'<button class="btn danger" data-act="skuDel">삭제</button>':''}</div>
   <div class="desc" style="margin:-6px 0 12px;color:var(--sub)">${esc(m.name_ko)} · ${esc(CAT[m.category]||m.category)}${m.brand!=='own'?' · '+esc(brandName(m.brand))+(m.brand_part_no?' '+esc(m.brand_part_no):''):''}</div>
   <div class="stats"><span class="${isLow(s)?'w':''}"><b>${qv(s,'total')}</b>${isSet?'만들 수 있는 세트 수':'재고'} (안전재고 ${num(s.safety_stock||0)})</span>${s.counted_at&&!isSet?`<span><b>${esc(fmtFull(s.counted_at))}</b>마지막으로 센 때</span>`:''}<span><b>${costTxt(s)}</b>원가 (원) · ${esc(costSrc(s))}</span>${cst(s).price_c24!=null?`<span><b>${priceTxt(s)}</b>카페24 판매가${Number(cst(s).price_c24_max)>Number(cst(s).price_c24)?` (가장 비싼 곳은 ${won(cst(s).price_c24_max)})`:''}</span><span title="(판매가 − 카페24 비용 ${rtN(SK.rate?.fee_cafe24)}% − 원가) ÷ 판매가"><b>${mgTxt(s)}</b>카페24 수익률</span>`:''}${cst(s).price_shop!=null?`<span><b>${shopTxt(s)}</b>쇼피파이 판매가${Number(cst(s).price_shop_max)>Number(cst(s).price_shop)?` (가장 비싼 곳은 ${usd(cst(s).price_shop_max)})`:''}</span><span title="(판매가 × ${rtN(cst(s).usd_krw)}원 − 수수료 ${rtN(Number(SK.rate?.fee_paypal||0)+Number(SK.rate?.fee_shopify||0))}% − 원가) ÷ 판매가. 배송비는 고객 부담"><b>${mgTxt(s,'margin_shop')}</b>쇼피파이 수익률</span>`:''}</div>
   ${!isSet&&tracked(s)?`<div class="form" style="margin-bottom:16px;display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="flex:0 1 180px"><label for="one_cnt">창고에서 센 수량</label><input id="one_cnt" data-cnt="${s.id}" type="number" inputmode="numeric" min="0" step="1"></div><button type="button" class="btn pri" id="oneSave">센 수량 저장</button></div>`:''}
@@ -2004,7 +2005,7 @@ function csBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('재고
 function csShown(){const q=CS.q.trim().toLowerCase();return CS.rows.filter(r=>csTabs[CS.tab][1](r)&&(!q||[r.sku,r.title,r.option_name,r.note].join(' ').toLowerCase().includes(q)))}
 function csDraw(){const n=f=>CS.rows.filter(r=>!r.c24&&f(r)).length,on=r=>r.status==='active',l=CS.last;
   $('#cs_err').innerHTML=l&&!l.ok?`<div class="cserr">마지막 가져오기(${fmtFull(l.finished_at)})가 실패했습니다. 아래는 그 전에 가져온 수량입니다.<br>${esc(l.error)}</div>`:'';
-  const c=CSC[CS.ch],ab=$('#cs_auth');const need=!CS.run||(l&&!l.ok&&/연결/.test(l.error||''));ab.textContent=c.n+(need?' 연결하기':' 다시 승인');ab.classList.toggle('hide',!(c.auth&&isAdmin()));
+  const c=CSC[CS.ch],ab=$('#cs_auth');const need=!CS.run||(l&&!l.ok&&/연결/.test(l.error||''));ab.textContent=c.n+(need?' 연결하기':' 다시 승인');ab.classList.toggle('hide',!(c.auth&&canAll()));
   const off=n(r=>!on(r));
   $('#cs_stats').innerHTML=`<span class="w"><b>${num(n(r=>on(r)&&r.quantity<=0))}</b>0개 이하</span>${CS.max?`<span><b>${num(n(r=>on(r)&&r.quantity>0))}</b>1~${CS.max}개</span>`:''}${off?`<span><b>${num(off)}</b>판매 중이 아님</span>`:''}<span style="margin-left:auto;align-self:end">${CS.run?`${fmtFull(CS.run.finished_at)} 기준 · 전체 ${num(CS.run.item_count)}개 중`:c.auth?`아직 ${c.n}와 연결하지 않았습니다`:'아직 가져온 자료가 없습니다'}</span>`;
   $('#cs_tabs').innerHTML=Object.entries(csTabs).filter(([k])=>k!=='only'||CS.rows.some(r=>r.c24)).map(([k,[t,f]])=>`<button class="tab${CS.tab===k?' on':''}" data-t="${k}" style="white-space:nowrap;flex:none">${t} ${num(CS.rows.filter(f).length)}</button>`).join('');
@@ -2134,7 +2135,7 @@ async function showDraft(pid){cur.boardId=null;$('main').classList.add('wide');a
   if(location.hash!=='#draft-'+pid)return;
   if(!data){view.innerHTML='<div class="empty">없는 초안입니다. <a href="#drafts">목록으로</a></div>';return}
   LD.r=data;LD.bad=false;if(!data.channels.includes(LD.ch))LD.ch=Object.keys(LDN).find(c=>data.draft[c])||data.channels[0];ldPage()}
-const ldEd=()=>isAdmin()&&LD.r.state==='review';
+const ldEd=()=>canAll()&&LD.r.state==='review';
 // 고친 것은 바로 저장. 순서대로 하나씩 보내고, 다른 곳에서 먼저 바뀌었으면 덮어쓰지 않음
 function ldSave(p){const r=LD.r;Object.assign(r,p);const f=structuredClone(p);return LD.q=LD.q.then(async()=>{if(LD.bad){toast('저장하지 못했습니다. 새로고침해 주세요');return false}
   const {data,error}=await sb.from('listing_drafts').update(f).eq('product_id',r.product_id).eq('updated_at',r.updated_at).select('updated_at');
@@ -2147,7 +2148,7 @@ function ldWhy(){const r=LD.r;if(r.questions.some(q=>!(q.a||'').trim()))return '
   for(const c of r.channels){const d=r.draft[c],n=LSC[c];if(!d)return `${n} 초안이 없습니다`;const t=(d.title||'').trim();
     if(!t)return `${n} 제목이 비어 있습니다`;if(t.length>LDN[c])return `${n} 제목이 ${LDN[c]}자를 넘었습니다`;if(r.master&&!t.includes(r.master))return `${n} 제목에 SKU(${r.master})가 없습니다`;
     if(!d.images?.length)return `${n} 사진이 없습니다`;if(!d.body)return `${n} 본문이 없습니다`;if(!d.options?.length||d.options.some(o=>!(+o.price>0)||o.qty===''||o.qty==null||!(+o.qty>=0)))return `${n} 단가나 수량을 확인해 주세요`}return ''}
-function ldPage(){const r=LD.r,ed=ldEd(),ad=isAdmin(),ready=Object.keys(r.draft).length>0;
+function ldPage(){const r=LD.r,ed=ldEd(),ad=canAll(),ready=Object.keys(r.draft).length>0;
   view.innerHTML=`<div class="top"><h2>새 리스팅 초안</h2><a class="btn" href="#drafts" style="text-decoration:none">목록으로</a></div>
   <div class="ldk ldh"><div class="lsc">${lsImg(r.image_url)}<div><a href="${esc(lsUrl('cafe24',{id:r.product_id}))}" target="_blank" rel="noopener"><b>${esc(r.name)}</b></a><div class="hint">카페24 ${esc(r.product_id)}</div><span class="tag ${LDC[r.state]}">${LDS[r.state]}</span>${Object.entries(r.listed).map(([c,i])=>` <span class="tag ch">${LSC[c]} ${esc(i)}</span>`).join('')}</div></div>
     <div class="ldchs">${Object.keys(LDN).filter(c=>r.draft[c]||r.channels.includes(c)).map(c=>`<label class="chk"><input type="checkbox" data-ch="${c}"${r.channels.includes(c)?' checked':''}${ed||(ad&&r.state==='requested')?'':' disabled'}>${LSC[c]}에 올림</label>`).join('')}</div></div>
@@ -2187,7 +2188,7 @@ const TIM={ebay:80,shopify:70},TIS={draft:'확인할 것',approved:'승인',hold
 async function showTitles(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">제목안을 불러오는 중…</div>';
   TI.rows=await fetchAll(()=>sb.from('listing_titles').select('*').order('master').order('channel').order('product_id'));
   if((location.hash||'').slice(1)!=='seo')return;
-  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="ti_all">이 목록 모두 승인</button>':''}
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${canAll()?'<button class="btn pri" id="ti_all">이 목록 모두 승인</button>':''}
     <div class="desc">위가 지금 제목, 아래가 새 제목안입니다. 새 제목은 칸에서 바로 고칠 수 있고, 맨 끝에는 (SKU)를 꼭 넣습니다. 승인해도 판매처 제목이 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('')}
   <div class="tabs" id="ti_tabs"></div>
   <div class="filters"><input id="ti_q" placeholder="MASTER·제목·상품번호" value="${esc(TI.q)}" style="flex:1 1 220px"><select id="ti_ch" aria-label="판매처"><option value="">모든 판매처</option>${Object.keys(TIM).map(c=>`<option value="${c}"${TI.ch===c?' selected':''}>${LSC[c]}</option>`).join('')}</select><select id="ti_cat" aria-label="품목"></select></div>
@@ -2217,7 +2218,7 @@ async function tiImgs(l){const ids=[...new Set(l.map(r=>r.product_id))].filter(i
   document.querySelectorAll('#ti_body tr[data-k]').forEach(t=>{const u=TI.img.get(t.dataset.k.split(':')[1]),d=t.querySelector('.lsc');if(u&&d&&ids.includes(t.dataset.k.split(':')[1]))d.firstElementChild.outerHTML=lsImg(u)})}
 function tiShown(){const q=TI.q.trim().toLowerCase();return TI.rows.filter(r=>r.state===TI.tab&&(!TI.ch||r.channel===TI.ch)&&tiIn(r,TI.cat)&&(!q||[r.master,r.old_title,r.new_title,r.product_id].join(' ').toLowerCase().includes(q)))}
 function tiDraw(){$('#ti_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${TI.tab===k?' on':''}" data-t="${k}">${t} ${num(TI.rows.filter(r=>r.state===k).length)}</button>`).join('');
-  if($('#ti_all'))$('#ti_all').classList.toggle('hide',TI.tab!=='draft');const ed=isAdmin();
+  if($('#ti_all'))$('#ti_all').classList.toggle('hide',TI.tab!=='draft');const ed=canAll();
   const base=TI.rows.filter(r=>r.state===TI.tab&&(!TI.ch||r.channel===TI.ch)),cn=c=>base.filter(r=>tiIn(r,c)).length;
   $('#ti_cat').innerHTML=[['','모든 품목'],['!','확인 필요'],...Object.entries(CAT)].filter(([k])=>!k||k===TI.cat||cn(k)).map(([k,t])=>`<option value="${k}"${TI.cat===k?' selected':''}>${t} ${num(cn(k))}</option>`).join('');
   const pg=skPage(tiShown(),TI,'#ti_pager');
@@ -2235,7 +2236,7 @@ async function sdLoad(){const [a,b]=await Promise.all([fetchAll(()=>sb.from('sho
   const first=Math.min(...a.map(r=>+new Date(r.created_at)));a.forEach(r=>r.fresh=r.state==='draft'&&new Date(r.created_at)-first>36e5);SD.rows=a;SD.run=b.data?.[0]?.finished_at}
 async function showDescs(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">설명을 불러오는 중…</div>';await sdLoad();
   if((location.hash||'').slice(1)!=='seo-desc')return;
-  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><button class="btn" id="sd_sync">지금 새로 찾기</button>${isAdmin()?'<button class="btn pri" id="sd_all">이 목록 모두 승인</button>':''}
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><button class="btn" id="sd_sync">지금 새로 찾기</button>${canAll()?'<button class="btn pri" id="sd_all">이 목록 모두 승인</button>':''}
     <div class="desc">구글 검색 결과에서 제목 아래에 보이는 글입니다. 새 상품은 매일 아침 자동으로 찾아 새 글을 미리 만들어 둡니다. 승인해도 쇼피파이가 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('-desc')}
   <div class="tabs" id="sd_tabs"></div>
   <div class="filters"><input id="sd_q" placeholder="SKU·상품명·설명" value="${esc(SD.q)}" style="flex:1 1 220px"><select id="sd_is" aria-label="문제"></select><select id="sd_cat" aria-label="품목"></select></div>
@@ -2264,7 +2265,7 @@ async function sdSave(rows,p){for(let i=0;i<rows.length;i+=100){const l=rows.sli
 const sdIs=(r,k)=>!k||(k==='new'?r.fresh:r.issues.includes(k)),sdCat=(r,k)=>!k||(k==='-'?!CAT[r.category]:r.category===k);
 function sdShown(){const q=SD.q.trim().toLowerCase();return SD.rows.filter(r=>r.state===SD.tab&&sdIs(r,SD.is)&&sdCat(r,SD.cat)&&(!q||[r.model,r.title,r.new_desc,r.product_id].join(' ').toLowerCase().includes(q)))}
 function sdDraw(){if(!$('#sd_body'))return;$('#sd_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${SD.tab===k?' on':''}" data-t="${k}">${t} ${num(SD.rows.filter(r=>r.state===k).length)}</button>`).join('');
-  if($('#sd_all'))$('#sd_all').classList.toggle('hide',SD.tab!=='draft');const ed=isAdmin(),base=SD.rows.filter(r=>r.state===SD.tab),
+  if($('#sd_all'))$('#sd_all').classList.toggle('hide',SD.tab!=='draft');const ed=canAll(),base=SD.rows.filter(r=>r.state===SD.tab),
     op=(l,v,f)=>l.map(([k,t])=>[k,t,k?base.filter(r=>f(r,k)).length:base.length]).filter(([k,,n])=>!k||n||k===v).map(([k,t,n])=>`<option value="${esc(k)}"${v===k?' selected':''}>${esc(t)} ${num(n)}</option>`).join('');
   $('#sd_is').innerHTML=op([['','모두'],['new','새로 올라온 상품'],...[...new Set(SD.rows.flatMap(r=>r.issues))].map(k=>[k,'지금 글: '+k])],SD.is,sdIs);
   $('#sd_cat').innerHTML=op([['','모든 품목'],...Object.entries(CAT),['-','품목 모름']],SD.cat,sdCat);
@@ -2279,7 +2280,7 @@ const SA={rows:[],tab:'draft',q:'',cat:'',is:'',page:1},SAM=125;
 async function showAlts(){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">사진을 불러오는 중…</div>';
   const load=async()=>{SA.rows=await fetchAll(()=>sb.from('shopify_alt').select('media_id,product_ids,title,model,category,image_url,cur_alt,new_alt,state').order('category').order('model').order('media_id'))};await load();
   if((location.hash||'').slice(1)!=='seo-alt')return;
-  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><button class="btn" id="sa_sync">지금 새로 찾기</button>${isAdmin()?'<button class="btn pri" id="sa_all">이 목록 모두 승인</button>':''}
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2><button class="btn" id="sa_sync">지금 새로 찾기</button>${canAll()?'<button class="btn pri" id="sa_all">이 목록 모두 승인</button>':''}
     <div class="desc">사진에 무엇이 있는지 알려 주는 글로, 구글 이미지 검색에 쓰입니다. 글이 비어 있는 사진만 모았습니다. 승인해도 쇼피파이가 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('-alt')}
   <div class="tabs" id="sa_tabs"></div>
   <div class="filters"><input id="sa_q" placeholder="SKU·상품명·설명" value="${esc(SA.q)}" style="flex:1 1 220px"><select id="sa_is" aria-label="상태"></select><select id="sa_cat" aria-label="품목"></select></div>
@@ -2305,7 +2306,7 @@ async function saSave(rows,p){for(let i=0;i<rows.length;i+=50){const l=rows.slic
 const saIs=(r,k)=>!k||!r.new_alt;
 function saShown(){const q=SA.q.trim().toLowerCase();return SA.rows.filter(r=>r.state===SA.tab&&saIs(r,SA.is)&&sdCat(r,SA.cat)&&(!q||[r.model,r.title,r.new_alt,...r.product_ids].join(' ').toLowerCase().includes(q)))}
 function saDraw(){if(!$('#sa_body'))return;$('#sa_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${SA.tab===k?' on':''}" data-t="${k}">${t} ${num(SA.rows.filter(r=>r.state===k).length)}</button>`).join('');
-  if($('#sa_all'))$('#sa_all').classList.toggle('hide',SA.tab!=='draft');const ed=isAdmin(),base=SA.rows.filter(r=>r.state===SA.tab),
+  if($('#sa_all'))$('#sa_all').classList.toggle('hide',SA.tab!=='draft');const ed=canAll(),base=SA.rows.filter(r=>r.state===SA.tab),
     op=(l,v,f)=>l.map(([k,t])=>[k,t,k?base.filter(r=>f(r,k)).length:base.length]).filter(([k,,n])=>!k||n||k===v).map(([k,t,n])=>`<option value="${esc(k)}"${v===k?' selected':''}>${esc(t)} ${num(n)}</option>`).join('');
   $('#sa_is').innerHTML=op([['','모두'],['none','글을 써야 하는 사진']],SA.is,saIs);$('#sa_cat').innerHTML=op([['','모든 품목'],...Object.entries(CAT),['-','품목 모름']],SA.cat,sdCat);
   $('#sa_body').innerHTML=skPage(saShown(),SA,'#sa_pager').map(r=>{const done=r.state==='done',bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`,u=r.image_url,m=r.product_ids.length;
@@ -2321,7 +2322,7 @@ async function showSpecs(){cur.boardId=null;$('main').classList.add('wide');view
   SP.rows=await fetchAll(()=>sb.from('listing_specifics').select('*').order('master').order('product_id'));
   const im=new Map();if(SP.rows.length)(await fetchAll(()=>sb.from('channel_stock').select('item_id,product_id,image_url,title').eq('channel','ebay').in('product_id',SP.rows.map(r=>r.product_id)).order('item_id'))).forEach(r=>im.set(r.product_id,r));
   SP.rows.forEach(r=>{const x=im.get(r.product_id);r.img=x?.image_url;r.title=x?.title||''});if((location.hash||'').slice(1)!=='seo-spec')return;
-  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${isAdmin()?'<button class="btn pri" id="sp_all">보이는 것 모두 승인</button>':''}
+  view.innerHTML=`<div class="top"><h2>채널 SEO 관리</h2>${canAll()?'<button class="btn pri" id="sp_all">보이는 것 모두 승인</button>':''}
     <div class="desc">이베이에서 손님이 크기·재질 등으로 골라 찾을 때 쓰이는 칸입니다. 값이 여러 개면 세미콜론(;)으로 나눕니다. 새 값을 비우면 그 칸은 지워집니다. 승인해도 곧바로 바뀌지는 않습니다.</div></div>${seoTabs('-spec')}
   <div class="tabs" id="sp_tabs"></div><div class="filters"><input id="sp_q" placeholder="MASTER·제목·상품번호" value="${esc(SP.q)}" style="flex:1 1 220px"></div><div id="sp_body"></div>`;
   $('#sp_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){SP.tab=b.dataset.t;spDraw()}};$('#sp_q').oninput=e=>{SP.q=e.target.value;spDraw()};
@@ -2337,9 +2338,9 @@ async function spSave(rows,p){const {data,error}=await sb.from('listing_specific
 function spShown(){const q=SP.q.trim().toLowerCase();return SP.rows.filter(r=>r.state===SP.tab&&(!q||[r.master,r.title,r.product_id].join(' ').toLowerCase().includes(q)))}
 function spDraw(){$('#sp_tabs').innerHTML=Object.entries(TIS).map(([k,t])=>`<button class="tab${SP.tab===k?' on':''}" data-t="${k}">${t} ${num(SP.rows.filter(r=>r.state===k).length)}</button>`).join('');
   if($('#sp_all'))$('#sp_all').classList.toggle('hide',SP.tab!=='draft');
-  $('#sp_body').innerHTML=spShown().map(r=>{const ks=[...new Set([...Object.keys(r.new_specs),...Object.keys(r.old_specs)])].sort((x,y)=>spOr(x)-spOr(y)),ed=isAdmin()&&!['done','approved'].includes(r.state),bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`;
+  $('#sp_body').innerHTML=spShown().map(r=>{const ks=[...new Set([...Object.keys(r.new_specs),...Object.keys(r.old_specs)])].sort((x,y)=>spOr(x)-spOr(y)),ed=canAll()&&!['done','approved'].includes(r.state),bt=(s,t,c='')=>`<button type="button" class="btn sm ${c}" data-s="${s}">${t}</button>`;
     return `<section class="pbox spc" data-p="${esc(r.product_id)}"><header><div class="lsc">${lsImg(r.img)}<div><b class="code">${esc(r.master)}</b> <a href="${esc(lsUrl('ebay',{id:r.product_id}))}" target="_blank" rel="noopener">${esc(r.product_id)}</a><div>${esc(r.title)}</div>${r.note?`<div class="lsl">${esc(r.note)}</div>`:''}</div></div>
-      <div class="spb">${r.state==='done'?'<span class="tag st-done">바꿈</span>':!isAdmin()?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</div></header>
+      <div class="spb">${r.state==='done'?'<span class="tag st-done">바꿈</span>':!canAll()?TIS[r.state]:r.state==='approved'?bt('draft','승인 취소'):bt('approved','승인','pri')+(r.state==='hold'?bt('draft','되돌리기'):bt('hold','보류'))}</div></header>
       <div class="scroll"><table class="sptab"><thead><tr><th>속성</th><th>지금</th><th>새 값</th></tr></thead><tbody>${ks.map(k=>{const o=spTx(r.old_specs[k]),n=spTx(r.new_specs[k]),c=o===n?'':!o?'spn':!n?'spd':'spm';
         return `<tr class="${c}"><td>${esc(k)}</td><td>${esc(o)||'<span class="hint">없음</span>'}</td><td>${ed?`<input data-k="${esc(k)}" value="${esc(n)}" placeholder="지움" aria-label="${esc(r.master)} ${esc(k)}">`:esc(n)||'<span class="lsz">지움</span>'}</td></tr>`}).join('')}</tbody></table></div></section>`}).join('')||'<div class="empty">해당하는 상품이 없습니다.</div>'}
 
@@ -2361,7 +2362,7 @@ async function showKeywords(){cur.boardId=null;$('main').classList.add('wide');v
 function kwDraw(){const q=KW.q.trim().toLowerCase(),us=Object.keys(KWU),cs=['common',...Object.keys(CAT)];
   const l=KW.rows.filter(r=>(!KW.cat||r.category===KW.cat)&&(!q||r.keyword.includes(q))).sort((a,b)=>cs.indexOf(a.category)-cs.indexOf(b.category)||us.indexOf(a.use)-us.indexOf(b.use)||b.band-a.band||a.keyword.localeCompare(b.keyword));
   $('#kw_body').innerHTML=l.map((r,i)=>`${r.category!==l[i-1]?.category?`<tr class="kwh"><th colspan="5">${esc(kwCat(r.category))}</th></tr>`:''}<tr data-k="${esc(r.keyword)}" class="kw-${r.use}"><td>${esc(r.keyword)}</td><td><span class="kwb b${r.band}" aria-hidden="true"><i></i><i></i><i></i></span> ${KWB[r.band]}</td><td>${esc(r.competition||'-')}</td>
-    <td>${isAdmin()?`<select aria-label="${esc(r.keyword)} 쓰임">${us.map(u=>`<option value="${u}"${r.use===u?' selected':''}>${KWU[u]}</option>`).join('')}</select>`:KWU[r.use]}</td><td class="hint">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">해당하는 검색어가 없습니다.</td></tr>'}
+    <td>${canAll()?`<select aria-label="${esc(r.keyword)} 쓰임">${us.map(u=>`<option value="${u}"${r.use===u?' selected':''}>${KWU[u]}</option>`).join('')}</select>`:KWU[r.use]}</td><td class="hint">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">해당하는 검색어가 없습니다.</td></tr>'}
 
 // ── 판매 주문 국내 (#sales): 판매처 주문을 모아 보고 CJ 송장 엑셀을 만듦. 고객 정보는 DB에 없고, 엑셀을 만들 때 판매처에서 바로 읽어 파일에만 넣음 ──
 const SOC={cafe24:'카페24',smartstore:'스마트스토어'};
