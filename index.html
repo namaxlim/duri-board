@@ -2195,7 +2195,7 @@ function upAsk(r){const tg=upTg(r);
   modal(`<h3>업데이트 요청</h3><p class="hint" style="font-size:14px;margin-top:0">카페24의 <b>${esc(r.t)}</b>에 맞춰 다른 판매처의 사진과 설명을 고칩니다. 단가, 재고, 옵션, 제목은 바뀌지 않습니다.</p>
     <label>고칠 것</label>${Object.entries(UPP).map(([k,t])=>`<label class="chk"><input type="checkbox" data-pt="${k}" checked>${t}</label>`).join(' ')}
     <label>고칠 판매처 상품</label>${tg.map((t,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" id="up_t${i}" data-tk="${esc(t.k)}" checked aria-label="${LSC[t.ch]} ${esc(t.t||t.id)}" style="width:auto;margin-top:5px"><span>${upName(t)}</span></div>`).join('')}
-    ${tg.some(t=>t.ch==='smartstore')?'<p class="hint">스마트스토어는 스마트에디터로 쓴 상세설명이 HTML 형식으로 바뀝니다(사진만 고쳐도 같음). 원치 않으면 체크를 빼 주세요.</p>':''}
+    ${tg.some(t=>t.ch==='smartstore')?'<p class="hint">스마트스토어는 설명을 고치면 스마트에디터로 쓴 상세설명이 HTML 형식으로 바뀝니다. 원치 않으면 [설명]이나 스마트스토어 체크를 빼 주세요.</p>':''}
     <label for="up_n">카페24에서 무엇을 고쳤나요? (선택)</label><textarea id="up_n" maxlength="2000" style="min-height:80px" placeholder="예: 대표 사진을 새로 찍음. 내경을 13mm에서 13.2mm로 고침"></textarea>
     <div id="up_e" class="err"></div><div class="acts" style="margin-top:14px"><button class="btn" id="up_no">취소</button><button class="btn pri" id="up_ok">요청</button></div>`);
   $('#up_no').onclick=closeModal;
