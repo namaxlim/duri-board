@@ -235,6 +235,7 @@ td.nosku{background:#fff2d6}
 .sptab{border:0;min-width:620px;table-layout:fixed;font-size:14px}.sptab th,.sptab td{padding:5px 12px;vertical-align:middle;overflow-wrap:anywhere}.sptab th:first-child{width:230px}.sptab th:nth-child(2){width:32%}.sptab input{width:100%;font:inherit;padding:4px 8px}.spm input,.spn input{font-weight:600}.spm td:nth-child(2),.spd td:nth-child(2){color:#b4372f;text-decoration:line-through}.spn td:first-child::after{content:'새로 넣음'}.spd td:first-child::after{content:'지움'}.spm td:first-child::after{content:'고침'}.spm td:first-child::after,.spn td:first-child::after,.spd td:first-child::after{font-size:12px;margin-left:8px;color:var(--brand);font-weight:600}.spd td:first-child::after{color:#b4372f}
 .titab{min-width:760px;border:0}.titab td{vertical-align:middle;padding:10px 12px}.titab th{text-align:center}.titab td:first-child{width:220px}.titab td:last-child{width:150px;text-align:center;white-space:nowrap}.titab td:last-child .btn{margin:2px}.titab textarea{width:100%;font:inherit;font-weight:600;padding:6px 8px;margin:4px 0 0;min-height:0;resize:vertical}.tio{color:var(--sub)}.titab .hint{margin-top:0}
 .lsk{display:inline-block;font:inherit;font-size:12px;border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;padding:3px 4px}td>.lsk{display:block;margin:2px auto 0}
+.ldrow{display:block;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.ldrow:last-child{border:0}.ldrow:hover{background:#fafbf8}.ldk{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}.ldk h3{margin:0 0 6px;font-size:16px}.ldh{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center;justify-content:space-between}.ldchs{display:flex;gap:4px 18px;flex-wrap:wrap}.ldq{color:var(--ink);font-size:14px}.ldn{margin:0 0 14px;padding:10px 12px 10px 28px;background:#f7f8f5;border-radius:8px;font-size:14px}.ldp{display:flex;gap:10px;flex-wrap:wrap}.ldp>div{width:120px;text-align:center}.ldp img{width:120px;height:120px;object-fit:cover;border-radius:8px;background:#eef0ec}.ldall{display:flex;gap:8px;margin-bottom:8px}.ldall input{width:140px}.ldo{max-height:340px}.ldo input{width:110px;padding:4px 8px;text-align:right}.ldb{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ldb iframe{width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff}.ldb h3{margin:14px 0 8px;font-size:16px}.ldbar{position:sticky;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0;background:var(--bg)}@media(max-width:900px){.ldb{grid-template-columns:1fr}}
 .lso>td{background:#f7f8f5}.lsd{border:1px solid var(--line);background:var(--panel);font-size:13px}.lsd th,.lsd td{text-align:center;vertical-align:middle;padding:5px 8px}
 .lsps{display:flex;gap:10px 18px;flex-wrap:wrap;margin-bottom:10px}.lsp{display:flex;gap:8px;align-items:center;max-width:360px;font-size:13px}.lsp img,.lsp i{width:88px;height:88px;border-radius:6px;object-fit:cover;background:#eef0ec;flex:none}
 .cstab .gh td{background:#f7f8f5;padding:8px 12px}
@@ -429,7 +430,7 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#render'&&/^#rd-/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#render'&&/^#rd-/.test(h))||(a.getAttribute('href')==='#listing'&&/^#draft/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
   const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
 // 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
 function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
@@ -455,6 +456,8 @@ async function route(){
     else if(k==='rd')await showRenderPart(+id);
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
+    else if(k==='drafts')await showDrafts();
+    else if(k==='draft')await showDraft(id);
     else if(k==='titles'){location.replace('#seo');return}
     else if(k==='seo'){if(id==='spec')await showSpecs();else if(id==='desc')await showDescs();else if(id==='alt')await showAlts();else if(id==='kw')await showKeywords();else await showTitles()}
     else if(k==='sales')await showSales();
@@ -2042,11 +2045,12 @@ async function lsLoad(){const [a,b,j]=await Promise.all([sb.rpc('listing_bundle'
 function lsShown(){const f=LT.f,q=f.q.trim().toLowerCase(),cs=f.ch?[f.ch]:f.st==='dup'?['cafe24',...Object.keys(LSC)]:Object.keys(LSC);
   return LT.rows.filter(r=>lsTabs[f.tab][1](r)&&(!f.cat||r.cat===f.cat)&&(f.tab!=='main'||!f.st||cs.some(c=>lsIs(r,c,f.st)))&&(!q||[r.t,r.p,...(r.m||[]),...Object.values(r.ch).flatMap(x=>x.l.flatMap(l=>[l.id,l.t]))].join(' ').toLowerCase().includes(q)))}
 async function showListing(){cur.boardId=null;$('main').classList.add('wide');
+  const dr=await sb.from('listing_drafts').select('product_id,state');if(dr.error)throw dr.error;LT.dr=new Map(dr.data.map(d=>[d.product_id,d.state]));
   if(!LT.rows||Date.now()-LT.at>6e5){view.innerHTML='<div class="empty">판매처 상품을 비교하는 중…</div>';await lsLoad()}
   if((location.hash||'').slice(1)!=='listing')return;
   const f=LT.f,o=(m,v)=>Object.entries(m).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
-  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><button class="btn" id="ls_xl">엑셀로 내려받기</button>
-    <div class="desc">카페24 상품을 기준으로, 다른 판매처에 올라가 있는지 비교합니다. 상품을 누르면 옵션별로 볼 수 있습니다. 고치는 것은 각 판매처에서 합니다.</div></div>
+  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><a class="btn" href="#drafts" style="text-decoration:none">새 리스팅 초안 ${num([...LT.dr.values()].filter(s=>s!=='done').length)}</a><button class="btn" id="ls_xl">엑셀로 내려받기</button>
+    <div class="desc">카페24 상품을 기준으로, 다른 판매처에 올라가 있는지 비교합니다. 상품을 누르면 옵션별로 볼 수 있습니다. 고치는 것은 각 판매처에서 합니다. 아직 없는 판매처에 새로 올리려면 [초안 요청]을 누르세요.</div></div>
   <div class="lssum" id="ls_sum"></div>
   <div class="tabs" id="ls_tabs"></div>
   <div class="filters"><input id="ls_q" placeholder="상품명·MASTER·상품번호" value="${esc(f.q)}" style="flex:1 1 220px">
@@ -2064,7 +2068,11 @@ async function showListing(){cur.boardId=null;$('main').classList.add('wide');
   $('#ls_pager').onclick=e=>{const x=e.target.closest('[data-pg]');if(x&&!x.disabled){f.page=+x.dataset.pg;LT.open=null;lsDraw();window.scrollTo(0,0)}};
   $('#ls_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){f.tab=b.dataset.t;go()}};
   $('#ls_sum').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const on=f.ch===b.dataset.c&&f.st===b.dataset.s;f.ch=on?'':b.dataset.c;f.st=on?'':b.dataset.s;f.tab='main';$('#ls_ch').value=f.ch;$('#ls_st').value=f.st;go()};
-  $('#ls_body').onclick=async e=>{const b=e.target.closest('[data-skip]');
+  $('#ls_body').onclick=async e=>{const b=e.target.closest('[data-skip]'),n=e.target.closest('[data-ask]');
+    if(n){const r=LT.rows.find(x=>x.p===n.dataset.ask);n.disabled=true;
+      const {error}=await sb.from('listing_drafts').insert({product_id:r.p,master:r.m?.length===1?r.m[0]:null,name:r.t,image_url:r.i,channels:ldMiss(r)});
+      if(error){n.disabled=false;return error.code==='23505'?toast('이미 요청한 상품입니다'):fail(error)}
+      LT.dr.set(r.p,'requested');toast('초안을 요청했습니다');if($('#ls_body'))lsDraw();return}
     if(b){const r=LT.rows.find(x=>x.p===b.dataset.p),c=b.dataset.skip,on=lsSkip(r,c);b.disabled=true;
       const {error}=on?await sb.from('listing_skip').delete().eq('product_id',r.p).eq('channel',c):await sb.from('listing_skip').insert({product_id:r.p,channel:c});
       if(error){b.disabled=false;return fail(error)}
@@ -2097,7 +2105,7 @@ function lsDraw(){const f=LT.f,main=LT.rows.filter(lsTabs.main[1]);
   $('#ls_tabs').innerHTML=Object.entries(lsTabs).map(([k,[t,g]])=>`<button class="tab${f.tab===k?' on':''}" data-t="${k}">${t} ${num(LT.rows.filter(g).length)}</button>`).join('');
   const list=lsShown(),shown=skPage(list,f,'#ls_pager');
   $('#ls_body').innerHTML=shown.map(r=>`<tr data-row="${esc(r.p)}" class="lsr"><td><div class="lsc">${lsImg(r.i)}<div><a href="${esc(lsUrl('cafe24',{id:r.p}))}" target="_blank" rel="noopener">${esc(r.t)}</a>${r.st==='active'?'':' <span class="tag st-todo">'+csStatus({status:r.st})+'</span>'}
-      <div class="hint" style="margin:0">${r.m?`<span class="code">${esc(r.m.slice(0,3).join(', '))}${r.m.length>3?` 외 ${r.m.length-3}`:''}</span> · SKU ${num(r.n)}개 · `:''}상품번호 ${esc(r.p)}</div><div>${lsPrice(r.p0,r.p1,'KRW')}</div>${lsStock(r.q,r.z)}${r.cd?`<div class="lsdp">다른 카페24 상품과 중복 SKU ${num(r.cd)}개</div>`:''}</div></div></td>${Object.keys(LSC).map(c=>f.tab==='main'?lsCell(r,c):'<td class="hint">비교 안 함</td>').join('')}</tr>${LT.open===r.p?`<tr class="lso"><td colspan="5">${lsDetail(r)}</td></tr>`:''}`).join('')||'<tr><td colspan="5" class="empty">조건에 맞는 상품이 없습니다.</td></tr>'}
+      <div class="hint" style="margin:0">${r.m?`<span class="code">${esc(r.m.slice(0,3).join(', '))}${r.m.length>3?` 외 ${r.m.length-3}`:''}</span> · SKU ${num(r.n)}개 · `:''}상품번호 ${esc(r.p)}</div><div>${lsPrice(r.p0,r.p1,'KRW')}</div>${lsStock(r.q,r.z)}${LT.dr.has(r.p)?`<a class="tag ${LDC[LT.dr.get(r.p)]}" href="#draft-${esc(r.p)}">새 리스팅: ${LDS[LT.dr.get(r.p)]}</a>`:f.tab==='main'&&r.st==='active'&&ldMiss(r).length?`<button type="button" class="btn sm" data-ask="${esc(r.p)}" title="${ldMiss(r).map(c=>LSC[c]).join(', ')}">초안 요청</button>`:''}${r.cd?`<div class="lsdp">다른 카페24 상품과 중복 SKU ${num(r.cd)}개</div>`:''}</div></div></td>${Object.keys(LSC).map(c=>f.tab==='main'?lsCell(r,c):'<td class="hint">비교 안 함</td>').join('')}</tr>${LT.open===r.p?`<tr class="lso"><td colspan="5">${lsDetail(r)}</td></tr>`:''}`).join('')||'<tr><td colspan="5" class="empty">조건에 맞는 상품이 없습니다.</td></tr>'}
 function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스팅 비교',{views:[{state:'frozen',xSplit:3,ySplit:1}]}),cs=Object.keys(LSC);
   ws.columns=[['상품번호',10],['MASTER',18],['카페24 상품명',50],['SKU 수',8],['카페24 단가',12],['카페24 최고 단가',14],['카페24 최소 재고',14],['카페24 중복 SKU',14],...cs.flatMap(c=>[[LSC[c],14],['연결된 SKU',10],[{smartstore:'단가(원)',amazon_jp:'단가(¥)'}[c]||'단가($)',11],['최소 재고',10],['중복 SKU',10],['빠진 MASTER',26],['상품번호',20]])].map(([header,width])=>({header,width}));
   list.forEach(r=>ws.addRow([+r.p,(r.m||[]).join(', '),r.t,r.n,r.p0==null?null:+r.p0,r.p1==null?null:+r.p1,r.q,r.cd||null,...cs.flatMap(c=>{const x=r.ch[c],t=lsState(r,c),sk=lsSkip(r,c);if(!x)return [sk?'안 올림':'등록 안 됨',0,null,null,null,null,null];
@@ -2105,6 +2113,74 @@ function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스
   const h=ws.getRow(1);h.height=22;h.eachCell(c=>{c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE7F1F1'}};c.alignment={horizontal:'center',vertical:'middle'}});
   ws.eachRow((row,i)=>{if(i>1)row.eachCell(c=>{c.alignment={vertical:'middle',horizontal:c.col===3?'left':'center'};if(c.value==='등록 안 됨')c.font={color:{argb:'FFB4372F'},bold:true}})});
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:8+cs.length*7}};return wb}
+
+// ── 새 리스팅 초안 (#drafts, #draft-상품번호): 요청 → 초안 → 검토 → 승인. 여기서는 판매처에 올리지 않고, 승인한 것만 따로 올림 ──
+const LDS={requested:'초안 기다림',review:'검토할 것',approved:'승인함',listing:'올리는 중',done:'올림'},LDC={requested:'st-todo',review:'st-doing',approved:'st-done',listing:'st-doing',done:'st-done'};
+const LDN={shopify:70,ebay:80,smartstore:100},LD={tab:'',r:null,ch:'',q:Promise.resolve()};
+// 하나도 등록되지 않았고 '안 올리기로 함'도 아닌 판매처. 쇼피파이가 먼저(스마트스토어가 쇼피파이 사진 주소를 씀)
+const ldMiss=r=>Object.keys(LDN).filter(c=>!r.ch[c]&&!lsSkip(r,c));
+async function showDrafts(){cur.boardId=null;
+  const {data,error}=await sb.from('listing_drafts').select('product_id,master,name,image_url,state,channels,listed,questions,created_at,updated_at').order('created_at');if(error)throw error;
+  if(location.hash!=='#drafts')return;
+  const n=k=>data.filter(r=>r.state===k).length;if(!LD.tab||!n(LD.tab))LD.tab=['review','requested','approved','listing','done'].find(n)||'review';
+  const draw=()=>{const l=data.filter(r=>r.state===LD.tab);
+    $('#ld_tabs').innerHTML=Object.entries(LDS).map(([k,t])=>`<button class="tab${LD.tab===k?' on':''}" data-t="${k}">${t} ${num(n(k))}</button>`).join('');
+    $('#ld_list').innerHTML=l.map(r=>{const w=r.questions.filter(q=>!(q.a||'').trim()).length;return `<a class="ldrow" href="#draft-${esc(r.product_id)}"><div class="lsc">${lsImg(r.image_url)}<div><b>${esc(r.name)}</b><div class="hint">${r.channels.map(c=>LSC[c]).join(', ')} · ${fmtFull(r.created_at)} 요청</div>${r.state==='review'&&w?`<div class="lsl">답할 질문 ${num(w)}개</div>`:''}</div></div></a>`}).join('')||'<div class="empty">해당하는 상품이 없습니다.</div>'};
+  view.innerHTML=`<div class="top"><h2>새 리스팅 초안</h2><a class="btn" href="#listing" style="text-decoration:none">리스팅 관리로</a>
+    <div class="desc">[리스팅 관리]에서 요청한 상품입니다. 클로드에게 "초안 만들어 줘"라고 하면 '검토할 것'으로 옮겨집니다. 승인한 것만 판매처에 올립니다.</div></div><div class="tabs" id="ld_tabs"></div><div class="pbox" id="ld_list"></div>`;
+  $('#ld_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){LD.tab=b.dataset.t;draw()}};draw()}
+async function showDraft(pid){cur.boardId=null;$('main').classList.add('wide');await LD.q;
+  const {data,error}=await sb.from('listing_drafts').select('*').eq('product_id',pid).maybeSingle();if(error)throw error;
+  if(location.hash!=='#draft-'+pid)return;
+  if(!data){view.innerHTML='<div class="empty">없는 초안입니다. <a href="#drafts">목록으로</a></div>';return}
+  LD.r=data;LD.bad=false;if(!data.channels.includes(LD.ch))LD.ch=Object.keys(LDN).find(c=>data.draft[c])||data.channels[0];ldPage()}
+const ldEd=()=>isAdmin()&&LD.r.state==='review';
+// 고친 것은 바로 저장. 순서대로 하나씩 보내고, 다른 곳에서 먼저 바뀌었으면 덮어쓰지 않음
+function ldSave(p){const r=LD.r;Object.assign(r,p);const f=structuredClone(p);return LD.q=LD.q.then(async()=>{if(LD.bad){toast('저장하지 못했습니다. 새로고침해 주세요');return false}
+  const {data,error}=await sb.from('listing_drafts').update(f).eq('product_id',r.product_id).eq('updated_at',r.updated_at).select('updated_at');
+  if(error||!data.length){LD.bad=true;error?fail(error):toast('다른 곳에서 먼저 바뀌었습니다. 새로고침해 주세요');return false}
+  r.updated_at=data[0].updated_at;const s=$('#ld_sv');if(s)s.textContent='저장됨';return true}).catch(e=>{LD.bad=true;fail(e);return false})}
+// 본문은 스크립트가 막힌 틀 안에서 보여 주고 바로 고침. 손대지 않으면 원래 글을 그대로 둠
+const ldDoc=(b)=>`<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{margin:12px;font:15px/1.7 Arial,"Malgun Gothic",sans-serif;color:#222;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style><body>${b||''}`;
+function ldBody(){const d=$('#ld_body')?.contentDocument?.body;if(!d||LD.b0==null||!ldEd())return null;const h=d.innerHTML;if(h===LD.b0)return null;LD.b0=h;LD.r.draft[LD.bc].body=h;return ldSave({draft:LD.r.draft})}
+function ldWhy(){const r=LD.r;if(r.questions.some(q=>!(q.a||'').trim()))return '답하지 않은 질문이 있습니다';
+  for(const c of r.channels){const d=r.draft[c],n=LSC[c];if(!d)return `${n} 초안이 없습니다`;const t=(d.title||'').trim();
+    if(!t)return `${n} 제목이 비어 있습니다`;if(t.length>LDN[c])return `${n} 제목이 ${LDN[c]}자를 넘었습니다`;if(r.master&&!t.includes(r.master))return `${n} 제목에 SKU(${r.master})가 없습니다`;
+    if(!d.images?.length)return `${n} 사진이 없습니다`;if(!d.body)return `${n} 본문이 없습니다`;if(!d.options?.length||d.options.some(o=>!(+o.price>0)||o.qty===''||o.qty==null||!(+o.qty>=0)))return `${n} 단가나 수량을 확인해 주세요`}return ''}
+function ldPage(){const r=LD.r,ed=ldEd(),ad=isAdmin(),ready=Object.keys(r.draft).length>0;
+  view.innerHTML=`<div class="top"><h2>새 리스팅 초안</h2><a class="btn" href="#drafts" style="text-decoration:none">목록으로</a></div>
+  <div class="ldk ldh"><div class="lsc">${lsImg(r.image_url)}<div><a href="${esc(lsUrl('cafe24',{id:r.product_id}))}" target="_blank" rel="noopener"><b>${esc(r.name)}</b></a><div class="hint">카페24 ${esc(r.product_id)}</div><span class="tag ${LDC[r.state]}">${LDS[r.state]}</span>${Object.entries(r.listed).map(([c,i])=>` <span class="tag ch">${LSC[c]} ${esc(i)}</span>`).join('')}</div></div>
+    <div class="ldchs">${Object.keys(LDN).filter(c=>r.draft[c]||r.channels.includes(c)).map(c=>`<label class="chk"><input type="checkbox" data-ch="${c}"${r.channels.includes(c)?' checked':''}${ed||(ad&&r.state==='requested')?'':' disabled'}>${LSC[c]}에 올림</label>`).join('')}</div></div>
+  ${r.questions.length?`<div class="ldk"><h3>확인해 주세요</h3>${r.questions.map((q,i)=>`<label for="ld_q${i}" class="ldq">${i+1}. ${esc(q.q)}</label>${ed?`<input id="ld_q${i}" data-q="${i}" value="${esc(q.a||'')}" placeholder="답을 적어 주세요">`:`<div>${esc(q.a||'답 없음')}</div>`}`).join('')}</div>`:''}
+  ${ready?`<div class="tabs" id="ld_ch">${Object.keys(LDN).filter(c=>r.draft[c]).map(c=>`<button class="tab${LD.ch===c?' on':''}" data-c="${c}">${LSC[c]}${r.channels.includes(c)?'':' (안 올림)'}</button>`).join('')}</div><div id="ld_c"></div>`:'<div class="ldk empty">아직 초안이 없습니다. 클로드에게 "초안 만들어 줘"라고 해 주세요.</div>'}
+  ${ed||r.memo?`<div class="ldk"><label for="ld_memo" style="margin-top:0">클로드에게 남길 말</label>${ed?`<textarea id="ld_memo" style="min-height:70px" placeholder="예: 본문에 무게를 넣어 줘. 답한 내용에 맞춰 본문을 고쳐 줘">${esc(r.memo||'')}</textarea>`:`<div style="white-space:pre-wrap">${esc(r.memo)}</div>`}</div>`:''}
+  <div class="ldbar">${ed?'<button class="btn pri" id="ld_ok">승인</button><button class="btn" id="ld_re">다시 써 달라고 하기</button>':''}${ad&&r.state==='approved'?'<button class="btn" id="ld_un">승인 취소</button>':''}${(ad&&['requested','review'].includes(r.state))||(r.state==='requested'&&r.requested_by===S.me.id)?'<button class="btn danger" id="ld_del">요청 지우기</button>':''}<span class="hint" id="ld_sv">${ed?'고치면 바로 저장됩니다. 승인해도 판매처에 곧바로 올라가지는 않습니다.':r.state==='approved'?'클로드에게 "승인한 것 올려 줘"라고 해 주세요.':''}</span></div>`;
+  view.querySelectorAll('[data-ch]').forEach(x=>x.onchange=async()=>{const l=Object.keys(LDN).filter(c=>c===x.dataset.ch?x.checked:r.channels.includes(c));if(!l.length){x.checked=true;return toast('판매처를 하나는 골라 주세요')}ldBody();await ldSave({channels:l});if(LD.r===r&&$('.ldh'))ldPage()});
+  view.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{r.questions[+x.dataset.q].a=x.value.trim();ldSave({questions:r.questions})});
+  if($('#ld_memo'))$('#ld_memo').onchange=e=>ldSave({memo:e.target.value.trim()||null});
+  if($('#ld_ch'))$('#ld_ch').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;ldBody();LD.ch=b.dataset.c;$('#ld_ch').querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));ldChan()};
+  const step=async(s,m)=>{ldBody();if(await ldSave({state:s})){toast(m);location.hash='#drafts'}else await showDraft(r.product_id)};
+  if($('#ld_ok'))$('#ld_ok').onclick=async()=>{ldBody();const w=ldWhy();if(w)return toast(w);if(confirm(`${r.channels.map(c=>LSC[c]).join(', ')}에 올릴 내용으로 승인할까요?`))await step('approved','승인했습니다. 클로드에게 "승인한 것 올려 줘"라고 해 주세요')};
+  if($('#ld_re'))$('#ld_re').onclick=()=>{if(!(r.memo||'').trim()){$('#ld_memo').focus();return toast('고칠 내용을 [클로드에게 남길 말]에 적어 주세요')}step('requested','다시 써 달라고 표시했습니다')};
+  if($('#ld_un'))$('#ld_un').onclick=async()=>{if(await ldSave({state:'review'}))ldPage();else await showDraft(r.product_id)};
+  if($('#ld_del'))$('#ld_del').onclick=async()=>{if(!confirm('이 요청과 초안을 지울까요? 되돌릴 수 없습니다.'))return;const {data,error}=await sb.from('listing_drafts').delete().eq('product_id',r.product_id).select('product_id');if(error)return fail(error);if(!data.length)return toast('지우지 못했습니다. 새로고침해 주세요');toast('지웠습니다');location.hash='#drafts'};
+  if(ready){if(!r.draft[LD.ch])LD.ch=Object.keys(LDN).find(c=>r.draft[c]);ldChan()}}
+function ldChan(){const r=LD.r,c=LD.ch,d=r.draft[c],ed=ldEd(),won=c==='smartstore',ro=ed?'':' disabled',save=()=>ldSave({draft:r.draft});LD.bc=c;LD.b0=null;
+  $('#ld_c').innerHTML=`<div class="ldk">${d.notes?.length?`<ul class="ldn">${d.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+    <label for="ld_t" style="margin-top:0">제목 <span id="ld_tn"></span></label><input id="ld_t" value="${esc(d.title||'')}"${ro}>
+    <label>사진 <span class="hint">첫 사진이 대표 사진입니다</span></label><div class="ldp">${(d.images||[]).map((u,i)=>`<div>${/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener"><img loading="lazy" alt="사진 ${i+1}" src="${esc(u)}"></a>`:''}${ed?`<div>${i?`<button type="button" class="lsk" data-top="${i}">대표로</button>`:'<b class="hint">대표</b>'}<button type="button" class="lsk" data-rm="${i}">빼기</button></div>`:''}</div>`).join('')}</div>
+    <label>옵션 ${num(d.options?.length||0)}개</label>${ed&&d.options?.length>1?`<div class="ldall"><input id="ld_all" type="number" min="0" step="${won?100:.01}" placeholder="${won?'단가(원)':'단가($)'}" aria-label="모든 옵션 단가"><button type="button" class="btn sm" id="ld_ab">모든 옵션에 넣기</button></div>`:''}
+    <div class="scroll ldo"><table class="lsd"><thead><tr><th>옵션</th><th>SKU</th><th>단가(${won?'원':'$'})</th><th>수량</th></tr></thead><tbody>${(d.options||[]).map((o,i)=>`<tr><td>${esc(o.name||'옵션 없음')}</td><td class="code">${esc(o.sku)}</td>${['price','qty'].map(k=>`<td>${ed?`<input type="number" min="0" step="${k==='qty'?1:won?10:.01}" data-o="${i}" data-k="${k}" value="${esc(o[k]??'')}" aria-label="${esc(o.sku)} ${k==='qty'?'수량':'단가'}">`:esc(o[k]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+   <div class="ldb"><div><h3>카페24 원문</h3><iframe id="ld_src" title="카페24 원문" sandbox="allow-same-origin"></iframe></div><div><h3>${LSC[c]} 본문${ed?' <span class="hint">눌러서 바로 고칠 수 있습니다</span>':''}</h3><iframe id="ld_body" title="${LSC[c]} 본문" sandbox="allow-same-origin"></iframe></div></div>`;
+  const cnt=()=>{const n=$('#ld_t').value.trim().length;$('#ld_tn').textContent=`${n}/${LDN[c]}자`;$('#ld_tn').classList.toggle('lsz',n>LDN[c])};cnt();
+  $('#ld_t').oninput=cnt;$('#ld_t').onchange=e=>{d.title=e.target.value.trim().replace(/\s+/g,' ');save()};
+  $('#ld_src').srcdoc=ldDoc(r.source?.body);const f=$('#ld_body');
+  f.onload=()=>{if(LD.bc!==c||$('#ld_body')!==f)return;const b=f.contentDocument?.body;if(!b)return;if(ed){b.contentEditable='true';LD.b0=b.innerHTML;b.addEventListener('blur',()=>{if(LD.bc===c&&$('#ld_body')===f)ldBody()});
+      b.addEventListener('paste',e=>{e.preventDefault();f.contentDocument.execCommand('insertText',false,e.clipboardData.getData('text/plain'))})}};f.srcdoc=ldDoc(d.body);
+  if(!ed)return;
+  $('#ld_c').onclick=e=>{const t=e.target.closest('[data-top]'),x=e.target.closest('[data-rm]');if(!t&&!x)return;const i=+(t||x).dataset[t?'top':'rm'];if(x&&d.images.length<2)return toast('사진은 한 장은 있어야 합니다');ldBody();const [u]=d.images.splice(i,1);if(t)d.images.unshift(u);save();ldChan()};
+  $('#ld_c').querySelectorAll('[data-o]').forEach(x=>x.onchange=()=>{d.options[+x.dataset.o][x.dataset.k]=x.value===''?null:+x.value;save()});
+  if($('#ld_ab'))$('#ld_ab').onclick=()=>{const v=+$('#ld_all').value;if(!(v>0))return toast('단가를 적어 주세요');ldBody();d.options.forEach(o=>o.price=v);save();ldChan()}}
 
 // ── 상품 제목 (#seo): 판매처별 새 제목안을 지금 제목과 나란히 보고 고치거나 승인. 여기서는 표시만 하고, 판매처 제목은 승인한 것만 따로 바꿈 ──
 const TIM={ebay:80,shopify:70},TIS={draft:'확인할 것',approved:'승인',hold:'보류',done:'바꿈'},TI={rows:[],tab:'draft',ch:'',q:'',cat:'',page:1,img:new Map()};
