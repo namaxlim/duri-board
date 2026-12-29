@@ -2467,7 +2467,7 @@ async function showSales(){cur.boardId=null;view.innerHTML='<div class="empty">�
   <div id="so_err"></div>
   <div class="filters"><select id="so_ch" aria-label="판매처"><option value="">전체 판매처</option>${Object.entries(SOC).map(([k,v])=>`<option value="${k}"${k===SO.ch?' selected':''}>${v}</option>`).join('')}</select><input id="so_q" placeholder="주문번호·SKU·상품명으로 찾기" value="${esc(SO.q)}" style="flex:1 1 220px"></div>
   <div class="stats" id="so_stats"></div><div class="sobar"><div class="tabs" id="so_tabs"></div><div id="so_sum"></div></div>
-  <div class="scroll pbox"><table class="cstab"><thead><tr><th style="width:40px"></th><th>SKU</th><th>상품</th><th class="n">수량</th><th class="n">무게</th><th class="n">금액</th></tr></thead><tbody id="so_body"></tbody></table></div>
+  <div class="scroll pbox"><table class="cstab"><thead><tr><th style="width:40px"></th><th>SKU</th><th>상품</th><th class="n">수량</th><th class="n">한 개 무게</th><th class="n">금액</th></tr></thead><tbody id="so_body"></tbody></table></div>
   <p class="hint">무게 칸에는 판매 포장까지 합친 <b>한 개</b> 무게를 적습니다. 가벼운 것은 10개를 재서 23/10처럼 적어도 됩니다. Enter를 누르면 저장하고 다음 칸으로 갑니다. 흐린 ‘약’ 숫자는 평균으로 넣은 값이라 재서 적으면 바뀝니다. 적지 않아도 엑셀은 만들어집니다.</p>
   <p class="hint">엑셀을 만든 주문은 ‘출력완료’로 옮겨집니다. 송장을 다시 뽑으려면 거기서 체크해 주세요. 출력완료는 자정이 지나면 비워지고, 아직 발송 처리하지 않은 주문만 남습니다. 재고는 한 주문에 한 번만 빠지며, 다시 뽑아도 또 빠지지 않습니다. SKU가 연결되지 않은 상품은 빠지지 않습니다. 내려받은 파일에는 고객 정보가 있으니 송장을 뽑은 뒤 지워 주세요.</p>`;
   $('#so_q').oninput=e=>{SO.q=e.target.value;soDraw()};$('#so_ch').onchange=e=>{SO.ch=e.target.value;soDraw()};
