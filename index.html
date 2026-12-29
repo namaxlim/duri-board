@@ -433,13 +433,14 @@ async function secGate(){
   const fs=(user.factors||[]).filter(x=>x.factor_type==='totp'),has=fs.find(x=>x.status==='verified'),{data:a,error:e2}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(e2)throw e2;
   if(has&&a.currentLevel!=='aal2'){secCode(has.id);return true}
   if(secLater())return false;
-  if(!user.user_metadata?.sec_pw_at){secPw(!has);return true}
+  const at=Date.parse(user.user_metadata?.sec_pw_at||'');
+  if(!at||Date.now()-at>365*864e5){secPw(!has,!!at);return true} // 비밀번호는 1년마다 새로 정함 (아마존 데이터 보호 정책)
   if(!has){await secEnroll(fs);return true}
   return false}
 const secFoot=later=>`${later&&!SEC_MUST?'<button type="button" class="lnk" id="scLater">나중에 하기</button>':''}<button type="button" class="lnk" data-act="logout">로그아웃</button>`;
 const secBind=()=>{const b=$('#scLater');if(b)b.onclick=()=>{try{sessionStorage.setItem('duri_sec_later','1')}catch{}boot()}};
-function secPw(two){
-  $('#secBox').innerHTML=`${two?'<div class="step">1 / 2 단계</div>':''}<h1>새 비밀번호 정하기</h1><p>아마존 재팬 연결에 필요한 보안 설정입니다. 처음 한 번만 하면 됩니다.</p>
+function secPw(two,old){
+  $('#secBox').innerHTML=`${two?'<div class="step">1 / 2 단계</div>':''}<h1>새 비밀번호 정하기</h1><p>${old?'비밀번호를 정한 지 1년이 지났습니다. 전에 쓰지 않은 새 비밀번호를 정해 주세요.':'업무게시판을 안전하게 쓰기 위한 설정입니다. 비밀번호는 1년마다 새로 정합니다.'}</p>
     <form id="scF"><label for="sc1">새 비밀번호</label><input id="sc1" type="password" autocomplete="new-password" required>
     <ul class="pwr" id="scR"></ul><label for="sc2">새 비밀번호 한 번 더</label><input id="sc2" type="password" autocomplete="new-password" required>
     <div class="err" id="scE"></div><button class="btn pri" id="scOk" style="width:100%;margin-top:14px">${two?'다음':'저장'}</button></form>${secFoot(true)}`;
