@@ -27,10 +27,11 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 .chk input{width:18px;height:18px}
 
 /* 로그인 */
-#auth{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--side)}
-#auth .card{background:#fff;border-radius:14px;padding:28px;width:min(400px,100%)}
-#auth h1{margin:0 0 4px;font-size:22px}
-#auth p{margin:0 0 16px;color:var(--sub);font-size:14px}
+#auth,#sec{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--side)}
+#auth .card,#sec .card{background:#fff;border-radius:14px;padding:28px;width:min(400px,100%)}
+#auth h1,#sec h1{margin:0 0 4px;font-size:22px}
+#auth p,#sec p{margin:0 0 16px;color:var(--sub);font-size:14px}
+#sec .card{width:min(440px,100%)}#sec ol{margin:0 0 14px;padding-left:20px;font-size:14px}#sec li{margin:4px 0}#sec .qr{display:block;width:200px;height:200px;margin:10px auto;background:#fff}#sec .step{font-size:13px;color:var(--brand);font-weight:600;margin:0 0 4px}#sec .key{font-family:ui-monospace,Consolas,monospace;font-size:14px;overflow-wrap:anywhere;user-select:all}#sec summary{font-size:13px;color:var(--sub);cursor:pointer}#sec .code{font-size:26px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}#sec .lnk{display:block;margin:12px auto 0;background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline}#sec .pwr{list-style:none;padding:0;margin:8px 0 0;font-size:13px;color:var(--sub);display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}#sec .pwr .ok{color:var(--ok)}#sec .pwr li::before{content:'○ '}#sec .pwr .ok::before{content:'✓ '}
 
 /* 레이아웃 */
 #app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
@@ -289,6 +290,9 @@ td.nosku{background:#fff2d6}
   </div>
 </section>
 
+<!-- 보안 확인: 새 비밀번호, 휴대폰 인증 등록, 로그인할 때 6자리 숫자 -->
+<section id="sec" class="hide"><div class="card" id="secBox"></div></section>
+
 <!-- 승인 대기 -->
 <section id="pending" class="hide" style="min-height:100%;display:grid;place-items:center;padding:24px">
   <div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;max-width:420px;text-align:center">
@@ -399,7 +403,7 @@ $('#authToggle').onclick=()=>{signUp=!signUp;$('#nameWrap').classList.toggle('hi
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').textContent='';
   const email=$('#aEmail').value.trim(),password=$('#aPw').value;
   try{
-    if(signUp){const {data,error}=await sb.auth.signUp({email,password,options:{data:{name:$('#aName').value.trim()}}});if(error)throw error;
+    if(signUp){const b=pwBad(password);if(b.length)throw new Error('비밀번호에 더 필요한 것: '+b.join(', '));const {data,error}=await sb.auth.signUp({email,password,options:{data:{name:$('#aName').value.trim()}}});if(error)throw error;
       if(!data.session){$('#authMsg').textContent='확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.';$('#authToggle').click();return}}
     else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
     await boot();
@@ -407,17 +411,63 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').textContent='
 
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
-  for(const id of ['#auth','#pending','#app'])$(id).classList.add('hide');
+  for(const id of ['#auth','#sec','#pending','#app'])$(id).classList.add('hide');
   if(!session){$('#auth').classList.remove('hide');return}
   const {data:me,error}=await sb.from('members').select('*').eq('user_id',session.user.id).maybeSingle();
   if(error){fail(error);return}
   if(!me||!me.approved){$('#pending').classList.remove('hide');return}
+  try{if(await secGate()){S.me=null;$('#sec').classList.remove('hide');$('#secBox input')?.focus();return}}catch(e){fail(e);return}
   S.me={...me,id:me.user_id,name:me.name||me.email};$('#meName').textContent=`${S.me.name} · ${me.role==='admin'?'관리자':'직원'}`;
   $('#adminNav').classList.toggle('hide',!isAdmin());
   $('#app').classList.remove('hide');
   await loadMasters();route();if(isAdmin())bkNag();
   if(recovering){recovering=false;pwForm(true)}
 }
+// ── 보안 확인 (2단계 인증): 로그인 뒤 새 비밀번호 → 휴대폰 인증 등록 → 6자리 숫자 순서로 필요한 것만 물음 ──
+// SEC_MUST=true이면 '나중에 하기'가 없어짐. 자료 자체는 DB의 private.is_member()가 막음
+const SEC_MUST=false,PWR=[['12자 이상',v=>v.length>=12],['영문 대문자',v=>/[A-Z]/.test(v)],['영문 소문자',v=>/[a-z]/.test(v)],['숫자',v=>/\d/.test(v)],['기호 (! @ # 등)',v=>/[^A-Za-z0-9\s]/.test(v)]];
+const pwBad=v=>PWR.filter(([,f])=>!f(v)).map(([n])=>n);
+const secLater=()=>{try{return !SEC_MUST&&sessionStorage.getItem('duri_sec_later')==='1'}catch{return false}};
+async function secGate(){
+  const {data:{user},error}=await sb.auth.getUser();if(error)throw error;
+  const fs=(user.factors||[]).filter(x=>x.factor_type==='totp'),has=fs.find(x=>x.status==='verified'),{data:a,error:e2}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(e2)throw e2;
+  if(has&&a.currentLevel!=='aal2'){secCode(has.id);return true}
+  if(secLater())return false;
+  if(!user.user_metadata?.sec_pw_at){secPw(!has);return true}
+  if(!has){await secEnroll(fs);return true}
+  return false}
+const secFoot=later=>`${later&&!SEC_MUST?'<button type="button" class="lnk" id="scLater">나중에 하기</button>':''}<button type="button" class="lnk" data-act="logout">로그아웃</button>`;
+const secBind=()=>{const b=$('#scLater');if(b)b.onclick=()=>{try{sessionStorage.setItem('duri_sec_later','1')}catch{}boot()}};
+function secPw(two){
+  $('#secBox').innerHTML=`${two?'<div class="step">1 / 2 단계</div>':''}<h1>새 비밀번호 정하기</h1><p>아마존 재팬 연결에 필요한 보안 설정입니다. 처음 한 번만 하면 됩니다.</p>
+    <form id="scF"><label for="sc1">새 비밀번호</label><input id="sc1" type="password" autocomplete="new-password" required>
+    <ul class="pwr" id="scR"></ul><label for="sc2">새 비밀번호 한 번 더</label><input id="sc2" type="password" autocomplete="new-password" required>
+    <div class="err" id="scE"></div><button class="btn pri" id="scOk" style="width:100%;margin-top:14px">${two?'다음':'저장'}</button></form>${secFoot(true)}`;
+  const dr=()=>$('#scR').innerHTML=PWR.map(([n,f])=>`<li class="${f($('#sc1').value)?'ok':''}">${n}</li>`).join('');dr();$('#sc1').oninput=dr;secBind();
+  $('#scF').onsubmit=async e=>{e.preventDefault();const v=$('#sc1').value,b=pwBad(v),E=$('#scE');E.textContent='';
+    if(b.length){E.textContent='더 필요한 것: '+b.join(', ');return}
+    if(v!==$('#sc2').value){E.textContent='두 비밀번호가 서로 다릅니다.';return}
+    $('#scOk').disabled=true;const {error}=await sb.auth.updateUser({password:v,data:{sec_pw_at:new Date().toISOString()}});
+    if(error){$('#scOk').disabled=false;E.textContent=PW_ERR[error.message]||error.message;return}
+    recovering=false;boot()}}
+async function secEnroll(all){
+  for(const x of all.filter(x=>x.status!=='verified')){const {error}=await sb.auth.mfa.unenroll({factorId:x.id});if(error)throw error}
+  const {data:d,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'업무게시판',issuer:'DuriFishing'});if(error)throw error;
+  const q=d.totp.qr_code,i=q.indexOf('<svg'),src=i<0?q:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(q.slice(i));
+  $('#secBox').innerHTML=`<div class="step">2 / 2 단계</div><h1>휴대폰 인증 등록</h1>
+    <ol><li>휴대폰에 <b>Google Authenticator</b> 앱을 설치합니다.</li><li>앱에서 <b>+</b> → <b>QR 코드 스캔</b>을 눌러 아래 그림을 찍습니다.</li><li>앱에 나온 <b>숫자 6자리</b>를 아래에 적습니다.</li></ol>
+    <img class="qr" alt="휴대폰 인증 앱으로 찍을 QR 코드" src="${esc(src)}">
+    <details><summary>QR 코드를 찍을 수 없으면</summary><p style="margin:6px 0 0">앱에서 "설정 키 입력"을 누르고 이 글자를 넣으세요.<br><span class="key">${esc(d.totp.secret)}</span></p></details>
+    ${secIn('등록 마치기')}${secFoot(true)}`;secBind();secSend(d.id,'휴대폰 인증을 등록했습니다')}
+function secCode(id){
+  $('#secBox').innerHTML=`<h1>휴대폰 인증</h1><p>휴대폰의 Google Authenticator 앱에서 <b>DuriFishing</b>의 숫자 6자리를 적어 주세요.</p>${secIn('확인')}
+    <p class="hint" style="margin:14px 0 0">휴대폰을 바꾸었거나 잃어버렸으면 다른 관리자에게 [관리자] → [직원 관리]에서 초기화해 달라고 하세요.</p>${secFoot(false)}`;secSend(id)}
+const secIn=t=>`<form id="scF"><label for="scC">숫자 6자리</label><input id="scC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><div class="err" id="scE"></div><button class="btn pri" id="scOk" style="width:100%;margin-top:14px">${t}</button></form>`;
+function secSend(id,msg){const go=async()=>{const code=$('#scC').value.replace(/\D/g,''),E=$('#scE');if(code.length!==6){E.textContent='숫자 6자리를 적어 주세요.';return}
+    if($('#scOk').disabled)return;$('#scOk').disabled=true;E.textContent='';const {error}=await sb.auth.mfa.challengeAndVerify({factorId:id,code});
+    if(error){$('#scOk').disabled=false;$('#scC').value='';$('#scC').focus();E.textContent=/invalid|expired/i.test(error.message)?'숫자가 맞지 않습니다. 앱에 지금 나온 숫자를 다시 적어 주세요.':/rate|many/i.test(error.message)?'여러 번 틀렸습니다. 잠시 뒤 다시 해 주세요.':error.message;return}
+    if(msg)toast(msg);boot()};
+  $('#scF').onsubmit=e=>{e.preventDefault();go()};$('#scC').oninput=e=>{if(e.target.value.replace(/\D/g,'').length===6)go()}}
 async function loadMasters(){
   const [b,c,v]=await Promise.all([
     sb.from('boards').select('*').is('deleted_at',null).order('sort_order').order('id'),
@@ -1147,13 +1197,14 @@ function linkForm(code){const n=PO.rows.filter(r=>r.item_code===code).length;
 
 // ── 직원 관리 ──
 async function showStaff(){cur.boardId=null;
-  const {data,error}=await sb.from('members').select('*').order('created_at');if(error)throw error;
+  const [{data,error},m]=await Promise.all([sb.from('members').select('*').order('created_at'),sb.rpc('mfa_status')]);if(error)throw error;if(m.error)throw m.error;const on=new Set(m.data||[]);
   view.innerHTML=`<div class="top"><h2>직원 관리</h2></div>
-  <table class="stack"><thead><tr><th>이름</th><th>이메일</th><th>권한</th><th>상태</th></tr></thead><tbody>
+  <table class="stack"><thead><tr><th>이름</th><th>이메일</th><th>권한</th><th>휴대폰 인증</th><th>상태</th></tr></thead><tbody>
   ${data.map(u=>`<tr><td><b>${esc(u.name||'(이름 없음)')}</b></td><td>${esc(u.email)}</td>
   <td><select data-act="role" data-id="${u.user_id}"${u.user_id===S.me.id?' disabled':''}><option value="staff"${u.role==='staff'?' selected':''}>직원</option><option value="admin"${u.role==='admin'?' selected':''}>관리자</option></select></td>
+  <td>${on.has(u.user_id)?`등록함${u.user_id===S.me.id?'':` <button class="btn sm" data-act="mfaReset" data-id="${u.user_id}" data-n="${esc(u.name||u.email)}">초기화</button>`}`:'<span class="mut">등록 안 함</span>'}</td>
   <td>${u.user_id===S.me.id?'사용 중 (본인)':`<button class="btn sm${u.approved?' danger':' pri'}" data-act="activate" data-id="${u.user_id}" data-v="${u.approved?0:1}">${u.approved?'사용 중지':'승인'}</button>`}</td></tr>`).join('')}
-  </tbody></table><p class="hint">새 직원은 로그인 화면에서 '가입하기'로 신청하고, 여기서 승인하면 게시판과 SKU 관리를 모두 쓸 수 있습니다.</p>`}
+  </tbody></table><p class="hint">새 직원은 로그인 화면에서 '가입하기'로 신청하고, 여기서 승인하면 게시판과 SKU 관리를 모두 쓸 수 있습니다. 휴대폰을 바꾸었거나 잃어버린 직원은 '초기화'를 누르면 다음 로그인 때 새로 등록합니다.</p>`}
 
 // ── 백업 (관리자) ──
 const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -2893,6 +2944,7 @@ document.addEventListener('click',async e=>{
     const {error}=await sb.from('posts').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;
     location.hash=`#b-${cur.boardId}`;toast('삭제했습니다')}
   else if(a==='delCmt'){if(!await confirmBox('댓글을 삭제할까요?','삭제'))return;const {error}=await sb.from('comments').delete().eq('id',id);if(error)throw error;route()}
+  else if(a==='mfaReset'){if(!await confirmBox(`${el.dataset.n}님의 휴대폰 인증을 지울까요? 본인이 맞는지 먼저 확인하세요.`,'초기화'))return;const {error}=await sb.rpc('mfa_reset',{p_user:id});if(error)throw error;toast('초기화했습니다. 다음 로그인 때 새로 등록합니다');showStaff()}
   else if(a==='activate'){const {error}=await sb.from('members').update({approved:el.dataset.v==='1'}).eq('user_id',id);if(error)throw error;showStaff()}
   else if(a==='restoreBoard'){const {error}=await sb.from('boards').update({deleted_at:null}).eq('id',id);if(error)throw error;await loadMasters();showTrash()}
   else if(a==='restorePost'){const {error}=await sb.from('posts').update({deleted_at:null}).eq('id',id);if(error)throw error;showTrash()}
@@ -2916,16 +2968,16 @@ const PW_ERR={'New password should be different from the old password.':'지금 
 function pwForm(recovery){
   modal(`<h3>${recovery?'새 비밀번호 설정':'비밀번호 변경'}</h3>
     <p class="hint" style="margin:0 0 4px">이 비밀번호는 업무게시판과 SKU 관리 앱에 함께 적용됩니다.</p>
-    <label for="np1">새 비밀번호 (6자 이상)</label><input id="np1" type="password" autocomplete="new-password" minlength="6">
+    <label for="np1">새 비밀번호 (12자 이상, 영문 대·소문자·숫자·기호)</label><input id="np1" type="password" autocomplete="new-password" minlength="12">
     <label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password">
     <div id="npErr" class="err"></div>
     <div class="acts" style="margin-top:14px"><button class="btn" id="npNo">취소</button><button class="btn pri" id="npOk">변경</button></div>`);
   $('#npNo').onclick=closeModal;
   $('#npOk').onclick=async()=>{const p1=$('#np1').value,p2=$('#np2').value;$('#npErr').textContent='';
-    if(p1.length<6){$('#npErr').textContent='비밀번호는 6자 이상이어야 합니다.';return}
+    {const b=pwBad(p1);if(b.length){$('#npErr').textContent='더 필요한 것: '+b.join(', ');return}}
     if(p1!==p2){$('#npErr').textContent='두 비밀번호가 서로 다릅니다.';return}
     $('#npOk').disabled=true;
-    const {error}=await sb.auth.updateUser({password:p1});
+    const {error}=await sb.auth.updateUser({password:p1,data:{sec_pw_at:new Date().toISOString()}});
     $('#npOk').disabled=false;
     if(error){$('#npErr').textContent=PW_ERR[error.message]||error.message;return}
     closeModal();toast('비밀번호를 바꿨습니다')};
