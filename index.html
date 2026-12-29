@@ -874,13 +874,14 @@ const pcs=(a,b)=>{const i=PCOL.indexOf(a),j=PCOL.indexOf(b);return (i<0?99:i)-(j
 const pckey=c=>!c?'-':/^BL-./.test(c)?c.slice(3):c; // 발주서 색상 칸 이름 (BL-G는 G 칸)
 const pbase=s=>s.color&&s.sku.endsWith('-'+s.color)?s.sku.slice(0,-s.color.length-1):s.sku; // DB의 purchase_base와 같은 규칙
 // 내경별 양식 (그립·코르크·EVA): 한 줄 = 제품 + 색상, 칸 = 내경. 저장할 때는 내경마다 품목 하나로 나눔
-const BDIA=['080','100','130','150'],MATS=['EVA','코르크','러버코르크','EVA+러버코르크','코르크+러버코르크','카본+우레탄','우레탄','카본'],GRADES=['경도 70','경도 80','A','AA','AAA'];
-const BFAC={'130':13.2,'150':15.2}; // 공장에 보내는 내경 치수 (10mm는 그대로 10)
-const bdia=mm=>{const v=+mm;return ({10.2:'100',13.2:'130',15.2:'150'})[v]||String(Math.round(v*10)).padStart(3,'0')};
-const bmm=k=>k?String(+k/10)+'mm':'내경 없음';
-const capRe=/^E2\d-B[A-Z]$/; // 러버코르크 엔드캡은 E27-BR130처럼 내경을 바로 붙임
-const bjoin=(b,k)=>!k?b:capRe.test(b)?b+k:b+'-'+k;
-const bsplit=c=>{const m=c.match(/^(E2\d-B[A-Z])(\d{3})$/)||c.match(/^(.+)-(\d{3})$/);return m?[m[1],m[2]]:[c,'']};
+const BDIA=['08','10','13','15'],MATS=['EVA','코르크','러버코르크','EVA+러버코르크','코르크+러버코르크','카본+우레탄','우레탄','카본'],GRADES=['경도 70','경도 80','A','AA','AAA'];
+const BFAC={'13':13.2,'15':15.2}; // 공장에 보내는 내경 치수 (10mm는 그대로 10). 그립·엔드캡 번호의 내경은 두 자리 (2026-12-29)
+const kmm=k=>k.length===3?+k/10:+k; // 옛 세 자리(130)도 읽음
+const bdia=mm=>{const v=+mm;return ({10.2:'10',13.2:'13',15.2:'15'})[v]||(Number.isInteger(v)?String(v).padStart(2,'0'):String(Math.round(v*10)).padStart(3,'0'))};
+const bmm=k=>k?String(kmm(k))+'mm':'내경 없음';
+const capRe=/^E2\d-B[A-Z]$/; // 러버코르크 엔드캡 (E27-BR-13)
+const bjoin=(b,k)=>!k?b:b+'-'+k;
+const bsplit=c=>{const m=c.match(/^(E2\d-B[A-Z])(\d{3})$/)||c.match(/^(.+)-(\d{2,3})$/);return m?[m[1],m[2]]:[c,'']};
 const isBore=c=>{const k=PO.cm[c],m=k?mById(Object.values(k)[0].master_id):mById(PO.rows.find(r=>r.item_code===c&&r.master_id)?.master_id);return m?m.category==='grip'||capRe.test(m.code):PO.bset.has(c)};
 async function loadPo(force){await skReady();if(PO.rows&&!force)return;
   const [h,q]=await Promise.all([fetchAll(()=>sb.from('purchase_price_history').select('*').order('order_date',{ascending:false}).order('item_id')),fetchAll(()=>sb.from('purchase_item_skus').select('item_id,color_code,qty,sku_id').order('id'))]);
@@ -1056,7 +1057,7 @@ async function showOrderForm(id){cur.boardId=null;$('main').classList.add('wide'
     if(!d.order_date||!d.vendor_id)return er('발주일과 거래처를 입력하세요.');if(!its.length)return er('품목을 입력하세요.');
     for(const i of its){if(!cd(i))return er('제품 코드가 빈 품목이 있습니다.');if(!qsum(i))return er(cd(i)+' 수량을 입력하세요.');if(Object.values(i.qty).some(v=>v!==''&&!(Number.isInteger(+v)&&+v>=0)))return er(cd(i)+' 수량은 정수로 입력하세요.')}
     $('#d_save').disabled=true;
-    const {data,error}=await sb.rpc('save_purchase_order',{p:{id:d.id,vendor_id:d.vendor_id,order_date:d.order_date,currency:d.currency,status:d.status,memo:d.memo.trim(),form:d.form,items:B()?its.flatMap(i=>Object.entries(i.qty).filter(([,v])=>+v>0).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>({id:i.ids[k]??null,item_code:bjoin(i.base,k),unit_price:i.unit_price===''?null:+i.unit_price,supplier_note:i.supplier_note.trim(),inner_dia_mm:i.dia?.[k]??(k?BFAC[k]??+k/10:null),material:i.material.trim(),grade:i.grade.trim(),length_mm:i.length_mm===''?null:+i.length_mm,outer_dia_mm:i.outer_dia_mm===''?null:+i.outer_dia_mm,qty:{[i.color]:+v}}))):its.map(i=>({id:i.id??null,item_code:i.item_code,unit_price:i.unit_price===''?null:+i.unit_price,supplier_note:i.supplier_note.trim(),qty:Object.fromEntries(Object.entries(i.qty).filter(([,v])=>+v>0).map(([k,v])=>[k,+v]))}))}});
+    const {data,error}=await sb.rpc('save_purchase_order',{p:{id:d.id,vendor_id:d.vendor_id,order_date:d.order_date,currency:d.currency,status:d.status,memo:d.memo.trim(),form:d.form,items:B()?its.flatMap(i=>Object.entries(i.qty).filter(([,v])=>+v>0).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>({id:i.ids[k]??null,item_code:bjoin(i.base,k),unit_price:i.unit_price===''?null:+i.unit_price,supplier_note:i.supplier_note.trim(),inner_dia_mm:i.dia?.[k]??(k?BFAC[k]??kmm(k):null),material:i.material.trim(),grade:i.grade.trim(),length_mm:i.length_mm===''?null:+i.length_mm,outer_dia_mm:i.outer_dia_mm===''?null:+i.outer_dia_mm,qty:{[i.color]:+v}}))):its.map(i=>({id:i.id??null,item_code:i.item_code,unit_price:i.unit_price===''?null:+i.unit_price,supplier_note:i.supplier_note.trim(),qty:Object.fromEntries(Object.entries(i.qty).filter(([,v])=>+v>0).map(([k,v])=>[k,+v]))}))}});
     if(error){$('#d_save').disabled=false;return er(error.message)}
     PO.d=null;PO.rows=null;toast('발주를 저장했습니다');location.hash='#o-'+data}}
 
@@ -1131,7 +1132,7 @@ function regForm(code,after){const g=PO.rows.filter(r=>r.item_code===code),known
   $('#rg_ok').onclick=async()=>{const er=t=>{$('#rg_e').textContent=t;$('#rg_ok').disabled=false},c=nc(),p=pick();if(!c||!p.length)return er('제품 코드와 색상을 확인하세요.');
     const dup=p.map(sk).filter(s=>SK.rows.some(r=>r.sku===s));if(dup.length)return er('이미 있는 SKU입니다: '+dup.join(', ')+'. ‘있는 SKU에 연결’을 쓰세요.');
     let m=m0||SK.masters.find(x=>x.code===$('#rg_m').value.trim().toUpperCase());if(!m&&(!$('#rg_n').value.trim()||!$('#rg_m').value.trim()))return er('MASTER 코드와 상품명을 입력하세요.');
-    $('#rg_ok').disabled=true;const dia=m0?Object.values(known)[0]?.inner_dia_mm??(bo&&bsplit(code)[1]?+bsplit(code)[1]/10:g[0]?.inner_dia_mm)??null:$('#rg_d').value===''?null:+$('#rg_d').value;
+    $('#rg_ok').disabled=true;const dia=m0?Object.values(known)[0]?.inner_dia_mm??(bo&&bsplit(code)[1]?kmm(bsplit(code)[1]):g[0]?.inner_dia_mm)??null:$('#rg_d').value===''?null:+$('#rg_d').value;
     if(!m){const r=await sb.from('sku_masters').insert({code:$('#rg_m').value.trim().toUpperCase().replace(/\s+/g,''),name_ko:$('#rg_n').value.trim(),category:$('#rg_k').value,kind:'part',brand:'own',status:'active',attrs:{}}).select('id').single();if(r.error)return er(r.error.message);m=r.data;SK.loaded=false}
     if(c!==code){const r=await sb.rpc('link_purchase_code',{p_from:code,p_to:c});if(r.error)return er(r.error.message)}
     const {error}=await sb.from('skus').insert(p.map(x=>({master_id:m.id,sku:sk(x),color:x==='-'?null:x,inner_dia_mm:dia,status:'active',safety_stock:0})));
@@ -1401,8 +1402,9 @@ const colorSelect=(id,m,val)=>{
     return `<input id="${id}" list="${id}_l" value="${esc(val)}" placeholder="번호 (예: 101)" autocomplete="off"><datalist id="${id}_l">${nos.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`}
   const list=SK.colors.filter(c=>c.grp===colorGrp(m)).concat(m.category==='grip'&&!isCarbonGrip(m)?SK.colors.filter(c=>c.grp==='common'):[]);const more=m.id?[...new Set([...slavesOf(m).map(s=>s.color),val])].filter(c=>c&&!list.some(x=>x.code===c)).sort():[];
   return `<select id="${id}"><option value="">${m.category==='grip'&&m.kind==='part'?'없음 (블랙)':'없음'}</option>${list.map(c=>`<option value="${esc(c.code)}"${c.code===val?' selected':''}>${esc(c.code)} ${esc(c.name_ko)}</option>`).join('')}${more.map(c=>`<option value="${esc(c)}"${c===val?' selected':''}>${esc(colorName(m,c))}</option>`).join('')}</select>`};
+const splitSeat=c=>/^(MKSS|MKTS|JKSS|SKSS|SKTS|RSKS|RSKT)\d/.test(c); // 분리형은 연결 튜브의 내경이 기준이라 릴시트 번호에 내경을 넣지 않음
 function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpperCase().replace(/\s+/g,'');
-  if(m.category==='reel_seat')return m.code+(sz&&m.code.endsWith(sz)?'':sz)+col+(o.useDia&&o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'');
+  if(m.category==='reel_seat')return m.code+(sz&&m.code.endsWith(sz)?'':sz)+(o.useDia&&o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col; // 색상이 맨 뒤 (ACSM16-130-GM)
   if(m.category==='winding_check')return m.code+(o.dia!==''&&o.dia!=null?(m.code.startsWith('SSP')?'-'+Number(o.dia):id3(o.dia)):'')+(sz?'-'+sz:'')+col;
   if(m.category==='seat_part')return m.code+(sz?'-'+sz:'')+col; // 내경은 칸에만 적음
   if(m.category==='guide'&&m.brand!=='own'&&m.brand!=='기간')return m.code+sz; // 기간은 색상이 맨 뒤 (MUSG8-GU). 후지·씨가이드는 형번 그대로 (색상은 붙이지 않음)
@@ -1410,7 +1412,7 @@ function suggestCode(m,o){const col=o.color?'-'+o.color:'',sz=(o.size||'').toUpp
   if(['guide','blank'].includes(m.category))return m.code+sz+col;
   if(['supply','tool','lure','etc'].includes(m.category)){const f=slavesOf(m).find(s=>s.option_size),sep=f&&!f.sku.startsWith(m.code+'-')?'':'-'; // 기존 SKU를 따라 TW80 / JS03-06
     return m.code+(sz?sep+sz:'')+col}
-  return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+id3(o.dia):'')+col}
+  return m.code+(sz?'-'+sz:'')+(o.dia!==''&&o.dia!=null?'-'+(['grip','end_cap'].includes(m.category)?bdia(o.dia):id3(o.dia)):'')+col}
 
 // 실사: 센 수량만 적으면 차이는 DB(count_stock)가 재고조정으로 기록함
 function readCnt(ins){const items=[];
@@ -1524,7 +1526,7 @@ async function showMaster(id){cur.boardId=null;
       ${fin('n_sku','SKU 코드 (자동 제안, 고칠 수 있음)','','text','w2',' style="text-transform:uppercase" autocomplete="off"')}
       <div><button type="button" class="btn pri" id="nAdd" style="width:100%">추가</button></div>
     </div>
-    ${m.category==='reel_seat'?'<label for="n_usedia" style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="n_usedia" style="width:auto;margin:0">코드에 내경 넣기 (내경이 여러 가지인 제품만)</label>':''}
+    ${m.category==='reel_seat'?'<label for="n_usedia" style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="n_usedia" style="width:auto;margin:0"'+(m.kind==='part'&&!splitSeat(m.code)?' checked':'')+'>코드에 내경 넣기 (분리형 릴시트는 넣지 않음)</label>':''}
     <p class="hint">${m.kind==='set'?'세트는 SLAVE를 만든 뒤 그 화면에서 구성품을 넣습니다. 세트 재고는 구성품 재고로 자동 계산됩니다.':m.kind==='assembly'?'제작품은 SLAVE를 만든 뒤 그 화면에서 구성품을 넣고, 조립할 때 ‘조립’으로 기록합니다.':'옵션이 없는 상품도 SLAVE를 하나 만들어 재고·주문을 붙입니다.'}</p>
     <div id="nErr" class="err"></div></details>
   </section></div>`}`;
@@ -2792,7 +2794,7 @@ function parseCSV(t){const rows=[];let row=[],cell='',q=false;
 function skuImport(){
   modal(`<h3>CSV 가져오기</h3>
     <p class="hint" style="font-size:13px">한 줄이 SKU(SLAVE) 하나입니다. MASTER 정보(master_code 등)는 줄마다 반복해서 적습니다. 같은 코드가 있으면 덮어쓰고, 없으면 새로 만듭니다. 빈 칸은 바꾸지 않습니다. 재고 수량은 가져오지 않습니다(입출고로 기록).</p>
-    <p class="hint" style="word-break:break-all">필수: master_code, sku · 새 MASTER는 category, master_name_ko도 필요<br>category: ${Object.keys(CAT).join(' / ')}<br>kind: part / set / assembly · 세트·제작품 구성품(components): <code>CE-XJS110-130*1;FG-MR120-V*1</code></p>
+    <p class="hint" style="word-break:break-all">필수: master_code, sku · 새 MASTER는 category, master_name_ko도 필요<br>category: ${Object.keys(CAT).join(' / ')}<br>kind: part / set / assembly · 세트·제작품 구성품(components): <code>CE-XJS110-13*1;FG-MR120-V*1</code></p>
     <p class="hint">‘CSV 내보내기’로 받은 파일을 고쳐서 올리면 가장 쉽습니다.</p>
     <input type="file" id="csvFile" accept=".csv,text/csv" style="margin-top:8px">
     <div id="csvMsg" class="hint" style="margin-top:8px;font-size:13px"></div>
