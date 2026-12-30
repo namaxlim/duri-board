@@ -201,6 +201,16 @@ td.nosku{background:#fff2d6}
 .pcmp{display:flex;gap:8px 28px;flex-wrap:wrap;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:18px}
 .pcmp small{display:block;font-size:12px;color:var(--sub)}.pcmp .hint{margin:0}
 
+/* 입고확인서 · 신규 이미지 작업 */
+.rctab{border:0;min-width:720px}.rctab input[type=checkbox]{width:20px;height:20px;display:block}
+.rcmk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}.rcmk label{margin:0}.rcmk input{width:auto}.rcmk .hint{margin:0}.rchd{margin-bottom:4px}
+.rch{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;padding-top:8px;font-size:14px}.rch .code{font-size:16px}.rch .mut,.rch .hint{margin:0}.rcb{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rcim{margin:0 0 0 6px;font-size:13px}
+.rci[hidden]{display:none}@media(min-width:700px){.rci.one .rcw{display:flex;gap:8px}.rci.one .rcz{flex:1}}.rcr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rcq,.rcs{margin:0;width:96px;font-size:12px}.rcs{width:112px}.rcs.rcm{flex:1 1 160px;width:auto}
+.rcq>span,.rcs>span{display:block;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rcq>b,.rcs>b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}.rcq small,.rcs small{display:block;font-size:12px;margin-top:2px;white-space:nowrap}
+.rcq input,.rcs input{color:var(--ink);margin-top:3px;padding:6px 8px;text-align:right}.rcs.rcm input{text-align:left}.rcq input.rcd{display:none;border-color:#ecc4c0}.rci.bad .rcd{display:block}
+.rcq.ok input[data-g]{border-color:var(--brand);background:var(--brand2)}.rcq.over input[data-g],.rcs.over input{border-color:#d9a441;background:#fff2d6}.over small{color:#7a5600;font-weight:600}.rci input.bad{border-color:var(--warn);background:var(--warn2)}
+.imcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.imcs .hint{margin:0 0 0 6px}.imc{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:36px;padding:4px 12px;font-size:14px;color:var(--ink)}.imc:hover:enabled{border-color:var(--brand)}.imc[aria-pressed=true]{border-color:var(--brand);background:var(--brand2);color:var(--brand);font-weight:600}.imc:disabled{opacity:.55}
+
 /* 모달 / 토스트 */
 #modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:16px;z-index:50}
 #modal .box{background:#fff;border-radius:14px;padding:20px 22px;width:min(520px,100%);max-height:90vh;overflow:auto}
@@ -321,6 +331,8 @@ td.nosku{background:#fff2d6}
     </div></section>
     <section class="mg"><button type="button" class="mh" aria-expanded="false">발주<i aria-hidden="true"></i></button><div class="mb">
       <a class="nav" href="#orders">발주 목록</a>
+      <a class="nav" href="#receipts">입고확인서</a>
+      <a class="nav" href="#newimg">신규 이미지 작업</a>
       <a class="nav" href="#prices">SKU 조회</a>
     </div></section>
     <section class="mg"><button type="button" class="mh" aria-expanded="false">게시판<i aria-hidden="true"></i></button><div class="mb">
@@ -482,7 +494,7 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#render'&&/^#rd-/.test(h))||(a.getAttribute('href')==='#listing'&&/^#draft/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#render'&&/^#rd-/.test(h))||(a.getAttribute('href')==='#listing'&&/^#draft/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#receipts'&&/^#rcn?-/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
   const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
 // 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
 function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
@@ -494,6 +506,7 @@ async function route(){
   $('#side').classList.remove('open');
   const h=location.hash.slice(1)||'dash';const [k,id]=h.split('-');
   $('.gsearch').classList.toggle('off',!['home','mine','search','b','p','w','e'].includes(k));
+  if(RC.r){try{await rcFlush()}catch(e){fail(e)}RC.r=RC.dirty=null}
   cur.fromPost=['p','e'].includes(cur.k);cur.k=k;IN.r={};
   try{
     if(k==='b')await showBoard(+id);
@@ -523,6 +536,10 @@ async function route(){
     else if(k==='pr')await showPrices(+id);
     else if(k==='on')await showOrderForm();
     else if(k==='oe')await showOrderForm(+id);
+    else if(k==='receipts')await showReceipts();
+    else if(k==='rcn')await showReceipts(+id);
+    else if(k==='rc')await showReceipt(+id);
+    else if(k==='newimg')await showNewImg();
     else if(k==='vendors')await showVendors();
     else if(k==='channels')showChannels();
     else if(k==='rates')await showRates();
@@ -938,6 +955,8 @@ async function loadPo(force){await skReady();if(PO.rows&&!force)return;
   const [h,q]=await Promise.all([fetchAll(()=>sb.from('purchase_price_history').select('*').order('order_date',{ascending:false}).order('item_id')),fetchAll(()=>sb.from('purchase_item_skus').select('item_id,color_code,qty,sku_id').order('id'))]);
   PO.bset=new Set();{const fo=await fetchAll(()=>sb.from('purchase_orders').select('id,form').order('id')),bs=new Set(fo.filter(o=>o.form==='bore').map(o=>o.id));h.forEach(x=>bs.has(x.order_id)&&PO.bset.add(x.item_code))}
   PO.sk={};q.forEach(s=>(PO.sk[s.item_id]=PO.sk[s.item_id]||[]).push(s));PO.cm={};SK.rows.forEach(s=>{const b=pbase(s);(PO.cm[b]=PO.cm[b]||{})[pckey(s.color)]=s});PO.rows=h;PO.bm={};Object.keys(PO.cm).forEach(c=>{const x=Object.values(PO.cm[c])[0],m=mById(x.master_id);if(m&&(m.category==='grip'||capRe.test(m.code))){const [b,k]=c===m.code?[c,'']:bsplit(c);(PO.bm[b]=PO.bm[b]||{m,d:{}}).d[k]=1}});PO.rows.forEach(r=>{if(PO.bset.has(r.item_code)){const [b,k]=bsplit(r.item_code);const g=PO.bm[b]=PO.bm[b]||{m:mById(r.master_id),d:{}};if(!g.m)g.d[k]=1}})}
+const RCO=o=>['sent','quoted','confirmed','receiving'].includes(o.status); // 입고할 수 있는 발주
+const rcBtn=(o,c='')=>RCO(o)?`<a class="btn ${c}" style="text-decoration:none" href="#rcn-${o.id}">입고확인서</a>`:'';
 const pgo=e=>{const t=e.target.closest('[data-go]');if(t&&!e.target.closest('a'))location.hash=t.dataset.go};
 const rateNote=r=>r&&r.rate_month&&r.rate_month.slice(0,7)!==r.order_date.slice(0,7)?` (${+r.rate_month.slice(5,7)}월 환율)`:'';
 
@@ -953,7 +972,7 @@ async function showOrders(){cur.boardId=null;$('main').classList.add('wide');
     <select id="po_t" aria-label="구분"><option value="">전체</option><option value="np"${f.t==='np'?' selected':''}>단가 없는 발주</option><option value="ns"${f.t==='ns'?' selected':''}>SKU 등록 전 품목이 있는 발주</option></select></div>
   <div class="stats" id="po_s"></div>
   <div class="scroll pbox"><table class="sktab"><thead><tr><th>발주일</th><th>거래처</th><th>상태</th><th class="n">품목</th><th class="n">발주 수량</th><th class="n">금액 (외화)</th><th class="n">금액 (원)</th><th>참고</th></tr></thead><tbody id="po_b"></tbody></table></div>
-  <p class="hint">원화는 발주한 달의 월평균 환율로 계산한 참고 금액입니다. 발주 기록은 재고에 영향을 주지 않습니다.</p>`;
+  <p class="hint">원화는 발주한 달의 월평균 환율로 계산한 참고 금액입니다. 발주 기록은 재고에 영향을 주지 않고, 입고확인서를 확정할 때 재고에 더해집니다.</p>`;
   const draw=()=>{f.q=$('#po_q').value;f.y=$('#po_y').value;f.v=$('#po_v').value;f.t=$('#po_t').value;const q=f.q.trim().toUpperCase();
     const T={n:0,q:0,w:0};
     const h=os.map(o=>{const all=by[o.id]||[],hit=q?all.filter(r=>r.item_code.includes(q)||r.old_code.toUpperCase().includes(q)):all;
@@ -961,9 +980,9 @@ async function showOrders(){cur.boardId=null;$('main').classList.add('wide');
       const sum=k=>all.reduce((s,r)=>s+Number(r[k]||0),0),np=all.filter(r=>r.unit_price===null),ns=all.filter(r=>!r.master_id),x=o.status==='cancelled';
       if((f.t==='np'&&!np.length)||(f.t==='ns'&&!ns.length))return '';
       const pq=sum('qty'),am=sum('amount'),wk=sum('amount_krw'),none=np.length===all.length;T.n++;if(!x){T.q+=pq;T.w+=wk}
-      return `<tr data-go="#o-${o.id}"${x?' class="canc"':''}><td style="white-space:nowrap"><a href="#o-${o.id}"><b>${pdot(o.order_date)}</b></a></td><td>${esc(all[0].vendor)}</td><td>${o.is_history?'<span class="mut">지난 발주</span>':`<span class="tag st-${x?'hold':o.status==='done'?'done':'doing'}">${POST_ST[o.status]||esc(o.status)}</span>`}</td><td class="n">${q?`${hit.length} / `:''}${all.length}</td><td class="n">${num(pq)}</td>
+      return `<tr data-go="#o-${o.id}"${x?' class="canc"':''}><td style="white-space:nowrap"><a href="#o-${o.id}"><b>${pdot(o.order_date)}</b></a></td><td>${esc(all[0].vendor)}</td><td>${o.is_history&&!RCO(o)?'<span class="mut">지난 발주</span>':`<span class="tag st-${x?'hold':o.status==='done'?'done':'doing'}">${POST_ST[o.status]||esc(o.status)}</span>`}</td><td class="n">${q?`${hit.length} / `:''}${all.length}</td><td class="n">${num(pq)}</td>
         <td class="n">${none?'-':`${num(am)} ${CURN[o.currency]}`}</td><td class="n">${none||!wk?'-':won(wk)}</td>
-        <td>${none?NOPR:np.length?`<span class="tag st-todo">단가 없음 ${np.length}건</span> `:''}${ns.length?`<span class="tag st-hold">SKU 등록 전 ${ns.length}건</span>`:''}${q?` <span class="hint">${esc([...new Set(hit.map(r=>r.item_code))].slice(0,4).join(', '))}</span>`:''}</td></tr>`}).join('');
+        <td>${rcBtn(o,'sm')} ${none?NOPR:np.length?`<span class="tag st-todo">단가 없음 ${np.length}건</span> `:''}${ns.length?`<span class="tag st-hold">SKU 등록 전 ${ns.length}건</span>`:''}${q?` <span class="hint">${esc([...new Set(hit.map(r=>r.item_code))].slice(0,4).join(', '))}</span>`:''}</td></tr>`}).join('');
     $('#po_b').innerHTML=h||'<tr><td colspan="8" class="empty">조건에 맞는 발주가 없습니다.</td></tr>';
     $('#po_s').innerHTML=`<span><b>${num(T.n)}</b>발주</span><span><b>${num(T.q)}</b>발주 수량</span><span><b>${won(T.w)}</b>원</span>`};
   $('#po_q').oninput=draw;for(const i of ['#po_y','#po_v','#po_t'])$(i).onchange=draw;$('#po_b').onclick=pgo;draw()}
@@ -984,7 +1003,7 @@ async function showOrder(id){cur.boardId=null;$('main').classList.add('wide');
       <td class="mut" style="white-space:nowrap">${[i.outer_dia_mm,i.inner_dia_mm,i.thickness_mm].map(v=>v??'-').join(' / ')}</td>
       ${cols.map(c=>`<td class="n${m[c]&&!m[c].sku_id?' nosku" title="이 색상의 SKU가 아직 없습니다':''}">${m[c]?num(m[c].qty):''}</td>`).join('')}<td class="n"><b>${num(h.qty)}</b></td>
       <td class="n">${i.unit_price===null?'-':pr2(i.unit_price)}</td><td class="n">${won(h.unit_price_krw)}</td><td class="n">${i.unit_price===null?'':num(h.amount)}</td><td class="note">${esc(i.supplier_note)}</td></tr>`}).join('');
-  view.innerHTML=`<div class="top"><a href="#orders" class="btn" style="text-decoration:none">← 발주 목록</a><h2>${pdot(o.order_date)} 발주</h2><span class="tag vd">${esc(o.vendor?.name)}</span><span class="tag st-${o.status==='done'?'done':o.status==='cancelled'?'hold':'doing'}">${POST_ST[o.status]||esc(o.status)}</span><a class="btn" style="text-decoration:none" href="#oe-${o.id}">수정</a><button type="button" class="btn" id="o_xls">엑셀 다운로드</button></div>
+  view.innerHTML=`<div class="top"><a href="#orders" class="btn" style="text-decoration:none">← 발주 목록</a><h2>${pdot(o.order_date)} 발주</h2><span class="tag vd">${esc(o.vendor?.name)}</span><span class="tag st-${o.status==='done'?'done':o.status==='cancelled'?'hold':'doing'}">${POST_ST[o.status]||esc(o.status)}</span><a class="btn" style="text-decoration:none" href="#oe-${o.id}">수정</a><button type="button" class="btn" id="o_xls">엑셀 다운로드</button>${rcBtn(o,'pri')}</div>
   <div class="stats"><span><b>${num(its.length)}</b>품목</span><span><b>${num(q)}</b>발주 수량</span>${am?`<span><b>${num(am)}</b>${CURN[o.currency]}</span>${wk?`<span><b>${won(wk)}</b>원</span>`:''}`:''}${h0?.krw_rate&&o.currency!=='KRW'?`<span>월평균 환율 1${CURN[o.currency]} = ${pr2(h0.krw_rate)}원${rateNote(h0)}</span>`:''}</div>
   ${o.memo?`<p class="hint" style="font-size:14px">${esc(o.memo)}</p>`:''}
   <div class="scroll pbox"><table class="ptab"><thead><tr><th class="n">번호</th><th>제품</th><th>외경 / 내경 / 두께</th>${cols.map(c=>`<th class="n">${esc(pcn(c))}</th>`).join('')}<th class="n">합계</th><th class="n">단가 (${CURN[o.currency]})</th><th class="n">단가 (원)</th><th class="n">금액 (${CURN[o.currency]})</th><th>발주서 비고</th></tr></thead><tbody>${body}</tbody>
@@ -1004,7 +1023,7 @@ function boreView(o,its,H,h0){const g=boreGroups(its),ks=[...new Set(g.flatMap(x
       ${ks.map(k=>{const c=x.c[k];return `<td class="n${c&&!c.sku_id?' nosku" title="이 내경의 SKU가 연결되지 않았습니다':''}">${c?num(c.qty):''}</td>`}).join('')}<td class="n"><b>${num(s)}</b></td>
       <td class="n">${i.unit_price===null?'-':pr2(i.unit_price)}</td><td class="n">${i.unit_price===null||!krw?'':won(i.unit_price*krw)}</td><td class="n">${i.unit_price===null?'':num(Math.round(a*100)/100)}</td><td class="note">${esc(i.supplier_note)}</td></tr>`}).join('');
   wk=its.reduce((a,i)=>a+Number(H[i.id]?.amount_krw||0),0);am=Math.round(am*100)/100;
-  view.innerHTML=`<div class="top"><a href="#orders" class="btn" style="text-decoration:none">← 발주 목록</a><h2>${pdot(o.order_date)} 발주</h2><span class="tag vd">${esc(o.vendor?.name)}</span><span class="tag st-${o.status==='done'?'done':o.status==='cancelled'?'hold':'doing'}">${POST_ST[o.status]||esc(o.status)}</span><a class="btn" style="text-decoration:none" href="#oe-${o.id}">수정</a><button type="button" class="btn" id="o_xls">엑셀 다운로드</button></div>
+  view.innerHTML=`<div class="top"><a href="#orders" class="btn" style="text-decoration:none">← 발주 목록</a><h2>${pdot(o.order_date)} 발주</h2><span class="tag vd">${esc(o.vendor?.name)}</span><span class="tag st-${o.status==='done'?'done':o.status==='cancelled'?'hold':'doing'}">${POST_ST[o.status]||esc(o.status)}</span><a class="btn" style="text-decoration:none" href="#oe-${o.id}">수정</a><button type="button" class="btn" id="o_xls">엑셀 다운로드</button>${rcBtn(o,'pri')}</div>
   <div class="stats"><span><b>${num(g.length)}</b>품목</span><span><b>${num(q)}</b>발주 수량</span>${am?`<span><b>${num(am)}</b>${CURN[o.currency]}</span>${wk?`<span><b>${won(wk)}</b>원</span>`:''}`:''}${krw&&o.currency!=='KRW'?`<span>월평균 환율 1${CURN[o.currency]} = ${pr2(krw)}원${rateNote(h0)}</span>`:''}</div>
   ${o.memo?`<p class="hint" style="font-size:14px">${esc(o.memo)}</p>`:''}
   <div class="scroll pbox"><table class="ptab"><thead><tr><th class="n">번호</th><th>제품</th><th>재질</th><th>등급·경도</th><th class="n">길이</th><th class="n">외경</th>${ks.map(k=>`<th class="n">${bmm(k)}</th>`).join('')}<th class="n">합계</th><th class="n">단가 (${CURN[o.currency]})</th><th class="n">단가 (원)</th><th class="n">금액 (${CURN[o.currency]})</th><th>발주서 비고</th></tr></thead><tbody>${body}</tbody>
@@ -1109,7 +1128,7 @@ async function showOrderForm(id){cur.boardId=null;$('main').classList.add('wide'
     for(const i of its){if(!cd(i))return er('제품 코드가 빈 품목이 있습니다.');if(!qsum(i))return er(cd(i)+' 수량을 입력하세요.');if(Object.values(i.qty).some(v=>v!==''&&!(Number.isInteger(+v)&&+v>=0)))return er(cd(i)+' 수량은 정수로 입력하세요.')}
     $('#d_save').disabled=true;
     const {data,error}=await sb.rpc('save_purchase_order',{p:{id:d.id,vendor_id:d.vendor_id,order_date:d.order_date,currency:d.currency,status:d.status,memo:d.memo.trim(),form:d.form,items:B()?its.flatMap(i=>Object.entries(i.qty).filter(([,v])=>+v>0).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>({id:i.ids[k]??null,item_code:bjoin(i.base,k),unit_price:i.unit_price===''?null:+i.unit_price,supplier_note:i.supplier_note.trim(),inner_dia_mm:i.dia?.[k]??(k?BFAC[k]??kmm(k):null),material:i.material.trim(),grade:i.grade.trim(),length_mm:i.length_mm===''?null:+i.length_mm,outer_dia_mm:i.outer_dia_mm===''?null:+i.outer_dia_mm,qty:{[i.color]:+v}}))):its.map(i=>({id:i.id??null,item_code:i.item_code,unit_price:i.unit_price===''?null:+i.unit_price,supplier_note:i.supplier_note.trim(),qty:Object.fromEntries(Object.entries(i.qty).filter(([,v])=>+v>0).map(([k,v])=>[k,+v]))}))}});
-    if(error){$('#d_save').disabled=false;return er(error.message)}
+    if(error){$('#d_save').disabled=false;return er(error.code==='23503'?'입고확인서에 들어 있는 품목이나 수량은 뺄 수 없습니다. 작성 중인 입고확인서를 먼저 지우세요.':error.message)}
     PO.d=null;PO.rows=null;toast('발주를 저장했습니다');location.hash='#o-'+data}}
 
 function priceGroups(){const g={};PO.rows.filter(r=>r.status!=='cancelled').forEach(r=>(g[r.item_code]=g[r.item_code]||[]).push(r));
@@ -1195,6 +1214,142 @@ function linkForm(code){const n=PO.rows.filter(r=>r.item_code===code).length;
   $('#lk_c').oninput=()=>{const k=PO.cm[v()];$('#lk_h').textContent=k?`${mById(Object.values(k)[0].master_id)?.name_ko||''} · 색상 ${Object.keys(k).map(pcn).join(', ')}`:''};$('#lk_no').onclick=closeModal;
   $('#lk_ok').onclick=async()=>{const c=v();if(!PO.cm[c]){$('#lk_e').textContent='등록된 SKU가 아닙니다.';return}$('#lk_ok').disabled=true;const {error}=await sb.rpc('link_purchase_code',{p_from:code,p_to:c});if(error){$('#lk_e').textContent=error.message;$('#lk_ok').disabled=false;return}
     closeModal();PO.rows=null;PO.sel=c;toast('연결했습니다');showPrices()}}
+
+// ── 입고확인서 (목록 #receipts, 발주를 골라 만들기 #rcn-발주번호, 작성·보기 #rc-번호) · 신규 이미지 작업 (#newimg) ──
+// 작성 중에는 재고에 영향이 없고, [입고 확정]을 누를 때 정상 수량만 본사 재고에 더함 (DB sql/049_receipts.sql)
+const RC={r:null,dirty:null,t:null,busy:null,f:{q:'',only:false},im:{f:'todo',q:''}};
+const RCD=[['od','외경'],['id','내경'],['len','']]; // 치수 칸. 발주 치수는 od, idm, len
+const rcOd=(i,f)=>i[f==='id'?'idm':f];
+const rcCol=c=>c==='-'||!c?'수량':pcn(c);
+const rcN=v=>v===null||v===undefined?'':String(+v);
+const rcInt=t=>{t=String(t).replace(/[,\s]/g,'');return t===''?null:/^\d+$/.test(t)?+t:NaN};
+const rcDim=t=>{t=String(t).replace(/[,\s]|mm$/gi,'');return t===''?null:/^\d*\.?\d+$/.test(t)&&+t>0?+t:NaN};
+const rcColors=async()=>{if(SK.colors.length)return;const {data,error}=await sb.from('color_codes').select('*').order('grp').order('sort');if(error)throw error;SK.colors=data};
+const rpc=async(f,a)=>{const {data,error}=await sb.rpc(f,a);if(error)throw error;return data};
+
+async function showReceipts(pre){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';
+  const D=await rpc('receipt_list');if(!['receipts','rcn'].includes(cur.k))return;
+  const sel=new Set(),p=D.wait.find(o=>o.id===pre);
+  if(p?.draft){location.replace('#rc-'+p.draft);return}
+  if(p)sel.add(p.id);
+  view.innerHTML=`<div class="top"><h2>입고확인서</h2><div class="desc">도착한 발주를 고르면 품목 목록이 만들어집니다. 수량, 무게, 치수를 적고 확정하면 본사 재고에 더해집니다.</div></div>
+  <h3 class="sh">입고할 발주</h3>
+  <div class="scroll pbox"><table class="rctab"><thead><tr><th></th><th>발주일</th><th>거래처</th><th>발주 메모</th><th class="n">품목</th><th class="n">발주 수량</th><th class="n">남은 수량</th><th></th></tr></thead><tbody id="rc_w"></tbody></table></div>
+  <div class="rcmk"><label for="rc_d">입고일</label><input type="date" id="rc_d" value="${today()}"><button type="button" class="btn pri" id="rc_new">입고확인서 만들기</button><span class="hint" id="rc_h"></span></div>
+  <h3 class="sh">작성한 입고확인서</h3>
+  <div class="scroll pbox"><table class="sktab" style="min-width:680px"><thead><tr><th>입고일</th><th>번호</th><th>거래처</th><th>발주일</th><th>상태</th><th class="n">입고 수량</th><th class="n">불량</th></tr></thead><tbody id="rc_l">${D.list.map(r=>`<tr data-go="#rc-${r.id}"><td><a href="#rc-${r.id}"><b>${pdot(r.received_at)}</b></a></td><td class="code">${esc(r.receipt_no)}</td><td>${esc(r.vendor)}</td><td>${[...new Set(r.orders.map(o=>pdot(o.d)))].join(', ')}${r.orders.length>1?` <span class="hint">${r.orders.length}건</span>`:''}</td><td>${r.status==='confirmed'?'<span class="tag st-done">확정</span>':`<span class="tag st-doing">작성 중</span> <span class="hint">${num(r.checked)} / ${num(r.lines)}칸 확인</span>`}</td><td class="n">${num(r.good)}</td><td class="n">${+r.defect?num(r.defect):''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">아직 작성한 입고확인서가 없습니다.</td></tr>'}</tbody></table></div>`;
+  const draw=()=>{const v=D.wait.find(o=>sel.has(o.id))?.vendor_id;
+    $('#rc_w').innerHTML=D.wait.map(o=>{const no=v&&o.vendor_id!==v;return `<tr${no?' class="canc"':''}><td>${o.draft?'':`<input type="checkbox" data-o="${o.id}" aria-label="${pdot(o.order_date)} ${esc(o.vendor)} ${esc(o.memo||'')} 고르기"${sel.has(o.id)?' checked':''}${no?' disabled':''}>`}</td><td style="white-space:nowrap"><a href="#o-${o.id}"><b>${pdot(o.order_date)}</b></a></td><td>${esc(o.vendor)}</td><td>${esc(o.memo||'')}</td><td class="n">${num(o.items)}</td><td class="n">${num(o.qty)}</td><td class="n"><b>${num(o.qty-o.recv)}</b></td><td>${o.draft?`<a class="btn sm" style="text-decoration:none" href="#rc-${o.draft}">이어서 쓰기</a>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">입고를 기다리는 발주가 없습니다.</td></tr>';
+    $('#rc_new').disabled=!sel.size;$('#rc_h').textContent=sel.size?`발주 ${sel.size}건을 골랐습니다.`:'함께 도착한 발주는 여러 건을 고를 수 있습니다 (같은 거래처만).'};draw();
+  $('#rc_w').onchange=e=>{const i=+e.target.dataset.o;if(!i)return;e.target.checked?sel.add(i):sel.delete(i);draw()};$('#rc_l').onclick=pgo;
+  $('#rc_new').onclick=async()=>{const d=$('#rc_d').value;if(!d)return toast('입고일을 고르세요');$('#rc_new').disabled=true;
+    try{location.hash='#rc-'+await rpc('receipt_save',{p:{received_at:d,orders:[...sel]}})}catch(e){fail(e);$('#rc_new').disabled=false}}}
+
+// 적은 칸은 1초 뒤 자동 저장. 바꾼 칸만 보냄. 화면을 옮기기 전에도 저장함
+const rcNew=()=>({head:false,l:new Set(),z:new Set()});
+const rcHas=d=>d&&(d.head||d.l.size||d.z.size);
+const rcSt=t=>{const e=$('#rc_sv');if(e){e.textContent=t;e.classList.toggle('low',t.startsWith('저장하지'))}};
+async function rcFlush(){clearTimeout(RC.t);while(RC.busy)await RC.busy.catch(()=>{});const r=RC.r,d=RC.dirty;if(!r||!rcHas(d))return;RC.dirty=rcNew();rcSt('저장하는 중…');
+  const p={id:r.id,lines:[],sizes:[]};if(d.head){p.received_at=r.at;p.memo=r.memo||''}
+  r.items.forEach(i=>{i.l.forEach(l=>{if(d.l.has(l.k))p.lines.push({k:l.k,g:l.g,d:l.d})});if(d.z.has(i.i))p.sizes.push({i:i.i,...i.z})});
+  RC.busy=rpc('receipt_save',{p});
+  try{await RC.busy;if(RC.r===r)rcSt(`${fmtFull(new Date()).slice(-5)} 저장됨`)}
+  catch(e){d.l.forEach(k=>RC.dirty.l.add(k));d.z.forEach(k=>RC.dirty.z.add(k));RC.dirty.head||=d.head;rcSt('저장하지 못했습니다');throw e}finally{RC.busy=null}}
+const rcTouch=(k,v)=>{if(k==='head')RC.dirty.head=true;else RC.dirty[k].add(v);rcSt('저장 전…');clearTimeout(RC.t);RC.t=setTimeout(()=>rcFlush().catch(fail),1000)};
+addEventListener('beforeunload',e=>{if(rcHas(RC.dirty)||RC.busy){rcFlush().catch(()=>{});e.preventDefault()}});
+const rcKey=(i,l)=>i.m+'|'+l.sc;
+
+async function showReceipt(id){cur.boardId=null;$('main').classList.add('wide');view.innerHTML='<div class="empty">불러오는 중…</div>';
+  const [r,im]=await Promise.all([rpc('receipt_get',{p_id:id}),rpc('image_work'),rcColors()]);if(cur.k!=='rc')return;
+  if(!r){view.innerHTML='<div class="empty">없는 입고확인서입니다. <a href="#receipts">입고확인서 목록</a></div>';return}
+  r.items.forEach(i=>i.z=i.z||{w:null,od:null,id:null,len:null,note:null});
+  RC.r=r;RC.dirty=rcNew();const IM=new Map(im.map(x=>[x.m+'|'+x.c,x])),ed=r.st==='draft',f=RC.f,mo=r.orders.length>1;f.q='';f.only=false;
+  const isNew=i=>!i.m||i.l.some(l=>IM.get(rcKey(i,l))?.why==='new'),needs=i=>!i.m||i.l.some(l=>{const x=IM.get(rcKey(i,l));return x&&x.st!=='skip'});
+  const lk=(i,l)=>{const over=(l.g||0)+(l.d||0)-(l.q-l.r);return `<label class="rcq${l.g===null?'':' ok'}${over>0?' over':''}" data-k="${l.k}"><span>${i.form==='bore'&&rcCol(l.c)==='수량'?'입고 수량':esc(rcCol(l.c))}</span>${ed?`<input inputmode="numeric" autocomplete="off" data-g="${l.k}" value="${rcN(l.g)}">`:`<b>${l.g===null?'-':num(l.g)}</b>`}<small>발주 ${num(l.q)}${l.r?` · 남은 ${num(l.q-l.r)}`:''}</small>${ed?`<input class="rcd" inputmode="numeric" autocomplete="off" data-d="${l.k}" value="${rcN(l.d)}" placeholder="불량" aria-label="${esc(i.code)} ${esc(rcCol(l.c))} 불량 수량">`:l.d?`<small class="low">불량 ${num(l.d)}</small>`:''}</label>`};
+  const dm=(i,k,t)=>{const o=rcOd(i,k),v=i.z[k],df=v!==null&&v!==undefined&&o!==null&&Math.abs(v-o)>=.1;return `<label class="rcs${df?' over':''}" data-z="${k}"><span>${t} (mm)</span>${ed?`<input inputmode="decimal" autocomplete="off" data-dim="${k}" value="${rcN(v)}">`:`<b>${v===null||v===undefined?'-':rcN(v)}</b>`}<small>${o===null?'발주 치수 없음':'발주 '+rcN(o)}</small></label>`};
+  const card=(i,x)=>`<div class="ditem rci${i.l.length===1?' one':''}" data-i="${i.i}"><div class="rch"><b class="code">${esc(i.code)}</b>${i.old&&i.old.toUpperCase()!==i.code?` <small class="mut">${esc(i.old)}</small>`:''} ${i.m?'':NOSKU}${i.m&&isNew(i)?'<span class="tag st-doing">신규</span>':''} <span class="mut">${esc(i.nm||[i.mat,i.grade].filter(Boolean).join(' '))}</span>${mo?` <span class="hint">${esc(r.orders.find(o=>o.id===i.o)?.memo||r.orders.find(o=>o.id===i.o)?.no)}</span>`:''}
+      <span class="rcb">${ed?`<button type="button" class="btn sm" data-fill>발주 수량대로</button><button type="button" class="btn sm" data-bad aria-pressed="false">불량 적기</button>`:''}${i.m?`<label class="chk rcim"><input type="checkbox" data-im${needs(i)?' checked':''}> 이미지 작업</label>`:ed?`<button type="button" class="btn sm" data-rg>SKU 등록</button>`:''}</span></div>
+    <div class="rcw"><div class="rcr">${i.l.map(l=>lk(i,l)).join('')}</div>
+    <div class="rcr rcz"><label class="rcs"><span>한 개 무게 (g)</span>${ed?`<input inputmode="text" autocomplete="off" data-w value="${rcN(i.z.w)}">`:`<b>${i.z.w===null?'-':rcN(i.z.w)}</b>`}<small>${i.w0?'지금 '+rcN(i.w0)+'g':'아직 없음'}</small></label>${dm(i,'od','외경')}${dm(i,'id','내경')}${dm(i,'len',i.form==='bore'?'길이':'두께')}<label class="rcs rcm"><span>메모</span>${ed?`<input data-note maxlength="200" value="${esc(i.z.note||'')}">`:`<b style="font-weight:400">${esc(i.z.note||'-')}</b>`}<small>&nbsp;</small></label></div></div></div>`;
+  view.innerHTML=`<div class="top"><a href="#receipts" class="btn" style="text-decoration:none">← 입고확인서 목록</a><h2>${pdot(r.at)} 입고확인서</h2><span class="tag vd">${esc(r.vendor)}</span><span class="tag st-${ed?'doing':'done'}">${ed?'작성 중':'확정'}</span><button type="button" class="btn" id="rc_x">엑셀 다운로드</button>${ed?'<button type="button" class="btn danger" id="rc_del">지우기</button>':'<button type="button" class="btn danger" id="rc_undo">확정 되돌리기</button>'}</div>
+  <p class="hint" style="font-size:14px;margin-top:0">${esc(r.no)} · 발주 ${r.orders.map(o=>`<a href="#o-${o.id}">${pdot(o.d)}${o.memo?' '+esc(o.memo):''}</a>`).join(', ')}${ed?'':` · ${fmtFull(r.conf)} ${esc(r.who||'')} 확정`}</p>
+  ${ed?`<div class="g3 rchd"><div><label for="rc_at">입고일</label><input type="date" id="rc_at" value="${esc(r.at)}"></div><div class="w2"><label for="rc_mm">메모</label><input id="rc_mm" maxlength="500" value="${esc(r.memo||'')}" placeholder="예: 박스 3개, 1개는 찌그러짐"></div></div>
+  <p class="hint">무게는 판매 포장까지 합친 한 개 무게입니다. 가벼운 것은 10개를 재서 23/10처럼 적으세요. 치수는 잰 것만 적으면 되고, 발주 치수와 다르면 색으로 표시됩니다. Enter를 누르면 다음 칸으로 갑니다.</p>`:r.memo?`<p>${esc(r.memo)}</p>`:''}
+  <div class="filters" style="margin-top:12px"><input id="rc_q" placeholder="제품 코드로 찾기" aria-label="제품 코드로 찾기" style="flex:1 1 200px">${ed?'<label class="chk" style="margin:0"><input type="checkbox" id="rc_o"> 확인 안 한 것만</label><button type="button" class="btn" id="rc_all">빈칸 모두 발주 수량대로</button>':''}</div>
+  <div id="rc_b">${r.items.map(card).join('')}</div>
+  <div class="dsum"><div class="stats" id="rc_s" style="margin:0;flex:1"></div>${ed?'<span class="hint" id="rc_sv" role="status"></span><button type="button" class="btn pri" id="rc_ok">입고 확정</button>':''}</div>`;
+  const B=$('#rc_b'),it=e=>r.items.find(i=>i.i===+e.closest('.rci')?.dataset.i),L=()=>r.items.flatMap(i=>i.l);
+  const sums=()=>{const l=L(),g=l.reduce((a,x)=>a+(x.g||0),0),d=l.reduce((a,x)=>a+(x.d||0),0),q=l.reduce((a,x)=>a+x.q-x.r,0),c=l.filter(x=>x.g!==null).length;
+    $('#rc_s').innerHTML=`<span><b>${num(g)}</b>입고 (남은 발주 ${num(q)})</span>${d?`<span class="w"><b>${num(d)}</b>불량</span>`:''}<span><b>${num(c)} / ${num(l.length)}</b>칸 확인</span><span><b>${num(r.items.filter(i=>i.z.w!==null).length)} / ${num(r.items.length)}</b>무게</span>`};
+  const vis=()=>{const q=f.q.trim().toUpperCase();B.querySelectorAll('.rci').forEach(e=>{const i=it(e);e.hidden=!!(q&&!(i.code+' '+(i.old||'')).toUpperCase().includes(q))||(f.only&&!i.l.some(l=>l.g===null))})};
+  const mark=(i,l,e)=>{e.classList.toggle('ok',l.g!==null);e.classList.toggle('over',(l.g||0)+(l.d||0)>l.q-l.r)};
+  const fill=i=>i.l.forEach(l=>{if(l.g!==null)return;l.g=Math.max(0,l.q-l.r-(l.d||0));rcTouch('l',l.k);const e=B.querySelector(`[data-k="${l.k}"]`);e.querySelector('[data-g]').value=l.g;mark(i,l,e)});
+  sums();$('#rc_q').oninput=e=>{f.q=e.target.value;vis()};
+  $('#rc_x').onclick=async e=>{const b=e.target;b.disabled=true;try{await loadXl();rcXlsx(r)}catch(x){fail(x)}b.disabled=false};
+  // 이미지 작업 표시는 확정한 뒤에도 바꿀 수 있음
+  B.onchange=async e=>{const t=e.target,i=it(t);if(!i)return;
+    if(t.matches('[data-im]')){const cs=[...new Set(i.l.filter(l=>l.s).map(l=>l.sc))],same=[...B.querySelectorAll('.rci')].filter(x=>it(x).m===i.m);t.disabled=true;
+      try{const auto=cs.filter(c=>{const x=IM.get(i.m+'|'+c);return x&&x.why!=='manual'}),man=cs.filter(c=>!auto.includes(c));
+        if(auto.length)await rpc('image_task_set',{p_master:i.m,p_colors:auto,p_status:t.checked?null:'skip'});if(man.length)await rpc('image_task_set',{p_master:i.m,p_colors:man,p_status:t.checked?'todo':null});
+        same.forEach(x=>{const y=x.querySelector('[data-im]');if(y&&it(x).l.some(l=>cs.includes(l.sc)))y.checked=t.checked});toast(t.checked?'신규 이미지 작업 목록에 넣었습니다':'신규 이미지 작업 목록에서 뺐습니다')}catch(x){t.checked=!t.checked;fail(x)}t.disabled=false}};
+  if(!ed){$('#rc_undo').onclick=async()=>{if(!await confirmBox('확정을 되돌릴까요? 더한 재고가 다시 빠지고 작성 중으로 바뀝니다. SKU에 넣은 무게는 그대로 둡니다.','되돌리기'))return;try{const n=await rpc('receipt_undo',{p_id:id});SK.loaded=false;PO.rows=null;await showReceipt(id);toast(`${num(n)}개 SKU의 재고를 되돌렸습니다`)}catch(e){fail(e)}};return}
+  B.oninput=e=>{const t=e.target,i=it(t);if(!i)return;const bad=v=>{t.classList.toggle('bad',Number.isNaN(v));return Number.isNaN(v)};
+    if(t.dataset.g||t.dataset.d){const k=+(t.dataset.g||t.dataset.d),l=i.l.find(x=>x.k===k),v=rcInt(t.value);if(bad(v))return;l[t.dataset.g?'g':'d']=v;mark(i,l,t.closest('.rcq'));rcTouch('l',k)}
+    else if('w' in t.dataset){const v=wgv(t.value);if(bad(v))return;i.z.w=v;rcTouch('z',i.i)}
+    else if(t.dataset.dim){const k=t.dataset.dim,v=rcDim(t.value),o=rcOd(i,k);if(bad(v))return;i.z[k]=v;t.closest('.rcs').classList.toggle('over',v!==null&&o!==null&&Math.abs(v-o)>=.1);rcTouch('z',i.i)}
+    else if('note' in t.dataset){i.z.note=t.value;rcTouch('z',i.i)}else return;sums()};
+  B.onkeydown=e=>{if(e.key!=='Enter'||e.isComposing||!e.target.matches('.rci input:not([type=checkbox])'))return;e.preventDefault();const a=[...B.querySelectorAll('.rci input:not([type=checkbox])')].filter(x=>x.offsetParent),n=a[a.indexOf(e.target)+1];if(n){n.focus();n.select()}};
+  B.onclick=e=>{const t=e.target,i=it(t);if(!i)return;if(t.matches('[data-fill]')){fill(i);sums()}
+    else if(t.matches('[data-bad]')){const on=t.closest('.rci').classList.toggle('bad');t.setAttribute('aria-pressed',on);if(on)t.closest('.rci').querySelector('.rcd').focus()}
+    else if(t.matches('[data-rg]'))rcFlush().then(()=>loadPo()).then(()=>regForm(i.code,()=>showReceipt(id))).catch(fail)};
+  r.items.forEach(i=>{if(i.l.some(l=>l.d)){const e=B.querySelector(`[data-i="${i.i}"]`);e.classList.add('bad');e.querySelector('[data-bad]').setAttribute('aria-pressed',true)}});
+  $('#rc_o').onchange=e=>{f.only=e.target.checked;vis()};
+  $('#rc_at').onchange=e=>{if(e.target.value){r.at=e.target.value;rcTouch('head')}};$('#rc_mm').oninput=e=>{r.memo=e.target.value;rcTouch('head')};
+  $('#rc_all').onclick=async()=>{const n=L().filter(l=>l.g===null).length;if(!n)return toast('빈칸이 없습니다');if(await confirmBox(`빈칸 ${num(n)}개를 남은 발주 수량으로 채울까요? 이미 적은 칸은 그대로 둡니다.`,'채우기')){r.items.forEach(fill);sums();vis()}};
+  $('#rc_del').onclick=async()=>{if(!await confirmBox('이 입고확인서를 지울까요? 적은 내용이 모두 없어지며 되돌릴 수 없습니다. 발주와 재고는 그대로입니다.','지우기'))return;clearTimeout(RC.t);while(RC.busy)await RC.busy.catch(()=>{});try{await rpc('receipt_delete',{p_id:id});RC.r=RC.dirty=null;location.hash='#receipts';toast('지웠습니다')}catch(e){fail(e)}};
+  $('#rc_ok').onclick=async()=>{const x=B.querySelector('input.bad');if(x){f.q='';f.only=false;$('#rc_q').value='';$('#rc_o').checked=false;vis();if(x.matches('.rcd'))x.closest('.rci').classList.add('bad');x.focus();return toast('숫자가 아닌 칸이 있습니다')}
+    const l=L(),e=l.filter(y=>y.g===null).length,g=l.reduce((a,y)=>a+(y.g||0),0),d=l.reduce((a,y)=>a+(y.d||0),0),o=l.filter(y=>(y.g||0)+(y.d||0)>y.q-y.r).length;if(!g&&!d)return toast('입고 수량을 적으세요');
+    if(!await confirmBox(`${num(g)}개를 본사 재고에 더하고 입고를 확정할까요?${d?` 불량 ${num(d)}개는 재고에 넣지 않습니다.`:''}${e?` 비어 있는 ${num(e)}칸은 이번에 오지 않은 것으로 봅니다.`:''}${o?` 발주보다 많은 칸이 ${num(o)}개 있습니다.`:''}`,'입고 확정'))return;
+    $('#rc_ok').disabled=true;try{await rcFlush();const n=await rpc('receipt_confirm',{p_id:id});SK.loaded=false;PO.rows=null;await showReceipt(id);toast(`${num(n)}개 SKU의 재고에 더했습니다`)}catch(y){fail(y);const b=$('#rc_ok');if(b)b.disabled=false}}}
+
+function rcBook(r){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('입고확인서',{views:[{state:'frozen',ySplit:4}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4'}});
+  const H=['번호','제품 코드','색상','발주','입고','불량','차이','한 개 무게(g)','외경(발주)','외경(실측)','내경(발주)','내경(실측)','두께·길이(발주)','두께·길이(실측)','메모'],W=[6,20,14,9,9,8,9,12,10,10,10,10,14,14,30],n=v=>v===null||v===undefined?null:+v;
+  ws.addRow([`입고확인서 ${r.no}`]);ws.addRow([`입고일 ${pdot(r.at)} · ${r.vendor} · 발주 ${r.orders.map(o=>o.no).join(', ')} · ${r.st==='draft'?'작성 중':'확정'}`]);ws.addRow([r.memo||'']);ws.addRow(H);let k=0;
+  r.items.forEach(i=>i.l.forEach((l,x)=>{k++;const w=k+4,a=x?()=>null:n;ws.addRow([k,i.code,rcCol(l.c)==='수량'?'':rcCol(l.c),l.q-l.r,n(l.g),n(l.d),{formula:`IF(E${w}="","",E${w}+F${w}-D${w})`,result:l.g===null?'':l.g+(l.d||0)-(l.q-l.r)},a(i.z.w),a(i.od),a(i.z.od),a(i.idm),a(i.z.id),a(i.len),a(i.z.len),x?'':i.z.note||''])}));
+  const e=k+4,t=ws.addRow(['','합계']);for(const c of ['D','E','F'])t.getCell(c).value={formula:`SUM(${c}5:${c}${e})`,result:r.items.flatMap(i=>i.l).reduce((a,l)=>a+(c==='D'?l.q-l.r:c==='E'?l.g||0:l.d||0),0)};
+  W.forEach((w,i)=>ws.getColumn(i+1).width=w);const bd={style:'thin',color:{argb:'FFBFBFBF'}};ws.eachRow((row,y)=>{for(let c=1;c<=H.length;c++){const x=row.getCell(c),b=y===1||y===4||y===e+1;x.font={name:'맑은 고딕',size:y===1?14:10,bold:b};if(y>3){x.border={top:bd,left:bd,bottom:bd,right:bd};if(b)x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEDEDED'}};x.alignment={vertical:'middle',wrapText:y===4||c===15,horizontal:y===4||c===1?'center':[2,3,15].includes(c)?'left':'right'};if(y>4&&c>3&&c<8)x.numFmt='#,##0'}}});return wb}
+async function rcXlsx(r){const buf=await rcBook(r).xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`입고확인서_${r.no}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+
+// 신규 이미지 작업: 발주한 제품 가운데 어느 판매처에도 없는 MASTER + 색상. 내경만 다른 것은 이미지를 함께 씀
+const IMW={new:['신규','st-doing'],first:['사진 확인','st-todo'],manual:['직접 넣음','tag'],nosku:['SKU 등록 전','st-hold']};
+async function showNewImg(){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';
+  const [D]=await Promise.all([rpc('image_work'),rcColors()]);if(cur.k!=='newimg')return;const f=RC.im,G=new Map();
+  D.forEach(x=>{const k=x.m||x.code;if(!G.has(k))G.set(k,{k:String(k),m:x.m,code:x.code,nm:x.nm,cat:x.cat,c:[]});G.get(k).c.push(x)});
+  const gs=[...G.values()];gs.forEach(g=>g.c.sort((a,b)=>pcs(a.c,b.c)));
+  // 들어온 것 먼저, 그다음 신규, 사진 확인 순서
+  const rk=g=>(g.c.some(x=>x.arr)?0:10)+Math.min(...g.c.map(x=>['nosku','new','manual','first'].indexOf(x.why)));gs.sort((a,b)=>rk(a)-rk(b)||a.code.localeCompare(b.code));
+  const live=g=>g.c.filter(x=>x.st!=='skip'),left=g=>live(g).filter(x=>x.st!=='done'),st=g=>!live(g).length?'skip':left(g).length?'todo':'done',T={todo:'작업할 것',done:'완료',skip:'작업 안 함'};
+  view.innerHTML=`<div class="top"><h2>신규 이미지 작업</h2><button type="button" class="btn" id="im_x">엑셀 다운로드</button><div class="desc">발주한 제품 가운데 아직 어느 판매처에도 없는 것을 자동으로 모읍니다. 색상을 누르면 완료로 바뀝니다.</div></div>
+  <div class="tabs" id="im_t"></div><div class="filters"><input id="im_q" placeholder="제품 코드나 이름으로 찾기" aria-label="제품 코드나 이름으로 찾기" value="${esc(f.q)}" style="flex:1 1 220px"></div><div id="im_b"></div>
+  <p class="hint">내경만 다른 제품은 이미지를 함께 쓰므로 한 번만 나옵니다. 세트에만 들어가는 부품(단독판매 안 함)은 빠집니다. ‘사진 확인’은 판매처에는 있지만 이번에 처음 발주한 제품입니다. 기존 제품은 입고확인서에서 ‘이미지 작업’을 체크하면 여기에 들어옵니다.</p>`;
+  const list=()=>{const q=f.q.trim().toLowerCase();return gs.filter(g=>st(g)===f.f&&(!q||(g.code+' '+(g.nm||'')).toLowerCase().includes(q)))};
+  const chip=x=>`<button type="button" class="imc" data-c="${esc(x.c)}" aria-pressed="${x.st==='done'}"${x.m&&x.st!=='skip'?'':' disabled'}>${esc(!x.c||x.c==='-'?'기본':pcn(x.c))}${x.st==='done'?' ✓':''}${x.r?' <small>3D</small>':''}</button>`;
+  const draw=()=>{$('#im_t').innerHTML=Object.entries(T).map(([k,t])=>`<button type="button" class="tab${f.f===k?' on':''}" data-f="${k}">${t} ${num(gs.filter(g=>st(g)===k).length)}</button>`).join('');
+    $('#im_b').innerHTML=list().map(g=>{const a=g.c.map(x=>x.arr).filter(Boolean).sort().pop(),y=g.c[0],w=[...new Set(g.c.map(x=>x.why))],oid=g.c.find(x=>x.oid)?.oid;
+      return `<div class="ditem" data-g="${esc(g.k)}"><div class="rch">${g.m?`<a class="code" href="#m-${g.m}"><b>${esc(g.code)}</b></a>`:`<b class="code">${esc(g.code)}</b>`} ${w.map(v=>`<span class="tag ${IMW[v][1]}">${IMW[v][0]}</span>`).join(' ')} ${a?`<span class="tag st-done">${pdot(a)} 입고</span>`:oid?'<span class="tag">입고 전</span>':''}<span class="rcb">${!g.m?(oid?`<a class="btn sm" style="text-decoration:none" href="#o-${oid}">발주에서 SKU 등록</a>`:''):f.f==='skip'?'<button type="button" class="btn sm" data-s="">다시 넣기</button>':`${f.f==='todo'?'<button type="button" class="btn sm" data-s="done">모두 완료</button>':''}<button type="button" class="btn sm" data-s="skip">작업 안 함</button>`}</span></div>
+      <div class="hint" style="font-size:13px">${[g.nm,g.cat&&CAT[g.cat],y.od&&`외경 ${rcN(y.od)}mm`,y.len&&`${g.cat==='grip'?'길이':'두께'} ${rcN(y.len)}mm`,y.n>1&&`내경 ${y.n}가지`].filter(Boolean).map(esc).join(' · ')}${oid?` · <a href="#o-${oid}">${pdot(y.od1)} 발주</a>`:''}</div>
+      <div class="imcs">${g.c.map(chip).join('')}<span class="hint">${live(g).length?`${live(g).length-left(g).length} / ${live(g).length} 완료`:''}</span></div></div>`}).join('')||`<div class="empty">${f.q?'찾는 제품이 없습니다.':f.f==='todo'?'작업할 신규 제품이 없습니다.':'없습니다.'}</div>`};draw();
+  const set=async(g,xs,s)=>{const o=xs.map(x=>x.st);
+    // 빈 값은 자동 판단으로 되돌림. 직접 넣은 것은 지우면 목록에서 사라지므로 todo로 둠
+    const v=x=>s||(x.why==='manual'?'todo':null);xs.forEach(x=>x.st=v(x));draw();
+    try{for(const p of new Set(xs.map(v)))await rpc('image_task_set',{p_master:g.m,p_colors:xs.filter(x=>v(x)===p).map(x=>x.c),p_status:p})}catch(e){xs.forEach((x,i)=>x.st=o[i]);draw();fail(e)}};
+  $('#im_t').onclick=e=>{const k=e.target.dataset.f;if(k){f.f=k;draw()}};$('#im_q').oninput=e=>{f.q=e.target.value;draw()};
+  $('#im_b').onclick=e=>{const g=G.get(+e.target.closest('[data-g]')?.dataset.g);if(!g)return;const c=e.target.closest('.imc'),b=e.target.closest('[data-s]');
+    if(c){const x=g.c.find(y=>y.c===c.dataset.c);set(g,[x],x.st==='done'?'':'done')}else if(b)set(g,b.dataset.s==='done'?left(g):g.c,b.dataset.s)};
+  $('#im_x').onclick=async e=>{const b=e.target;b.disabled=true;try{await loadXl();const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('신규 이미지 작업',{views:[{state:'frozen',ySplit:1}]});
+      ws.columns=[['제품 코드',20],['이름',44],['구분',14],['색상',16],['외경(mm)',10],['두께·길이(mm)',14],['발주일',12],['입고일',12],['상태',12]].map(([header,width])=>({header,width}));ws.getRow(1).font={bold:true};
+      list().forEach(g=>g.c.forEach(x=>ws.addRow([g.code,g.nm||'',IMW[x.why][0],!x.c||x.c==='-'?'기본':pcn(x.c),x.od===null?null:+x.od,x.len===null?null:+x.len,pdot(x.od1),pdot(x.arr),x.st==='done'?'완료':x.st==='skip'?'작업 안 함':'작업할 것'])));
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download=`신규이미지작업_${today().replace(/-/g,'')}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}catch(x){fail(x)}b.disabled=false}}
 
 // ── 직원 관리 ──
 async function showStaff(){cur.boardId=null;
