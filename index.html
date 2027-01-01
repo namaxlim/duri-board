@@ -28,6 +28,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 
 /* 카페24 사진 등록 */
 .cig{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.cip{width:150px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:6px;font-size:13px}.cip.new{border:2px solid var(--brand);padding:5px}.cip img{display:block;width:100%;height:130px;object-fit:contain;background:#f6f8f8;border-radius:6px}.cip .b{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.cip .b .btn{padding:4px 8px}.cip p{margin:4px 0 0;min-height:18px}
+#in_pdf{border-style:dashed}#in_pdf.over{border-color:var(--brand);background:var(--brand2);box-shadow:0 0 0 3px var(--brand)}
 .cidrop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--sub);font-size:14px;cursor:pointer;background:#fff}.cidrop:hover,.cidrop.over{border-color:var(--brand);color:var(--ink)}.cidrop:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .cibar{position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.cibar span{flex:1 1 200px}
 
@@ -2997,14 +2998,14 @@ async function inPeople(){if(!IN.can||!['ready','done'].includes(IN.tab)){inDraw
     d.rows.forEach(x=>IN.r[soK(x)]=x);IN.rs='ok'}catch(e){if(my!==IN.seq)return;IN.rs='err';IN.re=e.message}
   if($('#in_body'))inDraw()}
 async function showIntl(){cur.boardId=null;view.innerHTML='<div class="empty">불러오는 중…</div>';await inFetch();$('main').classList.add('wide2');IN.off=new Set();IN.on=new Set();IN.r={};IN.rs='';IN.prev={};
-  view.innerHTML=`<div class="top"><h2>판매 주문 (해외)</h2><button class="btn" id="in_sync">지금 새로 가져오기</button>${IN.can?'<button class="btn" id="in_pdf">아마존 납품서 PDF 올리기</button><input type="file" id="in_file" accept="application/pdf,.pdf" multiple hidden>':''}<button class="btn pri" id="in_ep" title="이베이의 미국 외 주문을 엑셀 없이 우체국에 바로 접수합니다"></button><button class="btn" id="in_xl"></button><button class="btn" id="in_rc" title="엑셀 없이 본사 재고에서 빼고 출력완료로 옮깁니다"></button>
-    <div class="desc">이베이와 쇼피파이 주문은 10분마다 들어오고, 아마존 재팬은 납품서 PDF를 올리면 들어옵니다. PDF는 이 컴퓨터에서만 읽고 어디에도 보내지 않습니다. 쇼피파이를 K-Packet으로 보낼 때는 주문 칸에 배송지를 붙여넣어 주세요. 박스를 고르고 통관 정보를 적어 우체국 K-Packet 엑셀을 만드세요. 적은 내용은 자동으로 저장됩니다. 린코스로 보내는 이베이·쇼피파이 주문은 박스와 무게를 적지 않고 ‘린코스 출고’를 누르면 됩니다. 이베이의 미국 외 주문은 엑셀 없이 ‘우체국으로 보내기’로 바로 접수할 수 있습니다.</div></div>
+  view.innerHTML=`<div class="top"><h2>판매 주문 (해외)</h2><button class="btn" id="in_sync">지금 새로 가져오기</button>${IN.can?'<button class="btn" id="in_pdf" title="PDF를 끌어다 놓거나, 눌러서 폴더에서 고르세요 (여러 개 가능)">아마존 납품서 PDF 올리기</button><input type="file" id="in_file" accept="application/pdf,.pdf" multiple hidden>':''}<button class="btn pri" id="in_ep" title="이베이의 미국 외 주문을 엑셀 없이 우체국에 바로 접수합니다"></button><button class="btn" id="in_xl"></button><button class="btn" id="in_rc" title="엑셀 없이 본사 재고에서 빼고 출력완료로 옮깁니다"></button>
+    <div class="desc">이베이와 쇼피파이 주문은 10분마다 들어오고, 아마존 재팬은 납품서 PDF를 이 화면에 끌어다 놓거나 버튼을 눌러 고르면 들어옵니다. PDF는 이 컴퓨터에서만 읽고 어디에도 보내지 않습니다. 쇼피파이를 K-Packet으로 보낼 때는 주문 칸에 배송지를 붙여넣어 주세요. 박스를 고르고 통관 정보를 적어 우체국 K-Packet 엑셀을 만드세요. 적은 내용은 자동으로 저장됩니다. 린코스로 보내는 이베이·쇼피파이 주문은 박스와 무게를 적지 않고 ‘린코스 출고’를 누르면 됩니다. 이베이의 미국 외 주문은 엑셀 없이 ‘우체국으로 보내기’로 바로 접수할 수 있습니다.</div></div>
   <div id="in_err"></div>
   <div class="filters">${Object.keys(INC).length>1?`<select id="in_ch" aria-label="판매처"><option value="">전체 판매처</option>${Object.entries(INC).map(([k,v])=>`<option value="${k}"${k===IN.ch?' selected':''}>${v}</option>`).join('')}</select>`:''}<input id="in_q" placeholder="주문번호·SKU·상품명으로 찾기" value="${esc(IN.q)}" style="flex:1 1 220px"></div>
   <div class="stats" id="in_stats"></div><div class="sobar"><div class="tabs" id="in_tabs"></div><div id="in_sum" style="white-space:nowrap;color:var(--sub);padding-bottom:8px"></div></div>
   <div class="inwrap"><div id="in_body"></div><aside id="in_side" class="inside" aria-label="자주 나가는 물품"></aside></div><datalist id="in_names">${(IN.names||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="in_hs">${(IN.hs||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
   <p class="hint">받는 분 정보는 저장하지 않습니다. 판매처에서 받은 그대로 엑셀에 들어가며, 여기서 적은 내용은 다른 메뉴로 가면 지워집니다. 엑셀을 만든 주문은 ‘출력완료’로 옮겨지며, 자정이 지나면 아직 발송 처리하지 않은 주문만 남습니다. 내려받은 엑셀과 납품서 PDF는 30일 안에 지워 주세요. 상품은 엑셀을 처음 만들 때(린코스 주문은 ‘린코스 출고’를 누를 때) 본사 재고에서 한 번만 빠집니다.</p>`;
-  if($('#in_pdf')){$('#in_pdf').onclick=()=>$('#in_file').click();$('#in_file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)azLoad(f)}}
+  if($('#in_pdf')){$('#in_pdf').onclick=()=>$('#in_file').click();$('#in_file').onchange=e=>{const f=[...e.target.files];e.target.value='';azPut(f)}}
   $('#in_q').oninput=e=>{IN.q=e.target.value;inDraw()};if($('#in_ch'))$('#in_ch').onchange=e=>{IN.ch=e.target.value;inPeople()};
   $('#in_tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){IN.tab=b.dataset.t;inPeople()}};
   const B=$('#in_body');
@@ -3196,6 +3197,13 @@ function azParse(txt){const out=[],bad=[],num0=v=>+v.replace(/,/g,'');
       if(sum+ship!==num0(tot[1]))r.check='상품과 배송비의 합이 총계와 다릅니다. 할인이 있을 수 있으니 신고 금액을 확인해 주세요';
       out.push({r,o:{order_no:no,date:`${dt[1]}-${dt[2].padStart(2,'0')}-${dt[3].padStart(2,'0')}`,item_amount:sum,shipping_fee:ship,payment_amount:num0(tot[1]),items}})}
     catch(x){bad.push(`${no||'주문번호 모름'}: ${typeof x==='string'?x:'읽지 못했습니다'}`)}});return {out,bad}}
+// 끌어다 놓기: 버튼을 조금 벗어나도 되도록 판매 주문 (해외) 화면 어디에 놓아도 받음. 브라우저가 PDF를 열어 적던 내용이 사라지는 것도 막음
+function azPut(fs){const f=[...fs],ok=f.filter(x=>x.type==='application/pdf'||/\.pdf$/i.test(x.name));if(!f.length)return;if(!ok.length)return toast('PDF 파일만 올릴 수 있습니다');
+  if($('#in_pdf').disabled)return toast('앞서 올린 PDF를 읽는 중입니다. 끝난 뒤 다시 올려 주세요');if(ok.length<f.length)toast(`PDF가 아닌 파일 ${f.length-ok.length}개는 뺐습니다`);azLoad(ok)}
+{const on=e=>cur.k==='intl'&&$('#in_pdf')&&[...(e.dataTransfer?.types||[])].includes('Files'),lit=v=>$('#in_pdf')?.classList.toggle('over',v),free=()=>$('#modal').classList.contains('hide');
+  window.addEventListener('dragover',e=>{if(!on(e))return;e.preventDefault();const ok=free()&&!$('#in_pdf').disabled;e.dataTransfer.dropEffect=ok?'copy':'none';lit(ok)});
+  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)lit(false)});
+  window.addEventListener('drop',e=>{if(!on(e))return;e.preventDefault();lit(false);if(free())azPut(e.dataTransfer.files)})}
 async function azLoad(files){const b=$('#in_pdf');b.disabled=true;b.textContent='읽는 중…';let done=0,bad=[];
   try{await Promise.all(Object.values(IN.w));await loadPdf();const got=new Map();
     for(const f of files){let doc=null;try{doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,cMapUrl:PDFJ+'cmaps/',cMapPacked:true}).promise;let t='';
