@@ -111,6 +111,14 @@ main{padding:20px clamp(14px,3vw,36px) 60px;max-width:1100px;width:100%}
 .post h3{margin:0 0 8px;font-size:21px;line-height:1.35}
 .post .meta{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:13px;color:var(--sub);padding-bottom:14px;border-bottom:1px solid var(--line)}
 .post .body{white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 0;min-height:80px}
+.post .body.rt{white-space:normal;line-height:1.6}.rt::after{content:'';display:block;clear:both}
+.rt p,.rt h1,.rt h2,.rt h3,.rt h4,.rt blockquote,.rt pre{margin:0 0 .5em}.rt h1{font-size:24px}.rt h2{font-size:20px}.rt h3{font-size:17px}.rt ul,.rt ol{margin:0 0 .5em;padding-left:1.6em}.rt blockquote{border-left:3px solid var(--line);padding-left:12px;color:var(--sub)}.rt pre{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px}
+.rt figure{margin:0 0 10px;max-width:100%;overflow-x:auto}.rt img,.ptp img{max-width:100%;cursor:zoom-in}.rt img{height:auto!important}.rt .__se__float-left{float:left;margin-right:16px}.rt .__se__float-right{float:right;margin-left:16px}.rt .__se__float-center,.rt .__se__float-center figure{margin-left:auto;margin-right:auto;text-align:center}
+.rt table{border-collapse:collapse;max-width:100%;margin:0 0 10px}.rt td,.rt th{border:1px solid #c9cec6;padding:5px 8px;vertical-align:top}.rt th{background:var(--bg)}
+.ptp{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:0 0 16px}.ptp img{max-height:900px;border:1px solid var(--line);border-radius:6px}
+.ptz{position:fixed;inset:0;z-index:90;background:rgba(10,20,20,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.ptz img{max-width:100%;max-height:100%;background:#fff}.ptz button{position:absolute;top:14px;right:14px}
+#pb_w .sun-editor{border-color:var(--line);border-radius:8px;font-family:inherit}#pb_w [data-command="mirror"]{display:none}#pb_w .sun-editor-editable{font-family:inherit;font-size:15px;line-height:1.6;color:var(--ink)}#pb_w .sun-editor-editable p{margin:0 0 .5em}#pb_w .sun-editor .se-dialog label{margin:0}#pb_w .sun-editor input,#pb_w .sun-editor select{min-height:0}#pb_w.over .sun-editor,.ptf.over{outline:3px solid var(--brand);outline-offset:1px}
+.ptf{border:2px dashed var(--line);border-radius:10px;padding:12px;text-align:center;color:var(--sub);font-size:14px;cursor:pointer;background:#fff}.ptf:hover{border-color:var(--brand)}.ptn{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px;overflow-wrap:anywhere}
 .files{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
 .files button{background:none;border:0;color:var(--brand);text-align:left;padding:4px 0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--line)}
@@ -682,6 +690,7 @@ async function showPost(id){
   const lf=(p.legacy_files||[]).filter(f=>!p.attachments.some(a=>a.filename===f.name&&a.size_bytes===f.size)); // 다시 올린 첨부는 위에 나오므로 뺌
   const mine=p.author_id===S.me.id||canAll();
   p.comments.sort((a,c)=>a.created_at.localeCompare(c.created_at));
+  const rt=await ptView(p.body_html,p.attachments),pic=p.attachments.filter(a=>ptPic(a.filename)&&!rt?.used.has(a.path)),fl=p.attachments.filter(a=>!rt?.used.has(a.path));
   view.innerHTML=`<div class="top"><a href="#b-${p.board_id}" class="btn" style="text-decoration:none">← ${esc(b?.name||'목록')}</a></div>
   <article class="post">
     <h3>${p.is_pinned?'📌 ':''}${esc(p.title)}</h3>
@@ -690,8 +699,9 @@ async function showPost(id){
       ${p.vendor?`<span class="tag vd">${esc(p.vendor.name)}${p.vendor.phone?' · '+esc(p.vendor.phone):''}</span>`:''}
       ${p.channel?`<span class="tag ch">${esc(p.channel.name)}</span>`:''}</div>
     ${p.post_skus.length?`<div id="postSkus" style="padding-top:12px;display:flex;gap:6px;flex-wrap:wrap">${p.post_skus.map(s=>`<button class="tag sku" style="border:0" data-act="skuFind" data-sku="${esc(s.sku_code)}" title="이 SKU 관련 글 모두 보기">${esc(s.sku_code)}</button>`).join('')}</div>`:''}
-    <div class="body">${esc(p.body).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>
-    ${p.attachments.length?`<div class="files">${p.attachments.map(a=>`<button data-act="dl" data-path="${esc(a.path)}" data-name="${esc(a.filename)}">📎 ${esc(a.filename)} <small style="color:var(--sub)">${a.size_bytes?Math.ceil(a.size_bytes/1024).toLocaleString()+'KB':''}</small></button>`).join('')}</div>`:''}
+    ${rt?`<div class="body rt">${rt.html}</div>`:`<div class="body"${!p.body.trim()&&pic.length?' style="min-height:0"':''}>${ptLink(esc(p.body))}</div>`}
+    ${pic.length?`<div class="ptp">${pic.map(a=>`<img data-p="${esc(a.path)}" alt="${esc(a.filename)}">`).join('')}</div>`:''}
+    ${fl.length?`<div class="files">${fl.map(a=>`<button data-act="dl" data-path="${esc(a.path)}" data-name="${esc(a.filename)}">📎 ${esc(a.filename)} <small style="color:var(--sub)">${a.size_bytes?Math.ceil(a.size_bytes/1024).toLocaleString()+'KB':''}</small></button>`).join('')}</div>`:''}
     ${lf.length?`<div class="files"><small style="color:var(--sub)">옛 게시판 첨부 ${lf.length}개 · 파일은 옮기지 않았습니다. 필요하면 파일 이름으로 요청하세요.</small>${lf.map(f=>`<span style="overflow-wrap:anywhere">📎 ${esc(f.name)} <small style="color:var(--sub)">${Math.ceil(f.size/1024).toLocaleString()}KB · ${esc(f.date)}</small></span>`).join('')}</div>`:''}
     ${rel.length?`<div class="files">${rel.map(x=>`<a href="#p-${x.id}">${x.legacy_id===p.legacy_reply_to?'원래 글':'답글'}: ${esc(x.title)}</a>`).join('')}</div>`:''}
     ${mine?`<div class="acts">
@@ -703,6 +713,7 @@ async function showPost(id){
     ${p.comments.map(c=>`<div class="cmt"><div class="h"><b style="color:var(--ink)">${esc(who(c))}</b><span>${fmtFull(c.created_at)}</span>${c.author_id===S.me.id||canAll()?`<button data-act="delCmt" data-id="${c.id}">삭제</button>`:''}</div><div class="b">${esc(c.body)}</div></div>`).join('')}
     <form class="cmtform" id="cmtForm"><textarea id="cmtBody" placeholder="댓글 입력" required></textarea><button class="btn pri">등록</button></form>
   </section>`;
+  ptFill(view.querySelector('.post'),p.attachments).catch(e=>toast('이미지를 불러오지 못했습니다: '+e.message));
   if(p.post_skus.length){sb.from('skus').select('id,sku,name_ko,sku_masters(name_ko)').in('sku',p.post_skus.map(x=>x.sku_code)).then(({data})=>{
     const box=$('#postSkus');if(!box||!data?.length)return;const m=Object.fromEntries(data.map(r=>[r.sku,r]));
     box.querySelectorAll('[data-sku]').forEach(b=>{const r=m[b.dataset.sku];if(!r)return;b.dataset.act='skuOpen';b.dataset.id=r.id;b.title='SKU 정보·재고 보기';b.textContent=`${r.sku} · ${r.name_ko||r.sku_masters?.name_ko||''}`})})}
@@ -710,14 +721,46 @@ async function showPost(id){
     const {error}=await sb.from('comments').insert({post_id:id,body});if(error)return fail(error);showPost(id)};
 }
 
+// ── 본문 편집기와 이미지: 편집기(lib/editor.js, SunEditor)와 안전 검사(lib/purify.js, DOMPurify)는 중국에서도 열리도록 저장소에 둠 ──
+// 이미지는 첨부파일과 같은 비공개 저장소에 있음. posts.body_html에는 주소 대신 <img data-p="파일 경로">만 저장하고, 볼 때마다 1시간짜리 주소를 받음. posts.body에는 검색용 글자만 둠
+const ptPic=n=>/\.(jpe?g|png|gif|webp|bmp)$/i.test(n||''),ptLink=h=>h.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+const PTV='1',ptJs={};const ptLoad=f=>ptJs[f]??=new Promise((ok,no)=>{const e=document.createElement(f.endsWith('.css')?'link':'script');if(f.endsWith('.css')){e.rel='stylesheet';e.href=`lib/${f}?v=${PTV}`}else e.src=`lib/${f}?v=${PTV}`;e.onload=ok;e.onerror=()=>{delete ptJs[f];e.remove();no(new Error('편집기를 불러오지 못했습니다. 새로고침해 주세요'))};document.head.append(e)});
+const PTS=['width','height','min-width','color','background-color','text-align','font-size','font-weight','font-style','text-decoration','text-decoration-line','padding-left','margin-left','line-height','vertical-align'];
+// 허락한 태그와 모양만 남김. 저장할 때와 볼 때 모두 거침
+function ptClean(h){const d=DOMPurify.sanitize(h,{RETURN_DOM:true,ALLOWED_TAGS:['p','div','br','span','strong','b','em','i','u','s','del','strike','sub','sup','h1','h2','h3','h4','h5','h6','ul','ol','li','blockquote','pre','code','hr','a','table','thead','tbody','tfoot','tr','th','td','colgroup','col','caption','figure','figcaption','img','font'],ALLOWED_ATTR:['href','src','alt','style','class','colspan','rowspan','color','data-p'],ADD_URI_SAFE_ATTR:['data-p','colspan','rowspan','color'],ALLOW_DATA_ATTR:false,ALLOWED_URI_REGEXP:/^(?:https?:|mailto:|tel:|blob:|data:image\/|#)/i});
+  d.querySelectorAll('[style]').forEach(e=>{const o=PTS.map(k=>[k,e.style.getPropertyValue(k)]).filter(([,v])=>v&&!/url|expression|var\(/i.test(v));e.removeAttribute('style');o.forEach(([k,v])=>e.style.setProperty(k,v))});
+  d.querySelectorAll('[class]').forEach(e=>{const c=[...e.classList].filter(x=>/^(se-component|se-image-container|__se__float-\w+|__se__\w*list\w*)$/.test(x));c.length?e.className=c.join(' '):e.removeAttribute('class')});
+  d.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener'});return d}
+async function ptView(h,at){if(!h)return null;try{await ptLoad('purify.js')}catch(e){console.error(e);return null} // 못 불러오면 글자만 보여 줌
+  const d=ptClean(h),used=new Set(),ok=new Set(at.map(a=>a.path));d.querySelectorAll('img').forEach(i=>{const p=i.dataset.p;if(p){i.removeAttribute('src');if(ok.has(p))used.add(p);else i.replaceWith('[삭제된 이미지]')}else if(/^https:/i.test(i.getAttribute('src')||''))i.referrerPolicy='no-referrer';else i.remove()});
+  const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT),T=[];while(w.nextNode())if(/https?:\/\//.test(w.currentNode.data)&&!w.currentNode.parentElement.closest('a'))T.push(w.currentNode);T.forEach(t=>{const x=document.createElement('template');x.innerHTML=ptLink(esc(t.data));t.replaceWith(x.content)});
+  return {html:d.innerHTML,used}}
+async function ptUrls(ps){if(!ps.length)return {};const {data,error}=await sb.storage.from(BUCKET).createSignedUrls(ps,3600);if(error)throw error;return Object.fromEntries(data.filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]))}
+async function ptFill(el,at){const L=[...el.querySelectorAll('img[data-p]')];el.addEventListener('click',e=>{const i=e.target.closest?.('.rt img,.ptp img');if(i&&i.src&&!i.closest('a'))ptZoom(i,at)});if(!L.length)return;
+  const u=await ptUrls([...new Set(L.map(i=>i.dataset.p))]);L.forEach(i=>{if(u[i.dataset.p])i.src=u[i.dataset.p];else i.replaceWith('[이미지를 찾을 수 없습니다]')})}
+function ptZoom(i,at){const a=at.find(x=>x.path===i.dataset.p),z=document.createElement('div'),off=()=>{z.remove();removeEventListener('keydown',k);removeEventListener('hashchange',off)},k=e=>{if(e.key==='Escape')off()};z.className='ptz';
+  z.innerHTML=`<img alt="">${a?`<button class="btn" data-act="dl" data-path="${esc(a.path)}" data-name="${esc(a.filename)}">내려받기</button>`:''}`;z.querySelector('img').src=i.src;z.onclick=e=>{if(!e.target.closest('button'))off()};addEventListener('keydown',k);addEventListener('hashchange',off);document.body.append(z)}
+// 옛 글(글자만)을 편집기에 넣을 모양으로, 편집기 내용을 검색용 글자로
+const ptFromText=t=>t.replace(/\r/g,'').split('\n').map(l=>`<p>${ptLink(esc(l)).replace(/^ | (?= )/g,'&nbsp;')||'<br>'}</p>`).join('');
+function ptText(d){let o='';const B=/^(P|DIV|LI|TR|H[1-6]|BLOCKQUOTE|PRE|FIGURE|TABLE|UL|OL)$/,nl=()=>{if(o&&!o.endsWith('\n'))o+='\n'};
+  (function go(n){for(const c of n.childNodes){if(c.nodeType===3)o+=c.data.replace(/[\u200b\ufeff]/g,'').replace(/\u00a0/g,' ');else if(c.nodeType===1){const t=c.tagName;if(t==='BR'){o+='\n';continue}if(B.test(t))nl();const b=o.length;go(c);if(t==='TD'||t==='TH'){o=o.slice(0,b)+o.slice(b).trim().replace(/\n/g,' ')+(c.nextElementSibling?'\t':'')}else if(B.test(t))nl()}}})(d);return o.replace(/[ \t]+\n/g,'\n').trimEnd()}
+// 큰 사진은 긴 쪽 1920px로 줄임. GIF(움직임)와 작은 것은 그대로
+async function ptShrink(f){if(f.type==='image/gif')return f;let b;try{b=await createImageBitmap(f)}catch{throw new Error(`${f.name||'이미지'}: 이 형식은 본문에 넣을 수 없습니다. JPG나 PNG로 바꾸거나 첨부파일로 올려 주세요`)}
+  const M=1920,k=Math.min(1,M/Math.max(b.width,b.height));if(k===1&&f.size<=15e5&&/^image\/(jpeg|png|webp)$/.test(f.type)){b.close();return f}
+  const c=document.createElement('canvas'),x=c.getContext('2d');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);x.imageSmoothingQuality='high';const out=(t,q)=>new Promise(r=>c.toBlob(r,t,q));let o=null;
+  if(f.type==='image/png'){x.drawImage(b,0,0,c.width,c.height);o=await out('image/png')}if(!o||o.size>15e5){x.globalCompositeOperation='source-over';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);o=await out('image/jpeg',.87)}
+  b.close();return new File([o],(f.name||'image').replace(/\.\w+$/,'')+(o.type==='image/png'?'.png':'.jpg'),{type:o.type})}
+
 // ── 글쓰기 / 수정 ──
 async function editPost(id,boardId){
-  let p={title:'',body:'',vendor_id:null,channel_id:null,status:null,due_date:null,post_skus:[],attachments:[]};
-  if(id){const r=await sb.from('posts').select('*,post_skus(sku_code),attachments(id,path,filename)').eq('id',id).single();if(r.error)throw r.error;p=r.data;boardId=p.board_id}
+  let p={title:'',body:'',body_html:null,vendor_id:null,channel_id:null,status:null,due_date:null,post_skus:[],attachments:[]};
+  if(id){const r=await sb.from('posts').select('*,post_skus(sku_code),attachments(id,path,filename,size_bytes)').eq('id',id).single();if(r.error)throw r.error;p=r.data;boardId=p.board_id}
   const b=board(boardId);if(!b){view.innerHTML='<div class="empty">게시판을 찾을 수 없습니다.</div>';return}
   cur.boardId=boardId;
   let skus=p.post_skus.map(s=>s.sku_code);
   if(!id){try{const pf=sessionStorage.getItem('prefillSku');if(pf){skus=[pf];sessionStorage.removeItem('prefillSku')}}catch(e){}}
+  const [rt]=await Promise.all([ptLoad('purify.js').then(()=>ptView(p.body_html,p.attachments)),ptLoad('editor.js'),ptLoad('editor.css')]),was=rt?.used||new Set(),old=p.attachments.filter(a=>!was.has(a.path)),srcs=new Map(),news=[]; // srcs: 편집기 안의 이미지 주소 → 저장된 경로 또는 새 파일
+  const urls=await ptUrls([...was]);
   view.innerHTML=`<div class="top"><h2>${id?'글 수정':'새 글'} · ${esc(b.name)}</h2></div>
   <form class="form" id="pf">
     <label for="pt">제목</label><input id="pt" required maxlength="200" value="${esc(p.title)}">
@@ -728,9 +771,9 @@ async function editPost(id,boardId){
       <div><label for="pd">기한</label><input id="pd" type="date" value="${esc(p.due_date||'')}"></div>`:''}
     </div>
     ${b.use_sku?`<label for="skuIn">관련 SKU</label><div class="skubox" id="skuBox"></div><div class="hint">SKU 코드를 입력하고 Enter 또는 쉼표. 여러 개 가능. SKU 마스터에 등록된 코드는 자동완성됩니다.</div>`:''}
-    <label for="pb">내용</label><textarea id="pb">${esc(p.body)}</textarea>
-    <label for="pfiles">첨부파일 (파일당 50MB까지)</label><input id="pfiles" type="file" multiple>
-    ${p.attachments.length?`<div id="oldFiles" style="margin-top:6px">${p.attachments.map(a=>`<div class="chk"><input type="checkbox" checked data-path="${esc(a.path)}" data-aid="${a.id}" id="af${a.id}"><label for="af${a.id}" style="margin:0;color:var(--ink)">${esc(a.filename)}</label></div>`).join('')}<div class="hint">체크를 풀면 저장할 때 삭제됩니다.</div></div>`:''}
+    <label for="pb">내용</label><div id="pb_w"><textarea id="pb" style="visibility:hidden"></textarea></div><div class="hint">이미지는 끌어다 놓거나 캡처한 뒤 Ctrl+V로 넣으세요. 넣은 이미지를 누르면 크기와 위치를 바꿀 수 있습니다.</div>
+    <label>첨부파일 (파일당 50MB까지)</label><div class="ptf" id="pdrop" tabindex="0" role="button">파일을 여기에 끌어다 놓거나 눌러서 고르세요</div><input id="pfiles" type="file" multiple hidden><div id="pnew"></div>
+    ${old.length?`<div id="oldFiles" style="margin-top:6px">${old.map(a=>`<div class="chk"><input type="checkbox" checked data-path="${esc(a.path)}" data-aid="${a.id}" id="af${a.id}"><label for="af${a.id}" style="margin:0;color:var(--ink)">${esc(a.filename)}</label></div>`).join('')}<div class="hint">체크를 풀면 저장할 때 삭제됩니다.</div></div>`:''}
     <div id="pErr" class="err"></div>
     <div class="acts" style="border:0;margin-top:12px"><a class="btn" href="${id?'#p-'+id:'#b-'+boardId}" style="text-decoration:none">취소</a><button class="btn pri" id="pSave">저장</button></div>
   </form>`;
@@ -742,17 +785,52 @@ async function editPost(id,boardId){
   drawSku();
   if(b.use_sku)sb.from('skus').select('sku,name_ko,sku_masters(name_ko)').order('sku').limit(8000).then(({data})=>{if(!data?.length)return;
     $('#pf').insertAdjacentHTML('beforeend',`<datalist id="skuList">${data.map(r=>`<option value="${esc(r.sku)}">${esc(r.name_ko||r.sku_masters?.name_ko||'')}</option>`).join('')}</datalist>`)});
-  $('#pf').onsubmit=async e=>{e.preventDefault();const btn=$('#pSave');btn.disabled=true;btn.textContent='저장 중…';$('#pErr').textContent='';
+  const ini=document.createElement('div');ini.innerHTML=rt?rt.html:p.body?ptFromText(p.body):'';ini.querySelectorAll('img[data-p]').forEach(i=>{const u=urls[i.dataset.p];if(u){srcs.set(u,i.dataset.p);i.src=u;i.removeAttribute('data-p')}else i.remove()});
+  const ed=DuriEditor.create($('#pb'),{value:ini.innerHTML,width:'100%',height:'auto',minHeight:'320px',defaultTag:'p',resizingBar:false,stickyToolbar:0,attributesWhitelist:{table:'style',tr:'style',td:'style|colspan|rowspan',th:'style|colspan|rowspan',col:'style'},imageUrlInput:false,imageRotation:false,imageMultipleFile:true,imageAccept:'image/*',imageWidth:'auto',linkTargetNewWindow:true,linkProtocol:'https://',fontSize:[12,13,14,15,16,18,20,24,28,32],formats:['p','h1','h2','h3','blockquote','pre'],
+    buttonList:[['undo','redo'],['formatBlock','fontSize'],['bold','underline','italic','strike'],['fontColor','hiliteColor','removeFormat'],['align','list','outdent','indent'],['horizontalRule','table','link','image']]});
+  const Y=()=>ed.core.context.element.wysiwyg,at=(n,o)=>ed.core.setRange(n,o,n,o),pend=()=>{const p=document.createElement('p');p.innerHTML='<br>';Y().append(p);return p};
+  // 이미지를 넣을 자리: 놓은 곳, 아니면 지금 커서. 둘 다 없으면 맨 끝
+  const pic=async(fs,c)=>{const L=[];for(const f of fs){try{const x=await ptShrink(f);srcs.set(URL.createObjectURL(x),x);L.push(x)}catch(e){toast(e.message)}}if(!L.length||!$('#pb_w'))return;
+    let n=c?.startContainer,o=c?.startOffset;if(!n||!Y().contains(n)){const r=getSelection().rangeCount&&getSelection().getRangeAt(0);if(r&&Y().contains(r.startContainer)){n=r.startContainer;o=r.startOffset}}
+    const own=n&&n!==Y()&&(n.nodeType===1?n:n.parentElement).closest('p,h1,h2,h3,h4,h5,h6,li,td,th,pre,blockquote,div:not(.se-component)');if(!own||!Y().contains(own)||own===Y()){n=pend();o=0}at(n,o);
+    await Promise.all(L.map(x=>new Promise(ok=>{const im=new Image();im.onload=im.onerror=ok;im.src=[...srcs].find(([,v])=>v===x)[0]})));ed.insertImage(L)};
+  ed.onImageUploadBefore=(fs,info,core,up)=>{(async()=>{const out=[];for(const f of fs){let u=[...srcs].find(([,v])=>v===f)?.[0];if(!u){try{const x=await ptShrink(f);u=URL.createObjectURL(x);srcs.set(u,x)}catch(e){toast(e.message);continue}}out.push({url:u,name:f.name||'image',size:f.size})}if(out.length)up({result:out});else core.closeLoading()})()};
+  ed.onImageUpload=(t,i,st,info,left)=>{if(st==='create'&&!left&&Y().lastElementChild?.tagName!=='P')pend()}; // 이미지 아래에 이어서 쓸 줄
+  const W=$('#pb_w'),D=$('#pdrop'),hasF=e=>[...(e.dataTransfer?.types||[])].includes('Files'),isP=f=>/^image\//.test(f.type);
+  const drawNew=()=>{$('#pnew').innerHTML=news.map((f,i)=>`<div class="ptn">📎 ${esc(f.name)} <small class="mut">${Math.ceil(f.size/1024).toLocaleString()}KB</small><button type="button" class="btn sm" data-i="${i}">빼기</button></div>`).join('');$('#pnew').querySelectorAll('button').forEach(x=>x.onclick=()=>{news.splice(+x.dataset.i,1);drawNew()})};
+  const addF=fs=>{for(const f of fs){if(!f.size&&!f.type){toast('폴더는 올릴 수 없습니다. 파일을 골라 주세요');continue}if(f.size>52428800){toast(`${f.name}: 50MB를 넘습니다`);continue}news.push(f)}drawNew()};
+  D.onclick=()=>$('#pfiles').click();D.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();D.click()}};$('#pfiles').onchange=e=>{addF([...e.target.files]);e.target.value=''};
+  // 이미지는 놓은 자리에, 다른 파일은 첨부로. 빗나가도 브라우저가 파일을 열어 쓰던 글이 사라지지 않게 막음
+  const F=$('#pf');F.addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();const w=e.target.closest('#pb_w');W.classList.toggle('over',!!w);D.classList.toggle('over',!w)},true);F.addEventListener('dragleave',e=>{if(!F.contains(e.relatedTarget)){W.classList.remove('over');D.classList.remove('over')}});
+  F.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();e.stopPropagation();W.classList.remove('over');D.classList.remove('over');const fs=[...e.dataTransfer.files];if(!e.target.closest('#pb_w'))return addF(fs);
+    const ims=fs.filter(isP),etc=fs.filter(f=>!isP(f));if(etc.length)addF(etc);if(!ims.length)return;pic(ims,document.caretRangeFromPoint?.(e.clientX,e.clientY))},true);
+  W.addEventListener('paste',e=>{const C=e.clipboardData,fs=[...(C?.files||[])],ims=fs.filter(isP);if(!C||!e.target.closest('.se-wrapper'))return;const h=C.getData('text/html'),t=C.getData('text/plain'),d=new DOMParser().parseFromString(h,'text/html'),tb=!!d.querySelector('table');if(!fs.length&&!tb)return;
+    e.preventDefault();e.stopPropagation();d.querySelectorAll('style,script,title,meta').forEach(x=>x.remove()); // 엑셀·워드는 글자와 그림을 함께 줌: 글자가 있으면 글자(표)로 넣음
+    if(d.body.textContent.trim()||tb){const c=ptClean(d.body.innerHTML);c.querySelectorAll('img').forEach(i=>{if(!/^(https:|data:image)/i.test(i.getAttribute('src')||''))i.remove()});c.querySelectorAll('td,th').forEach(x=>{if(!x.textContent.trim()&&!x.querySelector('img'))x.innerHTML='<br>'});ed.insertHTML(c.innerHTML+(tb?'<p><br></p>':''),true);if(!/^P$/.test(Y().lastElementChild?.tagName))pend()}
+    else if(t.trim())ed.insertHTML(ptFromText(t),true);else{pic(ims);addF(fs.filter(f=>!isP(f)))}},true);
+  let pid=id;const gone=new Set();
+  // 편집기 내용을 저장할 모양으로: 새 이미지는 올리고 주소를 경로로 바꿈
+  const pack=async say=>{const raw=document.createElement('div');raw.innerHTML=ptClean(ed.getContents(true)).innerHTML;const L=[...raw.querySelectorAll('img')];let n=0,lost=0;
+    for(const i of L){let u=i.getAttribute('src')||'',v=srcs.get(u);if(!v&&/^(data:image|blob:)/i.test(u)){try{v=await ptShrink(new File([await(await fetch(u)).blob()],'image.png',{type:(u.match(/^data:(image\/[\w+]+)/)||[])[1]||'image/png'}));srcs.set(u,v)}catch{v=null}}
+      if(v instanceof File){say(`이미지 올리는 중… ${++n}`);v=await put(v);srcs.set(u,v)}
+      if(typeof v==='string'){i.removeAttribute('src');i.dataset.p=v}else if(!/^https:/i.test(u)){i.remove();lost++}}
+    const used=new Set([...raw.querySelectorAll('img[data-p]')].map(i=>i.dataset.p));return {html:raw.innerHTML,used,lost}};
+  const put=async f=>{const ext=(f.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase(),path=`${pid}/${crypto.randomUUID()}${ext}`,up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined});if(up.error)throw up.error;
+    const {error}=await sb.from('attachments').insert({post_id:pid,path,filename:f.name,size_bytes:f.size});if(error){await sb.storage.from(BUCKET).remove([path]);throw error}return path};
+  $('#pf').onsubmit=async e=>{e.preventDefault();if(e.target!==$('#pf'))return;const btn=$('#pSave');btn.disabled=true;btn.textContent='저장 중…';$('#pErr').textContent='';
     try{
       if(b.use_sku&&$('#skuIn').value.trim())addSku($('#skuIn').value,true);
-      const row={title:$('#pt').value.trim(),body:$('#pb').value,
+      const row={title:$('#pt').value.trim(),body:ptText(ptClean(ed.getContents(true))),
         vendor_id:b.use_vendor?(+$('#pv').value||null):p.vendor_id,
         channel_id:b.use_channel?(+$('#pc').value||null):p.channel_id,
         status:b.use_status?$('#ps').value:p.status,
         due_date:b.use_status?($('#pd').value||null):p.due_date};
-      let pid=id;
-      if(id){const {error}=await sb.from('posts').update(row).eq('id',id);if(error)throw error}
-      else{const {data,error}=await sb.from('posts').insert({...row,board_id:boardId}).select('id').single();if(error)throw error;pid=data.id}
+      // 새 글은 번호를 먼저 받아야 이미지를 올릴 수 있음. 중간에 실패해도 다시 저장하면 같은 글에 이어서 저장함
+      if(!pid){const {data,error}=await sb.from('posts').insert({...row,board_id:boardId}).select('id').single();if(error)throw error;pid=data.id}
+      const K=await pack(t=>btn.textContent=t);btn.textContent='저장 중…';
+      {const {error}=await sb.from('posts').update({...row,body_html:K.html}).eq('id',pid);if(error)throw error}
+      // 본문에서 지운 이미지의 파일도 지움
+      for(const x of [...was,...[...srcs.values()].filter(v=>typeof v==='string')])if(!K.used.has(x)&&!gone.has(x)){gone.add(x);await sb.storage.from(BUCKET).remove([x]);await sb.from('attachments').delete().eq('path',x).eq('post_id',pid)}
       // SKU 동기화
       const old=p.post_skus.map(s=>s.sku_code);
       const del=old.filter(s=>!skus.includes(s)),add=skus.filter(s=>!old.includes(s));
@@ -762,14 +840,8 @@ async function editPost(id,boardId){
       for(const c of document.querySelectorAll('#oldFiles input[type=checkbox]:not(:checked)')){
         await sb.storage.from(BUCKET).remove([c.dataset.path]);await sb.from('attachments').delete().eq('id',c.dataset.aid)}
       // 첨부 업로드
-      const files=[...$('#pfiles').files];
-      for(const [i,f] of files.entries()){
-        btn.textContent=`업로드 ${i+1}/${files.length}…`;
-        const ext=(f.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase();
-        const path=`${pid}/${crypto.randomUUID()}${ext}`;
-        const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined});if(up.error)throw up.error;
-        const {error}=await sb.from('attachments').insert({post_id:pid,path,filename:f.name,size_bytes:f.size});if(error)throw error}
-      location.hash=`#p-${pid}`;toast('저장했습니다');
+      for(let i=0,n=news.length;news.length;i++){btn.textContent=`업로드 ${i+1}/${n}…`;await put(news[0]);news.shift()}
+      location.hash=`#p-${pid}`;toast(K.lost?`저장했습니다. 가져올 수 없는 이미지 ${K.lost}개는 빠졌습니다. 캡처해서 넣어 주세요`:'저장했습니다');
     }catch(err){$('#pErr').textContent=err.message;btn.disabled=false;btn.textContent='저장'}};
 }
 
