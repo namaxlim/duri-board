@@ -31,6 +31,14 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 .cidrop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--sub);font-size:14px;cursor:pointer;background:#fff}.cidrop:hover,.cidrop.over{border-color:var(--brand);color:var(--ink)}.cidrop:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .cibar{position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.cibar span{flex:1 1 200px}
 
+/* 카페24 신규등록 */
+.cnw #side,.cnw .gsearch{display:none}.cnw #app{grid-template-columns:minmax(0,1fr)}.cnw main{margin:0 auto}
+.cng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}.cng.c4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:800px){.cng,.cng.c4{grid-template-columns:minmax(0,1fr)}}
+.cnf{background:#fff8dc!important;border-color:#e3cf85!important}.cnt{font-size:12px;color:#7a5b00;background:#fff1b8;border-radius:6px;padding:1px 6px}.rq{color:var(--warn)}
+.cnl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0}.cns{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12.5px;line-height:1.4;color:var(--ink);cursor:pointer}.cns:hover{border-color:var(--brand)}.cns[aria-pressed=true]{outline:2px solid var(--brand)}.cns img,.cns>i{width:100%;height:110px;object-fit:contain;background:#fff;border-radius:6px}.cns span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cns small{color:var(--sub);margin-top:auto}
+.cnc{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;margin-bottom:6px}.cnc button{border:0;background:none;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}.cnpv{width:100%;height:340px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cno{display:grid;grid-template-columns:180px minmax(0,1fr) auto;gap:8px;margin:6px 0;align-items:center}@media(max-width:700px){.cno{grid-template-columns:minmax(0,1fr)}}.cntb{width:100%;border-collapse:collapse;background:#fff}.cntb td,.cntb th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}.cntb input{font-size:14px;padding:5px 8px}.cnok{background:#e7f5ee;border:1px solid #9fd0b5;border-radius:10px;padding:12px 16px;margin-bottom:12px;line-height:1.8}
+
 /* 로그인 */
 #auth,#sec{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--side)}
 #auth .card,#sec .card{background:#fff;border-radius:14px;padding:28px;width:min(400px,100%)}
@@ -326,7 +334,6 @@ td.nosku{background:#fff2d6}
       <a class="nav" href="#intl">판매 주문 (해외)</a>
       <a class="nav" href="#report">판매실적리포트</a>
       <a class="nav" href="#listing">리스팅 관리</a>
-      <a class="nav" href="#cimg">카페24 사진 등록</a>
       <a class="nav" href="#seo">채널 SEO 관리</a>
       <a class="nav" href="#stock">채널 재고 점검</a>
     </div></section>
@@ -500,7 +507,7 @@ function renderNav(){
   markNav();
 }
 function markNav(){const h=location.hash;document.querySelectorAll('#side a.nav').forEach(a=>{
-  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#render'&&/^#rd-/.test(h))||(a.getAttribute('href')==='#listing'&&/^#draft/.test(h))||(a.getAttribute('href')==='#cimg'&&/^#cimg-/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#receipts'&&/^#rcn?-/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
+  const bid=a.dataset.b;const on=a.getAttribute('href')===h||(a.getAttribute('href')==='#skus'&&/^#(sku|m)-/.test(h))||(a.getAttribute('href')==='#render'&&/^#rd-/.test(h))||(a.getAttribute('href')==='#listing'&&/^#(draft|cimg|cnew)/.test(h))||(a.getAttribute('href')==='#seo'&&/^#seo-/.test(h))||(a.getAttribute('href')==='#orders'&&/^#(o-|on$|oe-)/.test(h))||(a.getAttribute('href')==='#receipts'&&/^#rcn?-/.test(h))||(a.getAttribute('href')==='#prices'&&/^#pr-/.test(h))||(bid&&(h===`#b-${bid}`||(cur.boardId==bid&&/^#(p|w|e)-/.test(h))));a.classList.toggle('on',!!on)})
   const g=$('#side a.nav.on')?.closest('.mg');if(g)openNav(g)}
 // 왼쪽 메뉴: 큰 제목을 누르면 그 묶음만 펼침. 화면을 옮기면 지금 화면이 있는 묶음이 펼쳐짐
 function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=x===g;x.classList.toggle('open',on);x.querySelector('.mh').setAttribute('aria-expanded',on)})}
@@ -508,7 +515,7 @@ function openNav(g){document.querySelectorAll('#side .mg').forEach(x=>{const on=
 // ── 라우팅 (#b-3, #p-12, #w-3 새글, #e-12 수정) ──
 const cur={boardId:null};
 async function route(){
-  $('main').classList.remove('wide','wide2');
+  $('main').classList.remove('wide','wide2');document.body.classList.remove('cnw');
   $('#side').classList.remove('open');
   const h=location.hash.slice(1)||'dash';const [k,id]=h.split('-');
   $('.gsearch').classList.toggle('off',!['home','mine','search','b','p','w','e'].includes(k));
@@ -528,6 +535,7 @@ async function route(){
     else if(k==='stock')await showStock(id);
     else if(k==='listing')await showListing();
     else if(k==='cimg')await showCimg(id);
+    else if(k==='cnew')await showCnew();
     else if(k==='drafts')await showDrafts();
     else if(k==='draft')await showDraft(id);
     else if(k==='updates')await showUpdates();
@@ -1273,6 +1281,125 @@ async function ciRun(body,msg){if(CI.busy)return;CI.busy=true;const d=CI.d,up=[]
     // 카페24에 일부가 들어갔을 수 있으므로 지금 상태를 다시 읽어 보여 줌. 바꾸기 전에 멈췄으면 고른 사진을 그대로 둠
     if(/까지 바꾼 뒤/.test(k)||body?.action==='undo')await showCimg(d.id).catch(fail);else ciDraw();view.querySelector('.top').insertAdjacentHTML('afterend',`<div class="cserr" role="alert">${esc(k)}</div>`);scrollTo(0,0)}}
   finally{if(up.length)sb.storage.from(BUCKET).remove(up).catch(()=>{})}}
+
+// ── 카페24 신규등록 (#cnew, [리스팅 관리]에서 새 창으로 엶): 사진을 넣으면 비슷한 상품을 찾아 내용을 채움. 카페24에는 서버 함수 cafe24-new가 등록함 ──
+const CN={},CNO={CHINA:'중국 (CHINA)',KOREA:'한국 (KOREA)',JAPAN:'일본 (JAPAN)'},CNS={started:'진행 중',done:'등록함',failed:'일부만 끝남',stopped:'만들지 않고 멈춤'};
+const cnOpen=()=>{const w=Math.min(1320,screen.availWidth),h=Math.min(980,screen.availHeight),p=window.open(location.pathname+'#cnew','duri_cnew',`popup,width=${w},height=${h},left=${(screen.availLeft||0)+Math.round((screen.availWidth-w)/2)},top=${screen.availTop||0}`);if(p)p.focus();else location.hash='cnew'};
+// 비슷한 상품 찾기: 모델은 브라우저 안에서만 돌고 사진을 밖으로 보내지 않음
+const PX={};const pxUn=s=>Int8Array.from(atob(s),c=>c.charCodeAt(0)<<24>>24);
+async function pxReady(){return PX.p||=(async()=>{
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js';s.onload=ok;s.onerror=()=>no(new Error('사진 비교 프로그램을 불러오지 못했습니다'));document.head.append(s)});
+  ort.env.wasm.numThreads=1;const [m,j,d]=await Promise.all([ort.InferenceSession.create('lib/pic.onnx'),fetch('lib/pic-index.json').then(r=>r.json()),sb.from('cafe24_pics').select('product_no,k,v').limit(1000)]);if(d.error)throw d.error;
+  PX.s=m;PX.m=new Map(Object.entries(j).map(([i,[k,v]])=>[i,{k,v:pxUn(v)}]));d.data.forEach(x=>PX.m.set(x.product_no,{k:x.k,v:pxUn(x.v)}))})().catch(e=>{PX.p=null;throw e})}
+async function pxVec(blob){const b=await createImageBitmap(blob),n=224,k=n/Math.max(b.width,b.height),c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n,n);x.imageSmoothingQuality='high';x.drawImage(b,(n-b.width*k)/2,(n-b.height*k)/2,b.width*k,b.height*k);
+  const d=x.getImageData(0,0,n,n).data,t=new Float32Array(3*n*n);for(let i=0;i<n*n;i++)for(let q=0;q<3;q++)t[q*n*n+i]=d[i*4+q]/255;
+  const r=await PX.s.run({x:new ort.Tensor('float32',t,[1,3,n,n])});return Int8Array.from(r.v.data,y=>Math.max(-127,Math.min(127,Math.round(y*203.2))))}
+const pxKey=u=>(u||'').split('/').pop().split('.')[0].slice(0,8);
+// 목록에 새로 생겼거나 사진이 바뀐 상품만 계산해 DB에 넣음
+async function pxNew(){const l=LT.rows.filter(r=>r.i&&PX.m.get(r.p)?.k!==pxKey(r.i)).slice(0,200);
+  for(let i=0;i<l.length;i+=20){const d=await soCall('cafe24-new',{action:'pics',ids:l.slice(i,i+20).map(r=>r.p)}),up=[];
+    for(const [id,url,data] of d.pics){if(!data)continue;try{const v=await pxVec(await (await fetch(data)).blob());PX.m.set(id,{k:pxKey(url),v});up.push({product_no:id,k:pxKey(url),v:btoa(String.fromCharCode(...new Uint8Array(v.buffer)))})}catch(e){console.warn(id,e)}}
+    if(up.length){const {error}=await sb.from('cafe24_pics').upsert(up);if(error)console.warn(error)}}}
+function pxTop(v,n=8){const L=a=>Math.sqrt(a.reduce((s,x)=>s+x*x,0)),a=L(v);return LT.rows.map(r=>{const m=PX.m.get(r.p);if(!m)return null;let s=0;for(let i=0;i<64;i++)s+=v[i]*m.v[i];return [s/a/L(m.v),r]}).filter(Boolean).sort((x,y)=>y[0]-x[0]).slice(0,n)}
+
+const cnEmpty=()=>({name:'',code:'',price:'',retail:'',weight:'',tags:'',summary:'',simple:'',html:'',origin:'',cats:[],opts:[],qty:''});
+async function showCnew(){cur.boardId=null;document.body.classList.add('cnw');$('main').classList.add('wide');view.innerHTML='<div class="empty">준비하는 중…</div>';
+  const [c]=await Promise.all([CN.cats?{cats:CN.cats}:soCall('cafe24-new',{action:'cats'}),!LT.rows||Date.now()-LT.at>6e5?lsLoad():0]);CN.cats=c.cats;if(location.hash!=='#cnew')return;cnReset();await cnLog();cnDraw()}
+function cnReset(){(CI.u||[]).forEach(u=>URL.revokeObjectURL(u));CI.u=[];Object.assign(CN,{req:crypto.randomUUID(),main:null,extra:[],body:[],f:cnEmpty(),from:{},vt:{},tp:null,sim:null,msg:'',busy:false,res:null,open:false,ok:false,own:null})}
+async function cnLog(){const {data,error}=await sb.from('cafe24_new_log').select('*').order('id',{ascending:false}).limit(8);if(error)throw error;CN.log=data}
+const cnCat=n=>{const o=[];for(let c=CN.cats.find(x=>x[0]===n);c;c=CN.cats.find(x=>x[0]===c[1]))o.unshift(c[2]);return o.join(' > ')||`카테고리 ${n}`};
+// 줄글이면 상세페이지 모양으로 바꿈. 빈 줄로 나눈 첫 덩어리는 소개, '- '는 목록, '# '는 소제목
+function cnHtml(s){s=s.trim();if(!s)return '';if(/<[a-z][^>]*>/i.test(s))return s;
+  return `<div class="duri">\n${s.split(/\n\s*\n/).map(b=>{const o=[];let li=[],p=[];const fl=()=>{if(li.length)o.push(`<div class="dr_ul">\n${li.join('\n')}\n</div>`);if(p.length)o.push(`<div class="dr_summary">${p.join('<br>')}</div>`);li=[];p=[]};
+    b.split('\n').forEach(x=>{const t=x.trim(),e=esc(t);if(!t)return;if(/^\[사진\d+\]$/.test(t)){fl();o.push(t)}else if(/^#+\s/.test(t)){fl();o.push(`<div class="dr_well">${esc(t.replace(/^#+\s/,''))}</div>`)}else if(/^[-•·*]\s/.test(t)){if(p.length)fl();li.push(`<li>${esc(t.slice(2).trim())}</li>`)}else{if(li.length)fl();p.push(e)}});fl();return o.join('\n')}).join('\n')}\n</div>`}
+// 비슷한 상품의 본문에서 그 상품의 사진을 뺌
+function cnStrip(h){const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,iframe').forEach(x=>x.remove());d.querySelectorAll('img').forEach(i=>{let p=i.parentElement;i.remove();while(p&&p!==d.body&&!p.textContent.trim()&&!p.querySelector('img')){const q=p.parentElement;p.remove();p=q}});return d.body.innerHTML.trim()}
+const cnCombo=()=>{const o=cnOpts();return o.length?o.reduce((a,x)=>a.flatMap(y=>x.values.map(v=>[...y,v])),[[]]):[]};
+const cnOpts=()=>CN.f.opts.map(o=>({name:o.name.trim(),values:[...new Set(o.values.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))]})).filter(o=>o.name||o.values.length);
+// 옵션 SKU: 비슷한 상품과 옵션 값이 같으면 그 뒷부분을, 아니면 괄호 안 글자를 붙임
+function cnSku(v){const k=v.join('\u0001'),t=CN.tp?.suf?.[k],c=CN.f.code.trim();if(!c)return '';if(t!=null)return c+t;const p=v.map(x=>x.match(/\(([A-Za-z0-9-]+)\)\s*$/)?.[1]);return p.every(Boolean)?c+'-'+p.join('-'):''}
+const cnRow=v=>{const k=v.join('\u0001'),e=CN.vt[k]||{},t=CN.tp?.vr?.[k];return {k,v,sku:e.sku??cnSku(v),add:e.add??(t?String(t.add):'0'),qty:e.qty??''}};
+async function cnSim(){const my=CN.req,say=m=>{CN.msg=m;const b=$('#cn_msg');if(b)b.textContent=m};CN.sim=null;cnSimDraw();
+  try{say('사진과 비슷한 상품을 찾는 중… 처음에는 프로그램을 받느라 20초쯤 걸릴 수 있습니다.');await pxReady();await pxNew().catch(e=>console.warn(e));if(my!==CN.req||!CN.main)return;CN.sim=pxTop(await pxVec(CN.main.f));say('');cnSimDraw();if(CN.sim[0])await cnUse(CN.sim[0][1].p)}
+  catch(e){console.error(e);say('비슷한 상품을 자동으로 찾지 못했습니다. 아래에서 상품명이나 MASTER로 찾아 주세요. ('+(e.message||e)+')')}}
+async function cnUse(p){const my=CN.req;CN.pick=p;cnSimDraw();const {t}=await soCall('cafe24-new',{action:'template',id:p});if(my!==CN.req||CN.pick!==p)return;const c=t.code||'',f=CN.f;
+  t.suf={};t.vr={};t.variants.forEach(v=>{const k=v.v.join('\u0001');t.vr[k]=v;if(c&&v.sku?.startsWith(c+'-'))t.suf[k]=v.sku.slice(c.length)});CN.tp=t;
+  const v={name:t.name,price:String(t.price||''),retail:t.retail?String(t.retail):'',weight:String(Number(t.weight)||''),tags:t.tags.join(', '),summary:t.summary,simple:t.simple,html:cnStrip(t.html),origin:JSON.stringify(t.origin),cats:t.cats.filter(n=>CN.cats.some(x=>x[0]===n)),opts:t.options.map(o=>({name:o.name,values:o.values.join(', ')}))};
+  // 직접 적은 칸은 그대로 두고, 비어 있거나 앞서 가져온 칸만 채움
+  for(const k in v)if(CN.from[k]||(Array.isArray(f[k])?!f[k].length:!f[k])){f[k]=v[k];CN.from[k]=Array.isArray(v[k])?v[k].length>0:!!v[k]}
+  CN.ok=false;const y=scrollY;cnDraw();scrollTo(0,y)}
+function cnSimDraw(){const b=$('#cn_sim');if(!b)return;b.innerHTML=(CN.sim||[]).map(([s,r],i)=>`<button type="button" class="cns" data-p="${esc(r.p)}" aria-pressed="${CN.pick===r.p}">${lsImg(r.i)}<span>${esc(r.t)}</span><small>${i?'':'가장 비슷함 · '}${num(r.p0)}원</small></button>`).join('')}
+const cnPic=(x,g,i,n)=>`<div class="cip"><img src="${x.src}" alt=""><p>${g==='main'?'':g==='body'?`[사진${i+1}]`:`${i+1}번`}</p><div class="b">${g==='main'?'':`<button type="button" class="btn sm" data-a="l" data-g="${g}" data-i="${i}"${i?'':' disabled'} aria-label="앞으로">◀</button><button type="button" class="btn sm" data-a="r" data-g="${g}" data-i="${i}"${i<n-1?'':' disabled'} aria-label="뒤로">▶</button>`}<button type="button" class="btn sm" data-a="d" data-g="${g}" data-i="${i}">빼기</button></div></div>`;
+function cnDraw(){const f=CN.f,fr=k=>CN.from[k]?' cnf':'',tg=k=>CN.from[k]?'<span class="cnt">가져온 내용</span>':'',lb=(k,t,req)=>`<label for="cn_${k}">${t}${req?' <b class="rq">*</b>':''} ${tg(k)}</label>`,inp=(k,t,a='',req)=>`<div>${lb(k,t,req)}<input id="cn_${k}" data-k="${k}" class="${fr(k)}" value="${esc(f[k])}" ${a}></div>`,
+    drop=(g,t)=>`<div class="cidrop" tabindex="0" role="button" data-drop="${g}">${t}</div>`,oz=[...new Set([...Object.keys(CNO).map(x=>JSON.stringify(['E',1800,x])),f.origin].filter(Boolean))],ot=o=>{const a=JSON.parse(o);return CNO[a[2]]||a[2]||`비슷한 상품과 같게 (${a[0]}-${a[1]})`};
+  const tree=(p,d)=>CN.cats.filter(c=>c[1]===p&&d<5).map(c=>`<option value="${c[0]}">${'　'.repeat(d)}${esc(c[2])}</option>${tree(c[0],d+1)}`).join('');
+  view.innerHTML=`<div class="top"><h2>카페24 신규등록</h2><button type="button" class="btn" id="cn_new">새로 시작</button><div class="desc">대표 사진을 넣으면 비슷한 카페24 상품을 찾아 내용을 채웁니다. 직접 적은 칸은 바뀌지 않습니다.</div></div>
+  ${CN.res?`<div class="cnok" role="status"><b>카페24에 등록했습니다. 상품번호 ${esc(CN.res.no)}</b> (${CN.res.open?'판매 중':'판매 안 함 상태'})<br>${CN.res.warn.map(w=>`<span class="lsl">${esc(w)}</span><br>`).join('')}<a ${lsA('cafe24',{id:CN.res.no})}>상품 보기 · 수정</a> · <a href="#cimg-${esc(CN.res.no)}" target="_blank">사진 바꾸기</a>${CN.res.open?'':' · 확인한 뒤 카페24 관리자에서 진열과 판매를 켜 주세요'}</div>`:''}
+  <h3>1. 사진</h3><div class="cng"><div><label>대표 사진 <b class="rq">*</b></label><div class="cig">${CN.main?cnPic(CN.main,'main',0,1):''}</div>${drop('main','대표 사진 1장을 끌어 놓거나 눌러서 고르세요')}</div>
+    <div><label>추가 사진 ${CN.extra.length}장</label><div class="cig">${CN.extra.map((x,i)=>cnPic(x,'extra',i,CN.extra.length)).join('')}</div>${drop('extra','추가 사진 (여러 장 가능, 20장까지)')}</div></div>
+  <h3>2. 비슷한 상품</h3><p class="hint" id="cn_msg" role="status">${esc(CN.msg||(CN.main?'다른 상품이 더 비슷하면 눌러서 바꾸세요.':'대표 사진을 넣으면 여기에 나옵니다.'))}</p><div id="cn_sim" class="cnl"></div>
+    <div class="filters"><input id="cn_q" placeholder="직접 찾기: 상품명·MASTER·상품번호" aria-label="비슷한 상품 직접 찾기" style="flex:1 1 100%"></div><div id="cn_ql" class="cnl"></div>
+    ${CN.tp?`<p>내용을 가져온 상품: <a ${lsA('cafe24',{id:CN.tp.id})}><b>${esc(CN.tp.name)}</b></a></p>`:''}
+  <h3>3. 상품 내용</h3><div class="cng">${inp('name','상품명','maxlength="250"',1)}${inp('code','상품코드 (MASTER)','maxlength="40" placeholder="예: W25-SP" autocomplete="off"',1)}</div>
+    <div class="cng c4">${inp('price','판매가 (원)','inputmode="numeric"',1)}${inp('retail','소비자가 (원)','inputmode="numeric" placeholder="없으면 비워 두세요"')}${inp('weight','무게 (카페24 단위)','inputmode="decimal"')}
+      <div>${lb('origin','원산지',1)}<select id="cn_origin" data-k="origin" class="${fr('origin')}"><option value="">고르세요</option>${oz.map(o=>`<option value="${esc(o)}"${o===f.origin?' selected':''}>${esc(ot(o))}</option>`).join('')}</select></div></div>
+    <label for="cn_cat">카테고리 <b class="rq">*</b> ${tg('cats')}</label><div class="cnc${fr('cats')}">${f.cats.map(n=>`<span class="tag">${esc(cnCat(n))} <button type="button" data-cx="${n}" aria-label="${esc(cnCat(n))} 빼기">×</button></span>`).join('')||'<span class="hint">아직 없습니다</span>'}</div><select id="cn_cat"><option value="">카테고리 더하기</option>${tree(1,0)}</select>
+    <div class="cng">${inp('summary','요약 설명','maxlength="255"')}${inp('tags','검색어 (쉼표로 나눔)')}</div>
+  <h3>4. 본문</h3><div class="cng"><div>${lb('html','문구 (줄글이나 HTML)')}<textarea id="cn_html" data-k="html" class="${fr('html')}" style="min-height:340px">${esc(f.html)}</textarea><p class="hint">줄글을 붙여 넣으면 상세페이지 모양으로 바꿉니다. ‘- ’로 시작하면 목록, ‘# ’로 시작하면 소제목입니다. 사진을 넣을 자리에 [사진1]처럼 적으세요. 적지 않은 사진은 맨 아래에 붙습니다.</p></div>
+    <div><label>미리보기</label><iframe id="cn_pv" title="본문 미리보기" sandbox="allow-same-origin" class="cnpv"></iframe></div></div>
+    <label>본문 사진 ${CN.body.length}장</label><div class="cig">${CN.body.map((x,i)=>cnPic(x,'body',i,CN.body.length)).join('')}</div>${drop('body','본문에 들어갈 사진 (여러 장 가능, 20장까지)')}
+  <h3>5. 옵션과 수량 ${tg('opts')}</h3><div id="cn_opt"></div>
+  <div class="cibar" style="display:block"><div class="err" id="cn_err" role="alert"></div>${CN.tp?`<label class="chk"><input type="checkbox" id="cn_chk"${CN.ok?' checked':''}> 가져온 내용(노란 칸)을 이 상품에 맞게 모두 확인했습니다</label>`:''}
+    <label class="chk"><input type="radio" name="cn_open" value="0"${CN.open?'':' checked'}> 판매 안 함으로 등록 (손님에게 안 보임, 확인한 뒤 카페24에서 켬)</label><label class="chk"><input type="radio" name="cn_open" value="1"${CN.open?' checked':''}> 바로 판매 시작</label>
+    <button type="button" class="btn pri" id="cn_go" style="margin-top:8px"${CN.res?' disabled':''}>${CN.res?'등록 완료':'카페24에 등록'}</button></div>
+  <h3>등록 기록</h3>${CN.log.map(l=>`<div class="ditem"><b>${fmtFull(l.created_at)}</b> <span class="tag ${l.state==='done'?'st-done':l.state==='failed'?'st-todo':''}">${CNS[l.state]}</span> ${l.product_no?`<a ${lsA('cafe24',{id:l.product_no})}>${esc(l.name)}</a> · 상품번호 ${esc(l.product_no)}`:esc(l.name)}${(l.warn||[]).concat(l.error||[]).map(w=>`<div class="lsl">${esc(w)}</div>`).join('')}</div>`).join('')||'<p class="hint">아직 없습니다.</p>'}<input type="file" id="cn_in" accept="image/*" class="hide">`;
+  cnSimDraw();cnOptDraw();cnPv();cnBind()}
+function cnPv(){const p=$('#cn_pv');if(!p)return;let h=cnHtml(CN.f.html),r='';CN.body.forEach((x,i)=>{const d=`<div class="dr_img"><img src="${x.src}"></div>`,k=`[사진${i+1}]`;if(h.includes(k))h=h.split(k).join(d);else r+=d});
+  p.srcdoc=`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src blob: https:;style-src 'unsafe-inline'"><style>body{font:15px/1.8 sans-serif;color:#333;margin:12px;word-break:keep-all}img{max-width:100%}.dr_summary,.dr_spec,.dr_ul{margin:0 0 16px}.dr_ul{padding-left:20px}.dr_spec{background:#f5f6f7;padding:10px}.dr_well{font-weight:700;font-size:18px;border-bottom:2px solid #333;margin:22px 0 12px}.dr_img{text-align:center;margin:12px 0}</style>${h}${r}`}
+function cnOptDraw(){const b=$('#cn_opt');if(!b)return;const o=CN.f.opts,l=cnCombo(),rows=l.slice(0,150).map(cnRow);
+  b.innerHTML=`${o.map((x,i)=>`<div class="cno"><input data-on="${i}" value="${esc(x.name)}" placeholder="옵션 이름 (예: 색상)" aria-label="옵션 이름 ${i+1}"><input data-ov="${i}" class="${CN.from.opts?'cnf':''}" value="${esc(x.values)}" placeholder="값을 쉼표로 나눠 적으세요 (예: 골드(G), 실버(S))" aria-label="옵션 값 ${i+1}"><button type="button" class="btn sm" data-ox="${i}">빼기</button></div>`).join('')}
+  ${o.length<3?'<button type="button" class="btn sm" id="cn_oa">옵션 더하기</button>':''}
+  ${l.length?`<div class="filters" style="margin-top:10px"><label style="margin:0;align-self:center" for="cn_qa">모든 수량을</label><input id="cn_qa" inputmode="numeric" style="width:90px;flex:none"><button type="button" class="btn sm" id="cn_qb">개로</button><span class="hint" style="align-self:center;margin:0">조합 ${num(l.length)}개${l.length>150?' (150개까지만 됩니다)':''}</span></div>
+  <div class="scroll"><table class="cntb"><thead><tr><th>옵션</th><th>SKU</th><th>추가금 (원)</th><th>수량</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-r="${i}"><td>${esc(r.v.join(' / '))}</td><td><input data-v="sku" value="${esc(r.sku)}" aria-label="SKU" maxlength="40"></td><td><input data-v="add" value="${esc(r.add)}" inputmode="numeric" aria-label="추가금"></td><td><input data-v="qty" value="${esc(r.qty)}" inputmode="numeric" aria-label="수량"></td></tr>`).join('')}</tbody></table></div>`:`<div style="max-width:200px"><label for="cn_qty">수량 <b class="rq">*</b></label><input id="cn_qty" data-k="qty" inputmode="numeric" value="${esc(CN.f.qty)}"></div>`}`;
+  const re=()=>{delete CN.from.opts;cnOptDraw()};
+  b.querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{o[+x.dataset.on].name=x.value;re()});b.querySelectorAll('[data-ov]').forEach(x=>x.onchange=()=>{o[+x.dataset.ov].values=x.value;re()});b.querySelectorAll('[data-ox]').forEach(x=>x.onclick=()=>{o.splice(+x.dataset.ox,1);re()});
+  const a=$('#cn_oa');if(a)a.onclick=()=>{o.push({name:'',values:''});re()};b.querySelectorAll('[data-v]').forEach(x=>x.oninput=()=>{const r=rows[+x.closest('tr').dataset.r];(CN.vt[r.k]||={})[x.dataset.v]=x.value.trim()});
+  const q=$('#cn_qb');if(q)q.onclick=()=>{const v=$('#cn_qa').value.trim();if(!/^\d+$/.test(v))return toast('수량을 숫자로 적어 주세요');rows.forEach(r=>(CN.vt[r.k]||={}).qty=v);cnOptDraw()};const y=$('#cn_qty');if(y)y.oninput=()=>CN.f.qty=y.value}
+function cnBind(){const re=()=>{const y=scrollY;cnDraw();scrollTo(0,y)};
+  const put=async(g,fs)=>{const l=[...fs].filter(f=>f.type.startsWith('image/'));if(!l.length)return toast('사진 파일을 골라 주세요');if(g==='main')l.length=1;else if(CN[g].length+l.length>20)return toast('20장까지 넣을 수 있습니다');
+    try{const o=[];for(const f of l)o.push(ciFile(await ciPrep(f)));if(g==='main'){CN.main=o[0];re();cnSim()}else{CN[g].push(...o);re()}}catch(e){fail(e)}},pick=g=>{const f=$('#cn_in');f.multiple=g!=='main';f.value='';f.onchange=()=>put(g,f.files);f.click()};
+  view.querySelectorAll('[data-drop]').forEach(b=>{const g=b.dataset.drop;b.onclick=()=>pick(g);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g)}};b.ondragover=e=>{e.preventDefault();b.classList.add('over')};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();put(g,e.dataTransfer.files)}});
+  view.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const {a,g}=b.dataset,i=+b.dataset.i,l=CN[g];if(g==='main')CN.main=null;else if(a==='d')l.splice(i,1);else{const j=i+(a==='l'?-1:1);[l[i],l[j]]=[l[j],l[i]]}re()});
+  let t;view.querySelectorAll('[data-k]').forEach(x=>{if(x.id==='cn_qty')return;x.oninput=()=>{const k=x.dataset.k;CN.f[k]=x.value;if(CN.from[k]){delete CN.from[k];x.classList.remove('cnf');view.querySelector(`label[for="${x.id}"] .cnt`)?.remove()}if(k==='html'){clearTimeout(t);t=setTimeout(cnPv,400)}if(k==='code')cnOptDraw()}});
+  $('#cn_cat').onchange=e=>{const n=+e.target.value;if(n&&!CN.f.cats.includes(n)){CN.f.cats.push(n);let p=CN.cats.find(x=>x[0]===n)?.[1];while(p>1){if(!CN.f.cats.includes(p))CN.f.cats.push(p);p=CN.cats.find(x=>x[0]===p)?.[1]}}delete CN.from.cats;re()};
+  view.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{CN.f.cats=CN.f.cats.filter(n=>n!==+b.dataset.cx);delete CN.from.cats;re()});
+  const use=e=>{const b=e.target.closest('[data-p]');if(b)cnUse(b.dataset.p).catch(fail)};$('#cn_sim').onclick=use;$('#cn_ql').onclick=use;
+  $('#cn_q').oninput=e=>{const q=e.target.value.trim().toLowerCase(),l=q.length>1?LT.rows.filter(r=>[r.t,r.p,...(r.m||[])].join(' ').toLowerCase().includes(q)).slice(0,8):[];$('#cn_ql').innerHTML=l.map(r=>`<button type="button" class="cns" data-p="${esc(r.p)}">${lsImg(r.i)}<span>${esc(r.t)}</span><small>${num(r.p0)}원</small></button>`).join('')};
+  const c=$('#cn_chk');if(c)c.onchange=()=>CN.ok=c.checked;view.querySelectorAll('[name=cn_open]').forEach(r=>r.onchange=()=>CN.open=r.value==='1');
+  $('#cn_new').onclick=()=>{if(CN.res||!cnDirty()||confirm('적은 내용을 지우고 새로 시작할까요?')){cnReset();cnDraw();scrollTo(0,0)}};$('#cn_go').onclick=()=>cnGo().catch(fail)}
+const cnDirty=()=>!CN.res&&!!(CN.main||CN.extra?.length||CN.body?.length||CN.f?.name||CN.f?.html);
+window.addEventListener('beforeunload',e=>{if(cur.k==='cnew'&&(CN.busy||cnDirty()))e.preventDefault()});
+function cnCheck(){const f=CN.f,n=s=>Number(String(s).replace(/[,\s원]/g,'')),o=cnOpts(),rows=cnCombo().map(cnRow),q=s=>/^\d{1,4}$/.test(String(s).trim()),code=f.code.trim(),tc=CN.tp?.code,has=(s,c)=>c&&c.length>3&&new RegExp('(^|[^A-Za-z0-9-])'+c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Za-z0-9-])').test(s);
+  if(!CN.main)return '대표 사진을 넣어 주세요';if(!f.name.trim())return '상품명을 적어 주세요';if(!/^[A-Za-z0-9._\/,-]+$/.test(code))return '상품코드(MASTER)를 영문, 숫자, 줄표로 적어 주세요';
+  if(tc&&code===tc)return '상품코드가 비슷한 상품과 같습니다. 새 상품의 코드를 적어 주세요';if(CN.tp&&f.name.trim()===CN.tp.name.trim()||has(f.name,tc))return '상품명에 비슷한 상품의 이름이나 코드가 남아 있습니다';if(has(f.html,tc))return `본문에 비슷한 상품의 코드(${tc})가 남아 있습니다`;
+  if(!(n(f.price)>0))return '판매가를 적어 주세요';if(f.retail&&!(n(f.retail)>=0))return '소비자가를 확인해 주세요';if(f.weight&&!(n(f.weight)>=0))return '무게를 확인해 주세요';if(!f.origin)return '원산지를 골라 주세요';if(!f.cats.length)return '카테고리를 골라 주세요';
+  if(o.some(x=>!x.name||!x.values.length))return '옵션 이름과 값을 모두 적어 주세요';if(rows.length>150)return '옵션 조합은 150개까지입니다';
+  for(const r of rows){if(!/^[A-Za-z0-9._\/-]{1,40}$/.test(r.sku))return `SKU를 적어 주세요: ${r.v.join(' / ')}`;if(!/^-?\d+$/.test(r.add||'0'))return `추가금을 확인해 주세요: ${r.v.join(' / ')}`;if(!q(r.qty))return `수량을 적어 주세요: ${r.v.join(' / ')}`}
+  if(new Set(rows.map(r=>r.sku)).size!==rows.length)return '같은 SKU가 두 번 들어 있습니다';if(!rows.length&&!q(f.qty))return '수량을 적어 주세요';if(CN.tp&&!CN.ok)return '가져온 내용을 확인했다는 칸에 체크해 주세요';return ''}
+async function cnGo(){if(CN.busy||CN.res)return;const E=$('#cn_err'),m=cnCheck();E.textContent=m;if(m)return;const f=CN.f,rows=cnCombo().map(cnRow),skus=rows.length?rows.map(r=>r.sku):[f.code.trim()];
+  const {data:have,error}=await sb.from('skus').select('sku').in('sku',skus);if(error)return fail(error);const miss=skus.filter(s=>!have.some(x=>x.sku===s));
+  modal(`<h3>카페24에 새 상품을 등록할까요?</h3><p><b>${esc(f.name)}</b><br>${esc(f.code)} · ${num(Number(f.price.replace(/[,\s원]/g,'')))}원 · ${rows.length?`옵션 ${num(rows.length)}개`:'옵션 없음'} · 사진 ${1+CN.extra.length+CN.body.length}장</p>${miss.length?`<p class="lsl">업무게시판에 아직 없는 SKU ${num(miss.length)}개: ${esc(miss.slice(0,5).join(', '))}${miss.length>5?' 외':''}. 등록은 되지만 [제품]에도 SKU를 만들어야 재고와 연결됩니다.</p>`:''}<p class="hint">${CN.open?'등록이 끝나면 쇼핑몰에 바로 보입니다.':'손님에게 보이지 않는 상태로 등록합니다.'}</p><div class="row"><button class="btn" id="ciX">닫기</button><button class="btn pri" id="ciY">등록</button></div>`);
+  $('#ciX').onclick=closeModal;$('#ciY').onclick=()=>{closeModal();cnSend(rows).catch(fail)}}
+async function cnSend(rows){if(CN.busy)return;CN.busy=true;const f=CN.f,n=s=>Number(String(s||0).replace(/[,\s원]/g,'')),t=CN.tp,b=$('#cn_go'),up=[];b.disabled=true;
+  const put=async x=>{const e={'image/png':'png','image/gif':'gif'}[x.f.type]||'jpg',path=`cafe24/new/${CN.req}/${crypto.randomUUID()}.${e}`,{error}=await sb.storage.from(BUCKET).upload(path,x.f,{contentType:x.f.type});if(error)throw error;up.push(path);return path};
+  try{b.textContent='사진을 올리는 중…';const main=await put(CN.main),extra=[],body=[];for(const x of CN.extra)extra.push(await put(x));for(const x of CN.body)body.push(await put(x));b.textContent='카페24에 등록하는 중…';
+    const r=await soCall('cafe24-new',{action:'create',req:CN.req,open:CN.open,main,extra,body,qty:rows.length?undefined:n(f.qty),options:cnOpts(),variants:rows.map(r=>({v:r.v,sku:r.sku,add:n(r.add),qty:n(r.qty)})),
+      product:{name:f.name.trim(),code:f.code.trim(),price:n(f.price),retail:n(f.retail),weight:n(f.weight),cats:f.cats,origin:JSON.parse(f.origin),tags:f.tags.split(',').map(x=>x.trim()).filter(Boolean),summary:f.summary,simple:f.simple,html:cnHtml(f.html),brand:t?.brand,maker:t?.maker,supplier:t?.supplier,trend:t?.trend}});
+    CN.res=r;toast('카페24에 등록했습니다');sb.functions.invoke('sync-cafe24-stock',{method:'POST',body:{}}).catch(()=>{});await cnLog();cnDraw();scrollTo(0,0)}
+  catch(e){const m=e.message||String(e);await cnLog().catch(()=>{});const made=CN.log.find(l=>l.req===CN.req&&(l.product_no||l.state==='started'));
+    // 상품이 만들어졌거나 결과를 모르면 같은 번호로 막아 두 번 등록되지 않게 함. 만들기 전에 멈췄으면 새 번호로 다시 누를 수 있음
+    if(!made)CN.req=crypto.randomUUID();cnDraw();$('#cn_err').textContent=m+(made?' 다시 누르지 말고 아래 등록 기록과 카페24 상품 목록을 확인해 주세요.':'')}
+  finally{CN.busy=false;if(up.length)sb.storage.from(BUCKET).remove(up).catch(()=>{})}}
 
 // ── 입고확인서 (목록 #receipts, 발주를 골라 만들기 #rcn-발주번호, 작성·보기 #rc-번호) · 신규 이미지 작업 (#newimg) ──
 // 작성 중에는 재고에 영향이 없고, [입고 확정]을 누를 때 정상 수량만 본사 재고에 더함 (DB sql/049_receipts.sql)
@@ -2332,7 +2459,7 @@ async function showListing(){cur.boardId=null;$('main').classList.add('wide');
   if(!LT.rows||Date.now()-LT.at>6e5){view.innerHTML='<div class="empty">판매처 상품을 비교하는 중…</div>';await lsLoad()}
   if((location.hash||'').slice(1)!=='listing')return;
   const f=LT.f,o=(m,v)=>Object.entries(m).map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('');
-  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><a class="btn" href="#drafts" style="text-decoration:none">새 리스팅 초안 ${num([...LT.dr.values()].filter(s=>s!=='done').length)}</a><a class="btn" href="#updates" style="text-decoration:none">업데이트 ${num(LT.up.size)}</a><button class="btn" id="ls_xl">엑셀로 내려받기</button>
+  view.innerHTML=`<div class="top"><h2>리스팅 관리</h2><button type="button" class="btn pri" id="ls_new">카페24 신규등록</button><a class="btn" href="#drafts" style="text-decoration:none">새 리스팅 초안 ${num([...LT.dr.values()].filter(s=>s!=='done').length)}</a><a class="btn" href="#updates" style="text-decoration:none">업데이트 ${num(LT.up.size)}</a><button class="btn" id="ls_xl">엑셀로 내려받기</button>
     <div class="desc">카페24 상품을 기준으로, 다른 판매처에 올라가 있는지 비교합니다. 줄을 누르면 옵션별로 볼 수 있습니다. 상품명이나 [등록]을 누르면 [상품 보기]와 [상품 수정] 중에서 골라 새 창으로 엽니다. 아직 없는 판매처에 새로 올리려면 [초안 요청]을, 카페24에서 고친 사진·설명을 다른 판매처에도 맞추려면 [업데이트 요청]을 누르세요.</div></div>
   <div class="lssum" id="ls_sum"></div>
   <div class="tabs" id="ls_tabs"></div>
@@ -2344,7 +2471,7 @@ async function showListing(){cur.boardId=null;$('main').classList.add('wide');
   <div class="scroll pbox"><table class="lstab"><thead><tr><th>카페24 상품</th>${Object.values(LSC).map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody id="ls_body"></tbody></table></div>
   <nav class="pager" id="ls_pager" aria-label="페이지"></nav>
   <p class="hint" id="ls_at"></p>`;
-  const go=()=>{f.page=1;LT.open=null;lsDraw()};
+  const go=()=>{f.page=1;LT.open=null;lsDraw()};$('#ls_new').onclick=cnOpen;
   $('#ls_q').oninput=e=>{f.q=e.target.value;go()};
   [['cat','#ls_cat'],['ch','#ls_ch'],['st','#ls_st']].forEach(([k,s])=>$(s).onchange=e=>{f[k]=e.target.value;if(k!=='cat')f.tab='main';go()});
   $('#ls_ps').onchange=e=>{try{localStorage.setItem('duri_sku_page',e.target.value)}catch{}go()};
@@ -2389,7 +2516,7 @@ function lsDraw(){const f=LT.f,main=LT.rows.filter(lsTabs.main[1]);
   $('#ls_tabs').innerHTML=Object.entries(lsTabs).map(([k,[t,g]])=>`<button class="tab${f.tab===k?' on':''}" data-t="${k}">${t} ${num(LT.rows.filter(g).length)}</button>`).join('');
   const list=lsShown(),shown=skPage(list,f,'#ls_pager');
   $('#ls_body').innerHTML=shown.map(r=>`<tr data-row="${esc(r.p)}" class="lsr"><td><div class="lsc">${lsImg(r.i)}<div><a ${lsA('cafe24',{id:r.p})}>${esc(r.t)}</a>${r.st==='active'?'':' <span class="tag st-todo">'+csStatus({status:r.st})+'</span>'}
-      <div class="hint" style="margin:0">${r.m?`<span class="code">${esc(r.m.slice(0,3).join(', '))}${r.m.length>3?` 외 ${r.m.length-3}`:''}</span> · SKU ${num(r.n)}개 · `:''}상품번호 ${esc(r.p)}</div><div>${lsPrice(r.p0,r.p1,'KRW')}</div>${lsStock(r.q,r.z)}${LT.dr.has(r.p)?`<a class="tag ${LDC[LT.dr.get(r.p)]}" href="#draft-${esc(r.p)}">새 리스팅: ${LDS[LT.dr.get(r.p)]}</a>`:f.tab==='main'&&r.st==='active'&&ldMiss(r).length?`<button type="button" class="btn sm" data-ask="${esc(r.p)}" title="${ldMiss(r).map(c=>LSC[c]).join(', ')}">초안 요청</button>`:''} ${LT.up.has(r.p)?`<a class="tag ${LDC[LT.up.get(r.p).state]}" href="#update-${LT.up.get(r.p).id}">업데이트: ${UPS[LT.up.get(r.p).state]}</a>`:f.tab==='main'&&r.st==='active'&&upTg(r).length?`<button type="button" class="btn sm" data-up="${esc(r.p)}">업데이트 요청</button>`:''} <a class="btn sm" style="text-decoration:none" href="#cimg-${esc(r.p)}">사진 등록</a>${r.cd?`<div class="lsdp">다른 카페24 상품과 중복 SKU ${num(r.cd)}개</div>`:''}</div></div></td>${Object.keys(LSC).map(c=>f.tab==='main'?lsCell(r,c):'<td class="hint">비교 안 함</td>').join('')}</tr>${LT.open===r.p?`<tr class="lso"><td colspan="5">${lsDetail(r)}</td></tr>`:''}`).join('')||'<tr><td colspan="5" class="empty">조건에 맞는 상품이 없습니다.</td></tr>'}
+      <div class="hint" style="margin:0">${r.m?`<span class="code">${esc(r.m.slice(0,3).join(', '))}${r.m.length>3?` 외 ${r.m.length-3}`:''}</span> · SKU ${num(r.n)}개 · `:''}상품번호 ${esc(r.p)}</div><div>${lsPrice(r.p0,r.p1,'KRW')}</div>${lsStock(r.q,r.z)}${LT.dr.has(r.p)?`<a class="tag ${LDC[LT.dr.get(r.p)]}" href="#draft-${esc(r.p)}">새 리스팅: ${LDS[LT.dr.get(r.p)]}</a>`:f.tab==='main'&&r.st==='active'&&ldMiss(r).length?`<button type="button" class="btn sm" data-ask="${esc(r.p)}" title="${ldMiss(r).map(c=>LSC[c]).join(', ')}">초안 요청</button>`:''} ${LT.up.has(r.p)?`<a class="tag ${LDC[LT.up.get(r.p).state]}" href="#update-${LT.up.get(r.p).id}">업데이트: ${UPS[LT.up.get(r.p).state]}</a>`:f.tab==='main'&&r.st==='active'&&upTg(r).length?`<button type="button" class="btn sm" data-up="${esc(r.p)}">업데이트 요청</button>`:''}${r.cd?`<div class="lsdp">다른 카페24 상품과 중복 SKU ${num(r.cd)}개</div>`:''}</div></div></td>${Object.keys(LSC).map(c=>f.tab==='main'?lsCell(r,c):'<td class="hint">비교 안 함</td>').join('')}</tr>${LT.open===r.p?`<tr class="lso"><td colspan="5">${lsDetail(r)}</td></tr>`:''}`).join('')||'<tr><td colspan="5" class="empty">조건에 맞는 상품이 없습니다.</td></tr>'}
 function lsBook(list){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('리스팅 비교',{views:[{state:'frozen',xSplit:3,ySplit:1}]}),cs=Object.keys(LSC);
   ws.columns=[['상품번호',10],['MASTER',18],['카페24 상품명',50],['SKU 수',8],['카페24 단가',12],['카페24 최고 단가',14],['카페24 최소 재고',14],['카페24 중복 SKU',14],...cs.flatMap(c=>[[LSC[c],14],['연결된 SKU',10],[{smartstore:'단가(원)',amazon_jp:'단가(¥)'}[c]||'단가($)',11],['최소 재고',10],['중복 SKU',10],['빠진 MASTER',26],['상품번호',20]])].map(([header,width])=>({header,width}));
   list.forEach(r=>ws.addRow([+r.p,(r.m||[]).join(', '),r.t,r.n,r.p0==null?null:+r.p0,r.p1==null?null:+r.p1,r.q,r.cd||null,...cs.flatMap(c=>{const x=r.ch[c],t=lsState(r,c),sk=lsSkip(r,c);if(!x)return [sk?'안 올림':'등록 안 됨',0,null,null,null,null,null];
